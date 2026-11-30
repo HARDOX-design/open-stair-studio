@@ -2,13 +2,13 @@
   import ConnectionSheet from './ConnectionSheet.svelte';
   import {formatValue,statusNames} from './connection-drawing.js';
   import {typeOf} from './stairwell.js';
-  export let assembly,project,well,details=false,printing=false,printSheet,openDetails,changeGround;
+  export let assembly,project,well,details=false,printing=false,printSheet,openDetails,changeGround,openPlate;
   import {groundTypes} from './connection-ground.js';
   let connectionId='',all=false,filter='all';
   $: result=assembly.structural;
   $: connection=result.connections.find(c=>c.id===connectionId)??result.connections[0];
   $: shown=printing||filter==='all'?result.checks:result.checks.filter(c=>c.status===filter);
-  $: inputs=typeOf(assembly.instance.type).fields.filter(f=>f.group&&/Constructie|Verbindingen|Vloerankers/.test(f.group));
+  $: inputs=typeOf(assembly.instance.type).fields.filter(f=>f.group&&/Constructie|Verbindingen|Vloerankers/.test(f.group)&&(!f.visibleWhen||f.visibleWhen(assembly.instance.params)));
   function print(allSheets){all=allSheets;printSheet();}
   $: if(!printing)all=false;
   export function selectConnection(id){connectionId=id;}
@@ -44,11 +44,16 @@
       <dl>{#each inputs as f}<div><dt>{f.label}</dt><dd>{f.type==='text'?(assembly.instance.params[f.key]||'Open'):f.type==='select'?f.options.find(([key])=>key===assembly.instance.params[f.key])?.[1]:formatValue(assembly.instance.params[f.key])} {f.unit??''}</dd></div>{/each}</dl>
     </details>
     <ul>{#each result.notes as note}<li>{note}</li>{/each}</ul>
-    <div class="tools"><label>Deeltoetsen <select aria-label="Filter constructieve toetsen" bind:value={filter}><option value="all">Alle statussen</option><option value="fail">Overschreden</option><option value="open">Open</option><option value="pass">Voldoet</option></select></label><button class="action-btn" onclick={()=>print(false)}>Berekening afdrukken</button></div>
+    <div class="tools">{#if assembly.instance.type==='glass'}<button class="action-btn" onclick={openPlate}>Plaatberekening openen</button>{/if}<label>Deeltoetsen <select aria-label="Filter constructieve toetsen" bind:value={filter}><option value="all">Alle statussen</option><option value="fail">Overschreden</option><option value="open">Open</option><option value="pass">Voldoet</option></select></label><button class="action-btn" onclick={()=>print(false)}>Berekening afdrukken</button></div>
     <table><thead><tr><th>Deeltoets en uitgangspunt</th><th>Rekenwaarde</th><th>Grenswaarde</th><th>Status</th></tr></thead>
       <tbody>{#each shown as c}
         {@const related=result.connections.filter(conn=>conn.checkIds.includes(c.id))}
         <tr><td><b>{c.label}</b> <small>{c.phase??''}</small><p>{c.note??''}</p>
+          {#if c.inputs?.length}
+            <details class="check-inputs" open={printing}><summary>Invoer van deze deeltoets</summary>
+              <dl>{#each c.inputs as input}<dt>{input.label}</dt><dd>{input.value==null || input.value===''?'Open':typeof input.value==='number'?formatValue(input.value):input.value} {input.unit??''}</dd>{/each}</dl>
+            </details>
+          {/if}
           {#if related.length}<select class="link" aria-label={'Werkplaatsblad bij '+c.label} value="" onchange={e=>openDetails(e.currentTarget.value)}>
             <option value="" disabled>Werkplaatsblad ({related.length})</option>{#each related as conn}<option value={conn.id}>{conn.label} · {conn.id}</option>{/each}
           </select>{/if}</td><td>{formatValue(c.demand)} {c.unit??''}</td><td>{formatValue(c.capacity)} {c.unit??''}</td><td class:failed={c.status==='fail'}>{statusNames[c.status]}</td></tr>
@@ -59,6 +64,7 @@
 {/if}
 
 <style>
+  .check-inputs{margin:4px 0}.check-inputs summary{cursor:pointer;color:var(--oa-text-secondary)}.check-inputs dl{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;margin:4px 0}.check-inputs dd{margin:0}
   .tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 12px;background:var(--oa-panel);color:var(--oa-text);border-bottom:1px solid var(--oa-border);font:12px var(--oa-font-body)}
   .ground{display:flex;gap:7px;flex-wrap:wrap;margin:9px 12px;border:1px solid var(--oa-border);font:11px var(--oa-font-body)}.ground input{width:110px;max-width:100%;padding:4px;color:var(--oa-text);background:var(--oa-panel);border:1px solid var(--oa-border)}
   label{display:flex;align-items:center;gap:6px;max-width:100%}select{max-width:100%;min-width:0;padding:4px;color:var(--oa-text);background:var(--oa-panel);border:1px solid var(--oa-border)}

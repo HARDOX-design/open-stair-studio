@@ -11,6 +11,8 @@ const fields = [
   {key:'grip',label:'Handgreep aan ladderdeel',type:'select',default:'with',options:[['none','Zonder handgreep'],['with','Met handgreep']]},
   field('openingLength', 'Ruwbouwsparing · lengte', 900, 1800, 10, 1300),
   field('openingWidth', 'Ruwbouwsparing · breedte', 500, 1000, 10, 700),
+  field('frameEndGap', 'Stelruimte kast · per kopse kant', 0, 30, 0.5, 8),
+  field('frameSideGap', 'Stelruimte kast · per langszijde', 0, 30, 0.5, 10),
   field('slabThickness', 'Vloerpakket boven plafond', 60, 500, 5, 180),
   field('frameHeight', 'Kasthoogte', 100, 450, 5, 180),
   field('ladderWidth', 'Buitenwerks ladderdeel', 300, 650, 5, 400),
@@ -51,7 +53,7 @@ function build(params = {}) {
 
   const angle = p.angle * degrees, ceiling = p.height - p.slabThickness;
   const wall = 18, sealGap = 3, lidThickness = 36;
-  const frameX = 8, frameHalf = p.openingWidth / 2 - 10;
+  const frameX = p.frameEndGap, frameHalf = p.openingWidth / 2 - p.frameSideGap;
   const insideHalf = frameHalf - wall, near = frameX + wall, far = p.openingLength - near;
   const pivot = point(near + sealGap, 0, ceiling);
   const lidLength = far - sealGap - pivot.x, lidHalf = insideHalf - sealGap;

@@ -1,4 +1,6 @@
 import {cutStringerJob} from './cut-stringer.js';
+import {fullTreadHousings} from './full-tread-housing.js';
+import {insetLineRange} from './clipper-paths.js';
 
 // All calculations use model millimetres. The machining Z axis points from
 // the inside face towards the stair. Negative local Z cuts into the stringer.
@@ -39,7 +41,7 @@ function setupBeam(beam) {
   const start = v[0];
   const delta = sub(v[1],start);
   const along = unit({...delta,z:0});
-  const xAxis = unit(delta);
+  const xAxis = beam.grainDirection ?? unit(delta);
   const zAxis = { x: beam.side*along.y, y: -beam.side*along.x, z: 0 };
   const yAxis = cross(zAxis,xAxis);
   // Use the extents of the complete sawn section, including a level foot.
@@ -54,23 +56,36 @@ function setupBeam(beam) {
   // twisted mitre this conservatively keeps the entire pocket below both.
   const stockFaces = beam.housingOutline ? beam.faces : faces;
   const stockPlanes = stockFaces.map(face => {
-    const [p,q,r] = face.map(i => v[i]);
-    let n = unit(cross(sub(q,p),sub(r,p)));
+    const p = v[face[0]];
+    // A horizontal end cut can retain an extra coplanar vertex where the
+    // mitre's mesh diagonal meets the floor. Sum the whole face normal.
+    const vector=face.slice(1,-1).reduce((sum,i,j)=>
+      add(sum,cross(sub(v[i],p),sub(v[face[j+2]],p))),{x:0,y:0,z:0});
+    let n = unit(vector);
     if (dot(n,sub(center,p))>0) n=mul(n,-1);
     return {n,p};
   });
-  const planes = stockPlanes.filter(({n}) => Math.abs(dot(n,zAxis)) < 1-EPS);
+  const planes = stockPlanes.filter(({n}) => Math.abs(dot(n,zAxis)) < 1-EPS &&
+    (!beam.lamination || Math.abs(dot(n,along))>1-EPS));
   // In setup XYZ, a tool sweep fits in this conservative solid iff for
   // every plane, a*x + b*y + c*z <= d throughout the swept volume.
   const localPlanes = stockPlanes.map(({n,p}) => ({
     a:dot(n,xAxis), b:dot(n,yAxis), c:dot(n,zAxis), d:dot(n,sub(p,origin))
   }));
+  const length=max(xAxis)-min(xAxis),width=max(yAxis)-min(yAxis);
+  const prismLimits=beam.lamination ? [
+    {a:-1,b:0,c:0,d:0},{a:1,b:0,c:0,d:length},{a:0,b:-1,c:0,d:0},{a:0,b:1,c:0,d:width},
+    {a:0,b:0,c:-1,d:beam.thickness},{a:0,b:0,c:1,d:0}] : localPlanes;
   return {
     job: {id:beam.id,side:beam.side>0?'left':'right',face:'inside',flightIndex:beam.flightIndex,
-      length:max(xAxis)-min(xAxis),width:max(yAxis)-min(yAxis),thickness:beam.thickness,outline,frame,stockPlanes:localPlanes,pockets:[],issues:[]},
-    along,start,planes
+      length,width,thickness:beam.thickness,outline,frame,stockPlanes:prismLimits,pockets:[],issues:[],
+      ...(beam.lamination ? {laminated:true,partContour:outline} : {}),
+      ...(beam.endTreatment?{endTreatment:beam.endTreatment}:{})},
+    along,start,planes,plan:v.slice(0,4).map(xy)
   };
 }
+// The same inside-face datum also describes a sawn cheek without pockets.
+export const stringerDrawingJob = beam => setupBeam(beam).job;
 const at = (base, along, u, z) => ({x:base.x+u*along.x,y:base.y+u*along.y,z});
 function pocketForEdge(edgeA,edgeB,setup,tread,settings) {
   const { start,along,planes,job } = setup;
@@ -89,6 +104,14 @@ function pocketForEdge(edgeA,edgeB,setup,tread,settings) {
   // the tongue. End shoulders (at the tread) refer to the tongue itself.
   let low=Math.min(a,b)+endMargin-half, high=Math.max(a,b)-endMargin+half;
   const bottom=tread.elevation-tread.thickness-half, top=tread.elevation+half;
+  if(job.laminated) {
+    const d={x:dot(along,job.frame.xAxis),y:dot(along,job.frame.yAxis)};
+    for(const z of [bottom,top]) {
+      const range=insetLineRange(job.outline,flatten(job.frame,{...start,z}),d,endMargin);
+      if(!range) return null;
+      low=Math.max(low,range[0]); high=Math.min(high,range[1]);
+    }
+  }
   for (const {n,p} of planes) {
     const slope=dot(n,along);
     // Worst combination over the complete depth and height. Preserve the
@@ -143,7 +166,7 @@ function pocketConflict(one,two,along) {
   return true;
 }
 
-export function buildHousings(geometry, input = {}, includeTreadJoints = true) {
+export function buildHousings(geometry, input = {}, includeTreadJoints = true, stair) {
   const settings={...defaultHousingSettings,...input};
   const validBeam=beam => [beam.length,beam.width,beam.thickness].every(value=>Number.isFinite(value)&&value>EPS);
   const setups=geometry.stringers.filter(validBeam).map(beam=>beam.profile==='cut'?{job:cutStringerJob(beam)}:setupBeam(beam));
@@ -171,6 +194,17 @@ export function buildHousings(geometry, input = {}, includeTreadJoints = true) {
   for (const tread of geometry.treads) {
     const points=[],tongues=[];
     const relevant=setups.filter(s=>s.job.flightIndex===tread.flightIndex&&s.job.profile!=='cut');
+    if(settings.type==='full-contour') {
+      const full=fullTreadHousings(tread,relevant.filter(s=>settings.depth<s.job.thickness-EPS),settings,stair);
+      const supportedByPost=geometry.newels?.some(p=>p.connectedTreadIds.includes(tread.id));
+      const sides=new Set(full.tongues.map(t=>t.side));
+      if(supportedByPost && stair?.turnDirection) sides.add(stair.turnDirection);
+      if(relevant.some(s=>!sides.has(s.job.side)))
+        issue('De tredekop bereikt de gesloten boom niet. Controleer de oplegging van '+tread.id+'.','missing-support',relevant.map(s=>s.job),tread.id);
+      if(supportedByPost) full.postSupportSide=stair?.turnDirection;
+      treads.push(full);
+      continue;
+    }
     for (let i=0;i<tread.points.length;i++) {
       const a=tread.points[i], b=tread.points[(i+1)%tread.points.length];
       points.push(a);
@@ -198,7 +232,7 @@ export function buildHousings(geometry, input = {}, includeTreadJoints = true) {
       tongues,frontEdge:tread.frontEdge??[tread.points[0],tread.points[3]],area:boardArea,volume:boardArea*tread.thickness/1e9});
   }
   for (const {job,along} of setups) {
-    for (const p of job.pockets) if (p.openEdge) issue('Het huis van '+p.treadId+' raakt de rand van '+job.id+'. Vergroot de schoudermaat.','open-edge',[job]);
+    for (const p of job.pockets) if (p.openEdge && !p.fullContour) issue('Het huis van '+p.treadId+' raakt de rand van '+job.id+'. Vergroot de schoudermaat.','open-edge',[job]);
     for (let i=0;i<job.pockets.length;i++) for (const p of job.pockets.slice(i+1)) {
       if (pocketConflict(job.pockets[i],p,along)) issue('De huizen van '+job.pockets[i].treadId+' en '+p.treadId+' raken elkaar op '+job.id+'.','overlap',[job]);
     }

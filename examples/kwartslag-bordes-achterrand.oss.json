@@ -1,0 +1,15 @@
+{
+  "app": "Open Stair Studio",
+  "project": { "name": "Houten kwartslag met tussenbordes", "number": "OSS-BORDES", "revision": "A" },
+  "units": "mm",
+  "stair": {
+    "mark": "HT-01", "name": "Kwartslag met bordes", "type": "quarter_turn", "turnDirection": "left",
+    "floorHeight": 2880, "risers": 18, "width": 900, "going": 250,
+    "treadThickness": 40, "nosing": 25, "wel": 25, "noseProfile": "round", "noseSize": 8,
+    "landingRiser": 8, "landingLength": 1000, "landingThickness": 65, "landingFrame": "perimeter",
+    "stringerUpstand": 30,
+    "riserBoards": "closed", "riserPosition": "auto", "riserJoint": "full-contour",
+    "riserThickness": 18, "riserGrooveDepth": 8
+  },
+  "joinery": { "type": "full-contour", "depth": 12, "clearance": 0.4 }
+}

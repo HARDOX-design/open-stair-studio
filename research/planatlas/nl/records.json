@@ -1,0 +1,2854 @@
+[
+  {
+    "id": "devries-plan-bovenkwart-dicht-2100x2100x1000x1000",
+    "title": "Bovenkwart Dicht 2100x2100x1000x1000",
+    "source": "De Vries Trappen",
+    "url": "https://www.devriestrappen.nl/friksbeheer/wp-content/uploads/2019/09/Bovenkwart-Dicht-2100x2100x1000x1000-DXF.zip",
+    "locator": "Bovenkwart Dicht 2100x2100x1000x1000 DXF/Plattegrond Dicht (2100x2100x1000x1000).DXF",
+    "categories": [
+      "hout"
+    ],
+    "evidence": "Het plattegrondbestand bevat een vlakke 2D-lijntekening van de houten trap. Dezelfde ZIP bevat een afzonderlijk 3D-model.",
+    "geometry": "Bovenkwart",
+    "catalogueUrl": "https://www.devriestrappen.nl/downloads/",
+    "openingDimensionsMm": [
+      2100,
+      2100,
+      1000,
+      1000
+    ],
+    "dxf3dEntry": "Bovenkwart Dicht 2100x2100x1000x1000 DXF/3D-Model Dicht (2100x2100x1000x1000).DXF",
+    "drawingSha256": "fb611e1b12c4ec360c187e18dc48a02eae80ba661374e7e02ad33706395b0ab1",
+    "drawingFingerprint": "206f54a2d66d3534c9f1d8c95759b58d4483d11e8acfa05290c0186cb627b995",
+    "planLines": 863,
+    "linesByLayer": {
+      "LAYER1": 91,
+      "LAYER2": 598,
+      "LAYER3": 19,
+      "LAYER4": 4,
+      "LAYER7": 6,
+      "LAYER9": 2,
+      "LAYER14": 143
+    }
+  },
+  {
+    "id": "devries-plan-bovenkwart-dicht-2200x2000x1000x1000",
+    "title": "Bovenkwart Dicht 2200x2000x1000x1000",
+    "source": "De Vries Trappen",
+    "url": "https://www.devriestrappen.nl/friksbeheer/wp-content/uploads/2019/09/Bovenkwart-Dicht-2200x2000x1000x1000-DXF.zip",
+    "locator": "Bovenkwart Dicht 2200x2000x1000x1000 DXF/Plattegrond Dicht (2200x2000x1000x1000).DXF",
+    "categories": [
+      "hout"
+    ],
+    "evidence": "Het plattegrondbestand bevat een vlakke 2D-lijntekening van de houten trap. Dezelfde ZIP bevat een afzonderlijk 3D-model.",
+    "geometry": "Bovenkwart",
+    "catalogueUrl": "https://www.devriestrappen.nl/downloads/",
+    "openingDimensionsMm": [
+      2200,
+      2000,
+      1000,
+      1000
+    ],
+    "dxf3dEntry": "Bovenkwart Dicht 2200x2000x1000x1000 DXF/3D-Model Dicht (2200x2000x1000x1000).DXF",
+    "drawingSha256": "e4fffd992238f2e92d841ec5ccc46bfdb3d067c62c4daefda93f2d072e8cc39c",
+    "drawingFingerprint": "15eb24567d567723f6c37c45f703d585b732d433ec8baa4b5a2352164169bc0a",
+    "planLines": 861,
+    "linesByLayer": {
+      "LAYER1": 89,
+      "LAYER2": 598,
+      "LAYER3": 19,
+      "LAYER4": 4,
+      "LAYER7": 6,
+      "LAYER9": 2,
+      "LAYER14": 143
+    }
+  },
+  {
+    "id": "devries-plan-bovenkwart-dicht-2300x1900x1000x1000",
+    "title": "Bovenkwart Dicht 2300x1900x1000x1000",
+    "source": "De Vries Trappen",
+    "url": "https://www.devriestrappen.nl/friksbeheer/wp-content/uploads/2019/09/Bovenkwart-Dicht-2300x1900x1000x1000-DXF.zip",
+    "locator": "Bovenkwart Dicht 2300x1900x1000x1000 DXF/Plattegrond Dicht (2300x1900x1000x1000).DXF",
+    "categories": [
+      "hout"
+    ],
+    "evidence": "Het plattegrondbestand bevat een vlakke 2D-lijntekening van de houten trap. Dezelfde ZIP bevat een afzonderlijk 3D-model.",
+    "geometry": "Bovenkwart",
+    "catalogueUrl": "https://www.devriestrappen.nl/downloads/",
+    "openingDimensionsMm": [
+      2300,
+      1900,
+      1000,
+      1000
+    ],
+    "dxf3dEntry": "Bovenkwart Dicht 2300x1900x1000x1000 DXF/3D-Model Dicht (2300x1900x1000x1000).DXF",
+    "drawingSha256": "9b29bb9af0480fb63fb8d94e57b43345a802dcfcf37c3d80ade1e6d1e6b169a8",
+    "drawingFingerprint": "0f032bbc2f69fed7a750817d6e3b531a677fd0593757514cb0623c57df3fb539",
+    "planLines": 863,
+    "linesByLayer": {
+      "LAYER1": 93,
+      "LAYER2": 596,
+      "LAYER3": 19,
+      "LAYER4": 4,
+      "LAYER7": 6,
+      "LAYER9": 2,
+      "LAYER14": 143
+    }
+  },
+  {
+    "id": "devries-plan-bovenkwart-dicht-2400x1800x1000x1000",
+    "title": "Bovenkwart Dicht 2400x1800x1000x1000",
+    "source": "De Vries Trappen",
+    "url": "https://www.devriestrappen.nl/friksbeheer/wp-content/uploads/2019/09/Bovenkwart-Dicht-2400x1800x1000x1000-DXF.zip",
+    "locator": "Bovenkwart Dicht 2400x1800x1000x1000 DXF/Plattegrond Dicht (2400x1800x1000x1000).DXF",
+    "categories": [
+      "hout"
+    ],
+    "evidence": "Het plattegrondbestand bevat een vlakke 2D-lijntekening van de houten trap. Dezelfde ZIP bevat een afzonderlijk 3D-model.",
+    "geometry": "Bovenkwart",
+    "catalogueUrl": "https://www.devriestrappen.nl/downloads/",
+    "openingDimensionsMm": [
+      2400,
+      1800,
+      1000,
+      1000
+    ],
+    "dxf3dEntry": "Bovenkwart Dicht 2400x1800x1000x1000 DXF/3D-Model Dicht (2400x1800x1000x1000).DXF",
+    "drawingSha256": "47422d0e61a66e37a676823505d8899c53adbae7cdd911e6865712a79ed8acf5",
+    "drawingFingerprint": "34c02f1d199d75457709aef5f91ea99cc12312dc2cff179b762b457b79f55549",
+    "planLines": 862,
+    "linesByLayer": {
+      "LAYER1": 90,
+      "LAYER2": 598,
+      "LAYER3": 19,
+      "LAYER4": 4,
+      "LAYER7": 6,
+      "LAYER9": 2,
+      "LAYER14": 143
+    }
+  },
+  {
+    "id": "devries-plan-bovenkwart-dicht-2500x1700x1000x1000",
+    "title": "Bovenkwart Dicht 2500x1700x1000x1000",
+    "source": "De Vries Trappen",
+    "url": "https://www.devriestrappen.nl/friksbeheer/wp-content/uploads/2019/09/Bovenkwart-Dicht-2500x1700x1000x1000-DXF.zip",
+    "locator": "Bovenkwart Dicht 2500x1700x1000x1000 DXF/Plattegrond Dicht (2500x1700x1000x1000).DXF",
+    "categories": [
+      "hout"
+    ],
+    "evidence": "Het plattegrondbestand bevat een vlakke 2D-lijntekening van de houten trap. Dezelfde ZIP bevat een afzonderlijk 3D-model.",
+    "geometry": "Bovenkwart",
+    "catalogueUrl": "https://www.devriestrappen.nl/downloads/",
+    "openingDimensionsMm": [
+      2500,
+      1700,
+      1000,
+      1000
+    ],
+    "dxf3dEntry": "Bovenkwart Dicht 2500x1700x1000x1000 DXF/3D-Model Dicht (2500x1700x1000x1000).DXF",
+    "drawingSha256": "50375d1621d5c623fc2461f29444dda1b78495f0c810f5c396a2be58fd6724e9",
+    "drawingFingerprint": "4fa922e266ab4e4d1fbeece0e617f88711832914d76ccdb70f98d05ab6adf7f2",
+    "planLines": 862,
+    "linesByLayer": {
+      "LAYER1": 91,
+      "LAYER2": 597,
+      "LAYER3": 19,
+      "LAYER4": 4,
+      "LAYER7": 6,
+      "LAYER9": 2,
+      "LAYER14": 143
+    }
+  },
+  {
+    "id": "devries-plan-bovenkwart-dicht-2600x1600x1000x1000",
+    "title": "Bovenkwart Dicht 2600x1600x1000x1000",
+    "source": "De Vries Trappen",
+    "url": "https://www.devriestrappen.nl/friksbeheer/wp-content/uploads/2019/09/Bovenkwart-Dicht-2600x1600x1000x1000-DXF.zip",
+    "locator": "Bovenkwart Dicht 2600x1600x1000x1000 DXF/Plattegrond Dicht (2600x1600x1000x1000).DXF",
+    "categories": [
+      "hout"
+    ],
+    "evidence": "Het plattegrondbestand bevat een vlakke 2D-lijntekening van de houten trap. Dezelfde ZIP bevat een afzonderlijk 3D-model.",
+    "geometry": "Bovenkwart",
+    "catalogueUrl": "https://www.devriestrappen.nl/downloads/",
+    "openingDimensionsMm": [
+      2600,
+      1600,
+      1000,
+      1000
+    ],
+    "dxf3dEntry": "Bovenkwart Dicht 2600x1600x1000x1000 DXF/3D-Model Dicht (2600x1600x1000x1000).DXF",
+    "drawingSha256": "2a017cb97bc4ae369d35c3cadf4f322e6b326cc5b7c376c6f7c2f010749bd8a7",
+    "drawingFingerprint": "402e7a0266b0872e2dcc06ae5a1bfe6e67fb9b90baec683539323e5758135503",
+    "planLines": 863,
+    "linesByLayer": {
+      "LAYER1": 89,
+      "LAYER2": 600,
+      "LAYER3": 19,
+      "LAYER4": 4,
+      "LAYER7": 6,
+      "LAYER9": 2,
+      "LAYER14": 143
+    }
+  },
+  {
+    "id": "devries-plan-bovenkwart-dicht-2700x1500x1000x1000",
+    "title": "Bovenkwart Dicht 2700x1500x1000x1000",
+    "source": "De Vries Trappen",
+    "url": "https://www.devriestrappen.nl/friksbeheer/wp-content/uploads/2019/09/Bovenkwart-Dicht-2700x1500x1000x1000-DXF.zip",
+    "locator": "Bovenkwart Dicht 2700x1500x1000x1000 DXF/Plattegrond Dicht (2700x1500x1000x1000).DXF",
+    "categories": [
+      "hout"
+    ],
+    "evidence": "Het plattegrondbestand bevat een vlakke 2D-lijntekening van de houten trap. Dezelfde ZIP bevat een afzonderlijk 3D-model.",
+    "geometry": "Bovenkwart",
+    "catalogueUrl": "https://www.devriestrappen.nl/downloads/",
+    "openingDimensionsMm": [
+      2700,
+      1500,
+      1000,
+      1000
+    ],
+    "dxf3dEntry": "Bovenkwart Dicht 2700x1500x1000x1000 DXF/3D-Model Dicht (2700x1500x1000x1000).DXF",
+    "drawingSha256": "ecd8efd9945fdd410a0fd973635ce6c059b14a22f0dbd7ae0af5ff0ac9c224bd",
+    "drawingFingerprint": "031ef702120bb1f9064dafa2e2f8520a6a479b6e016522534d9fddf4e032d949",
+    "planLines": 859,
+    "linesByLayer": {
+      "LAYER1": 89,
+      "LAYER2": 596,
+      "LAYER3": 19,
+      "LAYER4": 4,
+      "LAYER7": 6,
+      "LAYER9": 2,
+      "LAYER14": 143
+    }
+  },
+  {
+    "id": "devries-plan-bovenkwart-dicht-2800x1400x1000x1000",
+    "title": "Bovenkwart Dicht 2800x1400x1000x1000",
+    "source": "De Vries Trappen",
+    "url": "https://www.devriestrappen.nl/friksbeheer/wp-content/uploads/2019/09/Bovenkwart-Dicht-2800x1400x1000x1000-DXF.zip",
+    "locator": "Bovenkwart Dicht 2800x1400x1000x1000 DXF/Plattegrond Dicht (2800x1400x1000x1000).DXF",
+    "categories": [
+      "hout"
+    ],
+    "evidence": "Het plattegrondbestand bevat een vlakke 2D-lijntekening van de houten trap. Dezelfde ZIP bevat een afzonderlijk 3D-model.",
+    "geometry": "Bovenkwart",
+    "catalogueUrl": "https://www.devriestrappen.nl/downloads/",
+    "openingDimensionsMm": [
+      2800,
+      1400,
+      1000,
+      1000
+    ],
+    "dxf3dEntry": "Bovenkwart Dicht 2800x1400x1000x1000 DXF/3D-Model Dicht (2800x1400x1000x1000).DXF",
+    "drawingSha256": "2983de5988c7b76765104841d1044471562d37adf6ba077281d8586a1966c564",
+    "drawingFingerprint": "258ef5bf5349c15a96308f081c9fccd5530792a80d6663909e7e29c97cd8c02b",
+    "planLines": 863,
+    "linesByLayer": {
+      "LAYER1": 89,
+      "LAYER2": 600,
+      "LAYER3": 19,
+      "LAYER4": 4,
+      "LAYER7": 6,
+      "LAYER9": 2,
+      "LAYER14": 143
+    }
+  },
+  {
+    "id": "devries-plan-bovenkwart-dicht-2900x1300x1000x1000",
+    "title": "Bovenkwart Dicht 2900x1300x1000x1000",
+    "source": "De Vries Trappen",
+    "url": "https://www.devriestrappen.nl/friksbeheer/wp-content/uploads/2019/09/Bovenkwart-Dicht-2900x1300x1000x1000-DXF.zip",
+    "locator": "Bovenkwart Dicht 2900x1300x1000x1000 DXF/Plattegrond Dicht (2900x1300x1000x1000).DXF",
+    "categories": [
+      "hout"
+    ],
+    "evidence": "Het plattegrondbestand bevat een vlakke 2D-lijntekening van de houten trap. Dezelfde ZIP bevat een afzonderlijk 3D-model.",
+    "geometry": "Bovenkwart",
+    "catalogueUrl": "https://www.devriestrappen.nl/downloads/",
+    "openingDimensionsMm": [
+      2900,
+      1300,
+      1000,
+      1000
+    ],
+    "dxf3dEntry": "Bovenkwart Dicht 2900x1300x1000x1000 DXF/3D-Model Dicht (2900x1300x1000x1000).DXF",
+    "drawingSha256": "bf93af00d3a4cb5915292a1ec79892eed057ad2e63b6b2641c034657011bc18a",
+    "drawingFingerprint": "10f50e3829e66a5c63d3f2971211f6719b37131449467c0d6f6262116baa93f4",
+    "planLines": 859,
+    "linesByLayer": {
+      "LAYER1": 89,
+      "LAYER2": 596,
+      "LAYER3": 19,
+      "LAYER4": 4,
+      "LAYER7": 6,
+      "LAYER9": 2,
+      "LAYER14": 143
+    }
+  },
+  {
+    "id": "devries-plan-bovenkwart-dicht-3000x1200x1000x1000",
+    "title": "Bovenkwart Dicht 3000x1200x1000x1000",
+    "source": "De Vries Trappen",
+    "url": "https://www.devriestrappen.nl/friksbeheer/wp-content/uploads/2019/09/Bovenkwart-Dicht-3000x1200x1000x1000-DXF.zip",
+    "locator": "Bovenkwart Dicht 3000x1200x1000x1000 DXF/Plattegrond Dicht (3000x1200x1000x1000).DXF",
+    "categories": [
+      "hout"
+    ],
+    "evidence": "Het plattegrondbestand bevat een vlakke 2D-lijntekening van de houten trap. Dezelfde ZIP bevat een afzonderlijk 3D-model.",
+    "geometry": "Bovenkwart",
+    "catalogueUrl": "https://www.devriestrappen.nl/downloads/",
+    "openingDimensionsMm": [
+      3000,
+      1200,
+      1000,
+      1000
+    ],
+    "dxf3dEntry": "Bovenkwart Dicht 3000x1200x1000x1000 DXF/3D-Model Dicht (3000x1200x1000x1000).DXF",
+    "drawingSha256": "de051f7d938f5a6f332838d73f7aef1601f166be21a8d2df10fed7f3ca49ef76",
+    "drawingFingerprint": "21720ff217bfa625e72a698bd168dd2a5fac3403a26b89d89e0381f984097088",
+    "planLines": 859,
+    "linesByLayer": {
+      "LAYER1": 89,
+      "LAYER2": 596,
+      "LAYER3": 19,
+      "LAYER4": 4,
+      "LAYER7": 6,
+      "LAYER9": 2,
+      "LAYER14": 143
+    }
+  },
+  {
+    "id": "devries-plan-bovenkwart-dicht-3100x1100x1000x1000",
+    "title": "Bovenkwart Dicht 3100x1100x1000x1000",
+    "source": "De Vries Trappen",
+    "url": "https://www.devriestrappen.nl/friksbeheer/wp-content/uploads/2019/09/Bovenkwart-Dicht-3100x1100x1000x1000-DXF.zip",
+    "locator": "Bovenkwart Dicht 3100x1100x1000x1000 DXF/Plattegrond Dicht (3100x1100x1000x1000).DXF",
+    "categories": [
+      "hout"
+    ],
+    "evidence": "Het plattegrondbestand bevat een vlakke 2D-lijntekening van de houten trap. Dezelfde ZIP bevat een afzonderlijk 3D-model.",
+    "geometry": "Bovenkwart",
+    "catalogueUrl": "https://www.devriestrappen.nl/downloads/",
+    "openingDimensionsMm": [
+      3100,
+      1100,
+      1000,
+      1000
+    ],
+    "dxf3dEntry": "Bovenkwart Dicht 3100x1100x1000x1000 DXF/3D-Model Dicht (3100x1100x1000x1000).DXF",
+    "drawingSha256": "623ff3b8d58b4cbf12631acc4e92a0f01655a8ae867baed96410de7ee5c57843",
+    "drawingFingerprint": "03bd2b7fd2aee24c9590661f31e4a2c85f1f7823f836d29af507c2bc35e7eb73",
+    "planLines": 862,
+    "linesByLayer": {
+      "LAYER1": 89,
+      "LAYER2": 599,
+      "LAYER3": 19,
+      "LAYER4": 4,
+      "LAYER7": 6,
+      "LAYER9": 2,
+      "LAYER14": 143
+    }
+  },
+  {
+    "id": "devries-plan-bovenkwart-dicht-3200x1000x1000x1000",
+    "title": "Bovenkwart Dicht 3200x1000x1000x1000",
+    "source": "De Vries Trappen",
+    "url": "https://www.devriestrappen.nl/friksbeheer/wp-content/uploads/2019/09/Bovenkwart-Dicht-3200x1000x1000x1000-DXF.zip",
+    "locator": "Bovenkwart Dicht 3200x1000x1000x1000 DXF/Plattegrond Dicht (3200x1000).DXF",
+    "categories": [
+      "hout"
+    ],
+    "evidence": "Het plattegrondbestand bevat een vlakke 2D-lijntekening van de houten trap. Dezelfde ZIP bevat een afzonderlijk 3D-model.",
+    "geometry": "Bovenkwart",
+    "catalogueUrl": "https://www.devriestrappen.nl/downloads/",
+    "openingDimensionsMm": [
+      3200,
+      1000,
+      1000,
+      1000
+    ],
+    "dxf3dEntry": "Bovenkwart Dicht 3200x1000x1000x1000 DXF/3D-Model Dicht (3200x1000).DXF",
+    "drawingSha256": "45ca1fd2c0c28fd573d3707b1dc7225c4ef739a3081ff4e191e78b07d44a83c2",
+    "drawingFingerprint": "1cc6edb9c775ea0e533cab011aeeb082b855f53fb5215f7b5e4b3c728200ab1e",
+    "planLines": 854,
+    "linesByLayer": {
+      "LAYER1": 89,
+      "LAYER2": 598,
+      "LAYER3": 15,
+      "LAYER4": 4,
+      "LAYER7": 4,
+      "LAYER9": 1,
+      "LAYER14": 143
+    }
+  },
+  {
+    "id": "devries-plan-bovenkwart-open-2100x2100x1000x1000",
+    "title": "Bovenkwart Open 2100x2100x1000x1000",
+    "source": "De Vries Trappen",
+    "url": "https://www.devriestrappen.nl/friksbeheer/wp-content/uploads/2019/09/Bovenkwart-Open-2100x2100x1000x1000-DXF.zip",
+    "locator": "Bovenkwart Open 2100x2100x1000x1000 DXF/Plattegrond Open (2100x2100x1000x1000).DXF",
+    "categories": [
+      "hout"
+    ],
+    "evidence": "Het plattegrondbestand bevat een vlakke 2D-lijntekening van de houten trap. Dezelfde ZIP bevat een afzonderlijk 3D-model.",
+    "geometry": "Bovenkwart",
+    "catalogueUrl": "https://www.devriestrappen.nl/downloads/",
+    "openingDimensionsMm": [
+      2100,
+      2100,
+      1000,
+      1000
+    ],
+    "dxf3dEntry": "Bovenkwart Open 2100x2100x1000x1000 DXF/3D-Model Open (2100x2100x1000x1000).DXF",
+    "drawingSha256": "c7738cf4d14d7cb7707c4e38564fd2a1bdbdcf23cba42a962ae17b1eb7458440",
+    "drawingFingerprint": "0bc95b8d7b42080817e6801839ae687ce311bc9c9328454ee886ec6f64502a24",
+    "planLines": 303,
+    "linesByLayer": {
+      "LAYER1": 93,
+      "LAYER2": 36,
+      "LAYER3": 19,
+      "LAYER4": 4,
+      "LAYER7": 6,
+      "LAYER9": 2,
+      "LAYER14": 143
+    }
+  },
+  {
+    "id": "devries-plan-bovenkwart-open-2200x2000x1000x1000",
+    "title": "Bovenkwart Open 2200x2000x1000x1000",
+    "source": "De Vries Trappen",
+    "url": "https://www.devriestrappen.nl/friksbeheer/wp-content/uploads/2019/09/Bovenkwart-Open-2200x2000x1000x1000-DXF.zip",
+    "locator": "Bovenkwart Open 2200x2000x1000x1000 DXF/Plattegrond Open (2200x2000x1000x1000).DXF",
+    "categories": [
+      "hout"
+    ],
+    "evidence": "Het plattegrondbestand bevat een vlakke 2D-lijntekening van de houten trap. Dezelfde ZIP bevat een afzonderlijk 3D-model.",
+    "geometry": "Bovenkwart",
+    "catalogueUrl": "https://www.devriestrappen.nl/downloads/",
+    "openingDimensionsMm": [
+      2200,
+      2000,
+      1000,
+      1000
+    ],
+    "dxf3dEntry": "Bovenkwart Open 2200x2000x1000x1000 DXF/3D-Model Open (2200x2000x1000x1000).DXF",
+    "drawingSha256": "9929fc21429ef02f16333eabe7311365c0b185b8c271ad5981333ef84fbc78c6",
+    "drawingFingerprint": "17510b44174bf4fad340f12ab49ff500818174f6ed443cfd30cad5bd0411cb74",
+    "planLines": 299,
+    "linesByLayer": {
+      "LAYER1": 89,
+      "LAYER2": 36,
+      "LAYER3": 19,
+      "LAYER4": 4,
+      "LAYER7": 6,
+      "LAYER9": 2,
+      "LAYER14": 143
+    }
+  },
+  {
+    "id": "devries-plan-bovenkwart-open-2300x1900x1000x1000",
+    "title": "Bovenkwart Open 2300x1900x1000x1000",
+    "source": "De Vries Trappen",
+    "url": "https://www.devriestrappen.nl/friksbeheer/wp-content/uploads/2019/09/Bovenkwart-Open-2300x1900x1000x1000-DXF.zip",
+    "locator": "Bovenkwart Open 2300x1900x1000x1000 DXF/Plattegrond Open (2300x1900x1000x1000).DXF",
+    "categories": [
+      "hout"
+    ],
+    "evidence": "Het plattegrondbestand bevat een vlakke 2D-lijntekening van de houten trap. Dezelfde ZIP bevat een afzonderlijk 3D-model.",
+    "geometry": "Bovenkwart",
+    "catalogueUrl": "https://www.devriestrappen.nl/downloads/",
+    "openingDimensionsMm": [
+      2300,
+      1900,
+      1000,
+      1000
+    ],
+    "dxf3dEntry": "Bovenkwart Open 2300x1900x1000x1000 DXF/3D-Model Open (2300x1900x1000x1000).DXF",
+    "drawingSha256": "53fd21e8a6241395a9d2f7c434beb1af71e3680933257298843310af128093df",
+    "drawingFingerprint": "3a838237499dff5576fb29a4c8eb73e65092aad342cea6b3f48a18425cbbf878",
+    "planLines": 303,
+    "linesByLayer": {
+      "LAYER1": 93,
+      "LAYER2": 36,
+      "LAYER3": 19,
+      "LAYER4": 4,
+      "LAYER7": 6,
+      "LAYER9": 2,
+      "LAYER14": 143
+    }
+  },
+  {
+    "id": "devries-plan-bovenkwart-open-2400x1800x1000x1000",
+    "title": "Bovenkwart Open 2400x1800x1000x1000",
+    "source": "De Vries Trappen",
+    "url": "https://www.devriestrappen.nl/friksbeheer/wp-content/uploads/2019/09/Bovenkwart-Open-2400x1800x1000x1000-DXF.zip",
+    "locator": "Bovenkwart Open 2400x1800x1000x1000 DXF/Plattegrond Open (2400x1800x1000x1000).DXF",
+    "categories": [
+      "hout"
+    ],
+    "evidence": "Het plattegrondbestand bevat een vlakke 2D-lijntekening van de houten trap. Dezelfde ZIP bevat een afzonderlijk 3D-model.",
+    "geometry": "Bovenkwart",
+    "catalogueUrl": "https://www.devriestrappen.nl/downloads/",
+    "openingDimensionsMm": [
+      2400,
+      1800,
+      1000,
+      1000
+    ],
+    "dxf3dEntry": "Bovenkwart Open 2400x1800x1000x1000 DXF/3D-Model Open (2400x1800x1000x1000).DXF",
+    "drawingSha256": "f27d039d5bf786d48f336b760f6076fa271f434480c9e94c8ce39f9498201835",
+    "drawingFingerprint": "32f580cf33441dfe4e1a4fe29b7c1860afbebe30e9ba85ffd8ce08340b047811",
+    "planLines": 300,
+    "linesByLayer": {
+      "LAYER1": 90,
+      "LAYER2": 36,
+      "LAYER3": 19,
+      "LAYER4": 4,
+      "LAYER7": 6,
+      "LAYER9": 2,
+      "LAYER14": 143
+    }
+  },
+  {
+    "id": "devries-plan-bovenkwart-open-2500x1700x1000x1000",
+    "title": "Bovenkwart Open 2500x1700x1000x1000",
+    "source": "De Vries Trappen",
+    "url": "https://www.devriestrappen.nl/friksbeheer/wp-content/uploads/2019/09/Bovenkwart-Open-2500x1700x1000x1000-DXF.zip",
+    "locator": "Bovenkwart Open 2500x1700x1000x1000 DXF/Plattegrond Open (2500x1700x1000x1000).DXF",
+    "categories": [
+      "hout"
+    ],
+    "evidence": "Het plattegrondbestand bevat een vlakke 2D-lijntekening van de houten trap. Dezelfde ZIP bevat een afzonderlijk 3D-model.",
+    "geometry": "Bovenkwart",
+    "catalogueUrl": "https://www.devriestrappen.nl/downloads/",
+    "openingDimensionsMm": [
+      2500,
+      1700,
+      1000,
+      1000
+    ],
+    "dxf3dEntry": "Bovenkwart Open 2500x1700x1000x1000 DXF/3D-Model Open (2500x1700x1000x1000).DXF",
+    "drawingSha256": "547752c857706aa0389b8d8d9cf68134639ed0fcecc030c98e4b7d7b0704ec23",
+    "drawingFingerprint": "73d7751d0dfeef4dd02afbd6217aa5b0e81c4ac3162416447b32fc070fa3d60e",
+    "planLines": 301,
+    "linesByLayer": {
+      "LAYER1": 91,
+      "LAYER2": 36,
+      "LAYER3": 19,
+      "LAYER4": 4,
+      "LAYER7": 6,
+      "LAYER9": 2,
+      "LAYER14": 143
+    }
+  },
+  {
+    "id": "devries-plan-bovenkwart-open-2600x1600x1000x1000",
+    "title": "Bovenkwart Open 2600x1600x1000x1000",
+    "source": "De Vries Trappen",
+    "url": "https://www.devriestrappen.nl/friksbeheer/wp-content/uploads/2019/09/Bovenkwart-Open-2600x1600x1000x1000-DXF.zip",
+    "locator": "Bovenkwart Open 2600x1600x1000x1000 DXF/Plattegrond Open (2600x1600x1000x1000).DXF",
+    "categories": [
+      "hout"
+    ],
+    "evidence": "Het plattegrondbestand bevat een vlakke 2D-lijntekening van de houten trap. Dezelfde ZIP bevat een afzonderlijk 3D-model.",
+    "geometry": "Bovenkwart",
+    "catalogueUrl": "https://www.devriestrappen.nl/downloads/",
+    "openingDimensionsMm": [
+      2600,
+      1600,
+      1000,
+      1000
+    ],
+    "dxf3dEntry": "Bovenkwart Open 2600x1600x1000x1000 DXF/3D-Model Open (2600x1600x1000x1000).DXF",
+    "drawingSha256": "ed974f213bc40ac4c68cd7ffedb5038da8b1865f6423990256481c65628ff0c7",
+    "drawingFingerprint": "1e3c94f354d88e68f02000e6952835eae6327ce1d70b4112f58bf60aab377501",
+    "planLines": 300,
+    "linesByLayer": {
+      "LAYER1": 90,
+      "LAYER2": 36,
+      "LAYER3": 19,
+      "LAYER4": 4,
+      "LAYER7": 6,
+      "LAYER9": 2,
+      "LAYER14": 143
+    }
+  },
+  {
+    "id": "devries-plan-bovenkwart-open-2700x1500x1000x1000",
+    "title": "Bovenkwart Open 2700x1500x1000x1000",
+    "source": "De Vries Trappen",
+    "url": "https://www.devriestrappen.nl/friksbeheer/wp-content/uploads/2019/09/Bovenkwart-Open-2700x1500x1000x1000-DXF.zip",
+    "locator": "Bovenkwart Open 2700x1500x1000x1000 DXF/Plattegrond Open (2700x1500x1000x1000).DXF",
+    "categories": [
+      "hout"
+    ],
+    "evidence": "Het plattegrondbestand bevat een vlakke 2D-lijntekening van de houten trap. Dezelfde ZIP bevat een afzonderlijk 3D-model.",
+    "geometry": "Bovenkwart",
+    "catalogueUrl": "https://www.devriestrappen.nl/downloads/",
+    "openingDimensionsMm": [
+      2700,
+      1500,
+      1000,
+      1000
+    ],
+    "dxf3dEntry": "Bovenkwart Open 2700x1500x1000x1000 DXF/3D-Model Open (2700x1500x1000x1000).DXF",
+    "drawingSha256": "dc899bcff11a1c572c054efe8c0a0412c2dd00ad2051d5f0ed1f9001f8713218",
+    "drawingFingerprint": "00044e21bcd25ef90c2333a944beba8f48f76695bccb2006c8a7659a5e31038d",
+    "planLines": 299,
+    "linesByLayer": {
+      "LAYER1": 89,
+      "LAYER2": 36,
+      "LAYER3": 19,
+      "LAYER4": 4,
+      "LAYER7": 6,
+      "LAYER9": 2,
+      "LAYER14": 143
+    }
+  },
+  {
+    "id": "devries-plan-bovenkwart-open-2800x1400x1000x1000",
+    "title": "Bovenkwart Open 2800x1400x1000x1000",
+    "source": "De Vries Trappen",
+    "url": "https://www.devriestrappen.nl/friksbeheer/wp-content/uploads/2019/09/Bovenkwart-Open-2800x1400x1000x1000-DXF.zip",
+    "locator": "Bovenkwart Open 2800x1400x1000x1000 DXF/Plattegrond Open (2800x1400x1000x1000).DXF",
+    "categories": [
+      "hout"
+    ],
+    "evidence": "Het plattegrondbestand bevat een vlakke 2D-lijntekening van de houten trap. Dezelfde ZIP bevat een afzonderlijk 3D-model.",
+    "geometry": "Bovenkwart",
+    "catalogueUrl": "https://www.devriestrappen.nl/downloads/",
+    "openingDimensionsMm": [
+      2800,
+      1400,
+      1000,
+      1000
+    ],
+    "dxf3dEntry": "Bovenkwart Open 2800x1400x1000x1000 DXF/3D-Model Open (2800x1400x1000x1000).DXF",
+    "drawingSha256": "787a112baae3d201e8b915433a025814dac3736f3eea16da074bfca3a42b55fb",
+    "drawingFingerprint": "4aea2c13a30854f5df7a81b6c3dc83ba228329711aa173db4fc0d5902943a03b",
+    "planLines": 299,
+    "linesByLayer": {
+      "LAYER1": 89,
+      "LAYER2": 36,
+      "LAYER3": 19,
+      "LAYER4": 4,
+      "LAYER7": 6,
+      "LAYER9": 2,
+      "LAYER14": 143
+    }
+  },
+  {
+    "id": "devries-plan-bovenkwart-open-2900x1300x1000x1000",
+    "title": "Bovenkwart Open 2900x1300x1000x1000",
+    "source": "De Vries Trappen",
+    "url": "https://www.devriestrappen.nl/friksbeheer/wp-content/uploads/2019/09/Bovenkwart-Open-2900x1300x1000x1000-DXF.zip",
+    "locator": "Bovenkwart Open 2900x1300x1000x1000 DXF/Plattegrond Open (2900x1300x1000x1000).DXF",
+    "categories": [
+      "hout"
+    ],
+    "evidence": "Het plattegrondbestand bevat een vlakke 2D-lijntekening van de houten trap. Dezelfde ZIP bevat een afzonderlijk 3D-model.",
+    "geometry": "Bovenkwart",
+    "catalogueUrl": "https://www.devriestrappen.nl/downloads/",
+    "openingDimensionsMm": [
+      2900,
+      1300,
+      1000,
+      1000
+    ],
+    "dxf3dEntry": "Bovenkwart Open 2900x1300x1000x1000 DXF/3D-Model Open (2900x1300x1000x1000).DXF",
+    "drawingSha256": "d02771da8413dfbe20ed98296156960f1e23078905cf9b333a41667d32cc1cd0",
+    "drawingFingerprint": "13dd53ecf13bf89f6e6cad08b6e3f6dddf82267fbc6583a9d4cb69bc562a8e2e",
+    "planLines": 299,
+    "linesByLayer": {
+      "LAYER1": 89,
+      "LAYER2": 36,
+      "LAYER3": 19,
+      "LAYER4": 4,
+      "LAYER7": 6,
+      "LAYER9": 2,
+      "LAYER14": 143
+    }
+  },
+  {
+    "id": "devries-plan-bovenkwart-open-3000x1200x1000x1000",
+    "title": "Bovenkwart Open 3000x1200x1000x1000",
+    "source": "De Vries Trappen",
+    "url": "https://www.devriestrappen.nl/friksbeheer/wp-content/uploads/2019/09/Bovenkwart-Open-3000x1200x1000x1000-DXF.zip",
+    "locator": "Bovenkwart Open 3000x1200x1000x1000 DXF/Plattegrond Open (3000x1200x1000x950).DXF",
+    "categories": [
+      "hout"
+    ],
+    "evidence": "Het plattegrondbestand bevat een vlakke 2D-lijntekening van de houten trap. Dezelfde ZIP bevat een afzonderlijk 3D-model.",
+    "geometry": "Bovenkwart",
+    "catalogueUrl": "https://www.devriestrappen.nl/downloads/",
+    "openingDimensionsMm": [
+      3000,
+      1200,
+      1000,
+      1000
+    ],
+    "dxf3dEntry": "Bovenkwart Open 3000x1200x1000x1000 DXF/3D-Model Open (3000x1200x1000x950).DXF",
+    "drawingSha256": "35368167ee1e91e21d14edc5965a5eadc9b64ad9cf13b29a0a8d8178de2b0cb6",
+    "drawingFingerprint": "81e084b5e4ff7fcecbcbc51c3b9ffafa1439524a0d494ae722da69bb8a4f20b3",
+    "planLines": 299,
+    "linesByLayer": {
+      "LAYER1": 89,
+      "LAYER2": 36,
+      "LAYER3": 19,
+      "LAYER4": 4,
+      "LAYER7": 6,
+      "LAYER9": 2,
+      "LAYER14": 143
+    }
+  },
+  {
+    "id": "devries-plan-bovenkwart-open-3100x1100x1000x1000",
+    "title": "Bovenkwart Open 3100x1100x1000x1000",
+    "source": "De Vries Trappen",
+    "url": "https://www.devriestrappen.nl/friksbeheer/wp-content/uploads/2019/09/Bovenkwart-Open-3100x1100x1000x1000-DXF.zip",
+    "locator": "Bovenkwart Open 3100x1100x1000x1000 DXF/Plattegrond Open (3100x1100x1000x950).DXF",
+    "categories": [
+      "hout"
+    ],
+    "evidence": "Het plattegrondbestand bevat een vlakke 2D-lijntekening van de houten trap. Dezelfde ZIP bevat een afzonderlijk 3D-model.",
+    "geometry": "Bovenkwart",
+    "catalogueUrl": "https://www.devriestrappen.nl/downloads/",
+    "openingDimensionsMm": [
+      3100,
+      1100,
+      1000,
+      1000
+    ],
+    "dxf3dEntry": "Bovenkwart Open 3100x1100x1000x1000 DXF/3D-Model Open (3100x1100x1000x950).DXF",
+    "drawingSha256": "91e1fd3ee1804761898284cccd92f8763183b6fa6bb3c72171e2e9644af71a3d",
+    "drawingFingerprint": "3a86977e1d220cd0e9d8ee1c55eed6a3143f409f0d0e43fae20f5447ed7caf0d",
+    "planLines": 299,
+    "linesByLayer": {
+      "LAYER1": 89,
+      "LAYER2": 36,
+      "LAYER3": 19,
+      "LAYER4": 4,
+      "LAYER7": 6,
+      "LAYER9": 2,
+      "LAYER14": 143
+    }
+  },
+  {
+    "id": "devries-plan-bovenkwart-open-3200x1000x1000x1000",
+    "title": "Bovenkwart Open 3200x1000x1000x1000",
+    "source": "De Vries Trappen",
+    "url": "https://www.devriestrappen.nl/friksbeheer/wp-content/uploads/2019/09/Bovenkwart-Open-3200x1000x1000x1000-DXF.zip",
+    "locator": "Bovenkwart Open 3200x1000x1000x1000 DXF/Plattegrond Open (3200x1000).DXF",
+    "categories": [
+      "hout"
+    ],
+    "evidence": "Het plattegrondbestand bevat een vlakke 2D-lijntekening van de houten trap. Dezelfde ZIP bevat een afzonderlijk 3D-model.",
+    "geometry": "Bovenkwart",
+    "catalogueUrl": "https://www.devriestrappen.nl/downloads/",
+    "openingDimensionsMm": [
+      3200,
+      1000,
+      1000,
+      1000
+    ],
+    "dxf3dEntry": "Bovenkwart Open 3200x1000x1000x1000 DXF/3D-Model Open (3200x1000).DXF",
+    "drawingSha256": "29160fc2c76069f042681c6eb6db99945dd2d5d7d2d77103bbb42a7774f6a902",
+    "drawingFingerprint": "07137725da65ee6e08d4f17177ded2c84370d343b075ee765ca4a67684f3ee4e",
+    "planLines": 292,
+    "linesByLayer": {
+      "LAYER1": 89,
+      "LAYER2": 36,
+      "LAYER3": 15,
+      "LAYER4": 4,
+      "LAYER7": 4,
+      "LAYER9": 1,
+      "LAYER14": 143
+    }
+  },
+  {
+    "id": "devries-plan-onderkwart-dicht-2200x2000x1000x1000",
+    "title": "Onderkwart Dicht 2200x2000x1000x1000",
+    "source": "De Vries Trappen",
+    "url": "https://www.devriestrappen.nl/friksbeheer/wp-content/uploads/2019/09/Onderkwart-Dicht-2200x2000x1000x1000-DXF.zip",
+    "locator": "Dicht 2200x2000x1000x1000 - DXF/Plattegrond Dicht (2200x2000x1000x1000).DXF",
+    "categories": [
+      "hout"
+    ],
+    "evidence": "Het plattegrondbestand bevat een vlakke 2D-lijntekening van de houten trap. Dezelfde ZIP bevat een afzonderlijk 3D-model.",
+    "geometry": "Onderkwart",
+    "catalogueUrl": "https://www.devriestrappen.nl/downloads/",
+    "openingDimensionsMm": [
+      2200,
+      2000,
+      1000,
+      1000
+    ],
+    "dxf3dEntry": "Dicht 2200x2000x1000x1000 - DXF/3D-Model Dicht (2200x2000x1000x1000).DXF",
+    "drawingSha256": "2d8638c99a807c76dee3a3ab3ca519392101041347e4ffc7efa4e8b2663da00b",
+    "drawingFingerprint": "0814af85dc9c2c3042cee1e31b7182dc9ed52f0f7d3d2a6d260e062e4f79035f",
+    "planLines": 866,
+    "linesByLayer": {
+      "LAYER1": 91,
+      "LAYER2": 601,
+      "LAYER3": 19,
+      "LAYER4": 4,
+      "LAYER7": 6,
+      "LAYER9": 2,
+      "LAYER14": 143
+    }
+  },
+  {
+    "id": "devries-plan-onderkwart-dicht-2300x1900x1000x1000",
+    "title": "Onderkwart Dicht 2300x1900x1000x1000",
+    "source": "De Vries Trappen",
+    "url": "https://www.devriestrappen.nl/friksbeheer/wp-content/uploads/2019/09/Onderkwart-Dicht-2300x1900x1000x1000-DXF.zip",
+    "locator": "Dicht 2300x1900x1000x1000 - DXF/Plattegrond Dicht (2300x1900x1000x1000).DXF",
+    "categories": [
+      "hout"
+    ],
+    "evidence": "Het plattegrondbestand bevat een vlakke 2D-lijntekening van de houten trap. Dezelfde ZIP bevat een afzonderlijk 3D-model.",
+    "geometry": "Onderkwart",
+    "catalogueUrl": "https://www.devriestrappen.nl/downloads/",
+    "openingDimensionsMm": [
+      2300,
+      1900,
+      1000,
+      1000
+    ],
+    "dxf3dEntry": "Dicht 2300x1900x1000x1000 - DXF/3D-Model Dicht (2300x1900x1000x1000).DXF",
+    "drawingSha256": "d096d69e8b0f37838e59fd76647ed2aee17e6c95a20b560b0d6a7f6bbf44106b",
+    "drawingFingerprint": "10a95b0decbe631b965eb184185761d5f04d1d5e0e0c04ffbba929becd8261b8",
+    "planLines": 861,
+    "linesByLayer": {
+      "LAYER1": 89,
+      "LAYER2": 598,
+      "LAYER3": 19,
+      "LAYER4": 4,
+      "LAYER7": 6,
+      "LAYER9": 2,
+      "LAYER14": 143
+    },
+    "alsoPublishedAs": [
+      {
+        "url": "https://www.devriestrappen.nl/friksbeheer/wp-content/uploads/2019/09/Onderkwart-Open-2300x1900x1000x1000-DXF.zip",
+        "locator": "Open 2300x1900x1000x1000 - DXF/Plattegrond Open (2300x1900x1000x1000).DXF"
+      }
+    ]
+  },
+  {
+    "id": "devries-plan-onderkwart-dicht-2400x1800x1000x1000",
+    "title": "Onderkwart Dicht 2400x1800x1000x1000",
+    "source": "De Vries Trappen",
+    "url": "https://www.devriestrappen.nl/friksbeheer/wp-content/uploads/2019/09/Onderkwart-Dicht-2400x1800x1000x1000-DXF.zip",
+    "locator": "Dicht 2400x1800x1000x1000 - DXF/Plattegrond Dicht (2400x1800x1000x1000).DXF",
+    "categories": [
+      "hout"
+    ],
+    "evidence": "Het plattegrondbestand bevat een vlakke 2D-lijntekening van de houten trap. Dezelfde ZIP bevat een afzonderlijk 3D-model.",
+    "geometry": "Onderkwart",
+    "catalogueUrl": "https://www.devriestrappen.nl/downloads/",
+    "openingDimensionsMm": [
+      2400,
+      1800,
+      1000,
+      1000
+    ],
+    "dxf3dEntry": "Dicht 2400x1800x1000x1000 - DXF/3D-Model Dicht (2400x1800x1000x1000).DXF",
+    "drawingSha256": "ec5096a9c57fbf70a7b234a3f3c30199ce8f635dc826b23591f3e49c6bb69a6c",
+    "drawingFingerprint": "29a3be9946748ac8f7b779263f359f145637630c7932eb01a2fbcbd67dd7da95",
+    "planLines": 866,
+    "linesByLayer": {
+      "LAYER1": 91,
+      "LAYER2": 601,
+      "LAYER3": 19,
+      "LAYER4": 4,
+      "LAYER7": 6,
+      "LAYER9": 2,
+      "LAYER14": 143
+    }
+  },
+  {
+    "id": "devries-plan-onderkwart-dicht-2500x1700x1000x1000",
+    "title": "Onderkwart Dicht 2500x1700x1000x1000",
+    "source": "De Vries Trappen",
+    "url": "https://www.devriestrappen.nl/friksbeheer/wp-content/uploads/2019/09/Onderkwart-Dicht-2500x1700x1000x1000-DXF.zip",
+    "locator": "Dicht 2500x1700x1000x1000 - DXF/Plattegrond Dicht (2500x1700x1000x1000).DXF",
+    "categories": [
+      "hout"
+    ],
+    "evidence": "Het plattegrondbestand bevat een vlakke 2D-lijntekening van de houten trap. Dezelfde ZIP bevat een afzonderlijk 3D-model.",
+    "geometry": "Onderkwart",
+    "catalogueUrl": "https://www.devriestrappen.nl/downloads/",
+    "openingDimensionsMm": [
+      2500,
+      1700,
+      1000,
+      1000
+    ],
+    "dxf3dEntry": "Dicht 2500x1700x1000x1000 - DXF/3D-Model Dicht (2500x1700x1000x1000).DXF",
+    "drawingSha256": "537dc41bf54bcd16177aee14226d1ae2968c80f9343cb4241895feaca8b79785",
+    "drawingFingerprint": "5c67cb56ab39aea6cb9eda7be96e4dcd785fa8349e161eef37c5aa18c731562e",
+    "planLines": 863,
+    "linesByLayer": {
+      "LAYER1": 89,
+      "LAYER2": 600,
+      "LAYER3": 19,
+      "LAYER4": 4,
+      "LAYER7": 6,
+      "LAYER9": 2,
+      "LAYER14": 143
+    }
+  },
+  {
+    "id": "devries-plan-onderkwart-dicht-2600x1600x1000x1000",
+    "title": "Onderkwart Dicht 2600x1600x1000x1000",
+    "source": "De Vries Trappen",
+    "url": "https://www.devriestrappen.nl/friksbeheer/wp-content/uploads/2019/09/Onderkwart-Dicht-2600x1600x1000x1000-DXF.zip",
+    "locator": "Dicht 2600x1600x1000x1000 - DXF/Plattegrond Dicht (2600x1600x1000x1000).DXF",
+    "categories": [
+      "hout"
+    ],
+    "evidence": "Het plattegrondbestand bevat een vlakke 2D-lijntekening van de houten trap. Dezelfde ZIP bevat een afzonderlijk 3D-model.",
+    "geometry": "Onderkwart",
+    "catalogueUrl": "https://www.devriestrappen.nl/downloads/",
+    "openingDimensionsMm": [
+      2600,
+      1600,
+      1000,
+      1000
+    ],
+    "dxf3dEntry": "Dicht 2600x1600x1000x1000 - DXF/3D-Model Dicht (2600x1600x1000x1000).DXF",
+    "drawingSha256": "15c80780116cf35ae29628fba701dd74c1bfe1a58622bc0522deb1633e7f353e",
+    "drawingFingerprint": "776fbceb9cfdf75bee32dd168a568e4e8fb7195f6c00748a605df8da9ead9858",
+    "planLines": 874,
+    "linesByLayer": {
+      "LAYER1": 93,
+      "LAYER2": 599,
+      "LAYER3": 19,
+      "LAYER4": 4,
+      "LAYER7": 6,
+      "LAYER9": 2,
+      "LAYER14": 143,
+      "LAYER15": 8
+    }
+  },
+  {
+    "id": "devries-plan-onderkwart-dicht-2700x1500x1000x1000",
+    "title": "Onderkwart Dicht 2700x1500x1000x1000",
+    "source": "De Vries Trappen",
+    "url": "https://www.devriestrappen.nl/friksbeheer/wp-content/uploads/2019/09/Onderkwart-Dicht-2700x1500x1000x1000-DXF.zip",
+    "locator": "Dicht 2700x1500x1000x1000 - DXF/Plattegrond Dicht (2700x1500x1000x1000).DXF",
+    "categories": [
+      "hout"
+    ],
+    "evidence": "Het plattegrondbestand bevat een vlakke 2D-lijntekening van de houten trap. Dezelfde ZIP bevat een afzonderlijk 3D-model.",
+    "geometry": "Onderkwart",
+    "catalogueUrl": "https://www.devriestrappen.nl/downloads/",
+    "openingDimensionsMm": [
+      2700,
+      1500,
+      1000,
+      1000
+    ],
+    "dxf3dEntry": "Dicht 2700x1500x1000x1000 - DXF/3D-Model Dicht (2700x1500x1000x1000).DXF",
+    "drawingSha256": "bc8385d403e5f719df510f588a4e412a139fad4a06d5e87f74d8e47fbf6afcd4",
+    "drawingFingerprint": "1209c5535fd3987536f7c3e0dabbeeb6dee7a01c44fb3ab0579ca89955376a15",
+    "planLines": 864,
+    "linesByLayer": {
+      "LAYER1": 90,
+      "LAYER2": 600,
+      "LAYER3": 19,
+      "LAYER4": 4,
+      "LAYER7": 6,
+      "LAYER9": 2,
+      "LAYER14": 143
+    }
+  },
+  {
+    "id": "devries-plan-onderkwart-dicht-2800x1400x1000x1000",
+    "title": "Onderkwart Dicht 2800x1400x1000x1000",
+    "source": "De Vries Trappen",
+    "url": "https://www.devriestrappen.nl/friksbeheer/wp-content/uploads/2019/09/Onderkwart-Dicht-2800x1400x1000x1000-DXF.zip",
+    "locator": "Dicht 2800x1400x1000x1000 - DXF/Plattegrond Dicht (2800x1400x1000x1000).DXF",
+    "categories": [
+      "hout"
+    ],
+    "evidence": "Het plattegrondbestand bevat een vlakke 2D-lijntekening van de houten trap. Dezelfde ZIP bevat een afzonderlijk 3D-model.",
+    "geometry": "Onderkwart",
+    "catalogueUrl": "https://www.devriestrappen.nl/downloads/",
+    "openingDimensionsMm": [
+      2800,
+      1400,
+      1000,
+      1000
+    ],
+    "dxf3dEntry": "Dicht 2800x1400x1000x1000 - DXF/3D-Model Dicht (2800x1400x1000x1000).DXF",
+    "drawingSha256": "3b6e4ef843c4801e4c5b00a20cfa0f1d97e168ebc22aa6d2ed5e1e061a9ba732",
+    "drawingFingerprint": "01e6c04a04a8ba196177b9c74f9387685d9f8bce624a68ef59d4760973c07241",
+    "planLines": 860,
+    "linesByLayer": {
+      "LAYER1": 89,
+      "LAYER2": 597,
+      "LAYER3": 19,
+      "LAYER4": 4,
+      "LAYER7": 6,
+      "LAYER9": 2,
+      "LAYER14": 143
+    },
+    "alsoPublishedAs": [
+      {
+        "url": "https://www.devriestrappen.nl/friksbeheer/wp-content/uploads/2019/09/Onderkwart-Open-2800x1400x1000x1000-DXF.zip",
+        "locator": "Open 2800x1400x1000x1000 - DXF/Plattegrond Open (2800x1400x1000x1000).DXF"
+      }
+    ]
+  },
+  {
+    "id": "devries-plan-onderkwart-dicht-2900x1300x1000x1000",
+    "title": "Onderkwart Dicht 2900x1300x1000x1000",
+    "source": "De Vries Trappen",
+    "url": "https://www.devriestrappen.nl/friksbeheer/wp-content/uploads/2019/09/Onderkwart-Dicht-2900x1300x1000x1000-DXF.zip",
+    "locator": "Dicht 2900x1300x1000x1000 - DXF/Plattegrond Dicht (2900x1300x1000x1000).DXF",
+    "categories": [
+      "hout"
+    ],
+    "evidence": "Het plattegrondbestand bevat een vlakke 2D-lijntekening van de houten trap. Dezelfde ZIP bevat een afzonderlijk 3D-model.",
+    "geometry": "Onderkwart",
+    "catalogueUrl": "https://www.devriestrappen.nl/downloads/",
+    "openingDimensionsMm": [
+      2900,
+      1300,
+      1000,
+      1000
+    ],
+    "dxf3dEntry": "Dicht 2900x1300x1000x1000 - DXF/3D-Model Dicht (2900x1300x1000x1000).DXF",
+    "drawingSha256": "487f96ad2b4848631f0d19e65f8bcd20da4b30bcf88b336c18323c9f03b9c117",
+    "drawingFingerprint": "06c90cf4fec0b4f4967b67cbd34f0137d923256468f56984715387f997991e76",
+    "planLines": 864,
+    "linesByLayer": {
+      "LAYER1": 89,
+      "LAYER2": 601,
+      "LAYER3": 19,
+      "LAYER4": 4,
+      "LAYER7": 6,
+      "LAYER9": 2,
+      "LAYER14": 143
+    }
+  },
+  {
+    "id": "devries-plan-onderkwart-dicht-3000x1200x1000x1000",
+    "title": "Onderkwart Dicht 3000x1200x1000x1000",
+    "source": "De Vries Trappen",
+    "url": "https://www.devriestrappen.nl/friksbeheer/wp-content/uploads/2019/09/Onderkwart-Dicht-3000x1200x1000x1000-DXF.zip",
+    "locator": "Dicht 3000x1200x1000x1000 - DXF/Plattegrond Dicht (3000x1200x1000x1000).DXF",
+    "categories": [
+      "hout"
+    ],
+    "evidence": "Het plattegrondbestand bevat een vlakke 2D-lijntekening van de houten trap. Dezelfde ZIP bevat een afzonderlijk 3D-model.",
+    "geometry": "Onderkwart",
+    "catalogueUrl": "https://www.devriestrappen.nl/downloads/",
+    "openingDimensionsMm": [
+      3000,
+      1200,
+      1000,
+      1000
+    ],
+    "dxf3dEntry": "Dicht 3000x1200x1000x1000 - DXF/3D-Model Dicht (3000x1200x1000x1000).DXF",
+    "drawingSha256": "79496eb48f1bd02712837de84cd6a6840d293cd2f435937334bc4e75f6e7efef",
+    "drawingFingerprint": "52ac152d167eaf357307b2c9de5a29c370dce3d6ee9eab57b280575b264defdb",
+    "planLines": 861,
+    "linesByLayer": {
+      "LAYER1": 89,
+      "LAYER2": 598,
+      "LAYER3": 19,
+      "LAYER4": 4,
+      "LAYER7": 6,
+      "LAYER9": 2,
+      "LAYER14": 143
+    }
+  },
+  {
+    "id": "devries-plan-onderkwart-dicht-3100x1100x1000x1000",
+    "title": "Onderkwart Dicht 3100x1100x1000x1000",
+    "source": "De Vries Trappen",
+    "url": "https://www.devriestrappen.nl/friksbeheer/wp-content/uploads/2019/09/Onderkwart-Dicht-3100x1100x1000x1000-DXF.zip",
+    "locator": "Dicht 3100x1100x1000x1000 - DXF/Plattegrond Dicht (3100x1100x1000x1000).DXF",
+    "categories": [
+      "hout"
+    ],
+    "evidence": "Het plattegrondbestand bevat een vlakke 2D-lijntekening van de houten trap. Dezelfde ZIP bevat een afzonderlijk 3D-model.",
+    "geometry": "Onderkwart",
+    "catalogueUrl": "https://www.devriestrappen.nl/downloads/",
+    "openingDimensionsMm": [
+      3100,
+      1100,
+      1000,
+      1000
+    ],
+    "dxf3dEntry": "Dicht 3100x1100x1000x1000 - DXF/3D-Model Dicht (3100x1100x1000x1000).DXF",
+    "drawingSha256": "43e971332c84131bde4345914c3cf445bb3fffaa6d67780955ec2d52839685f1",
+    "drawingFingerprint": "0328781cb190a63e92ed27befabe140838f5f16bbbc9503267df511190e71e24",
+    "planLines": 865,
+    "linesByLayer": {
+      "LAYER1": 89,
+      "LAYER2": 602,
+      "LAYER3": 19,
+      "LAYER4": 4,
+      "LAYER7": 6,
+      "LAYER9": 2,
+      "LAYER14": 143
+    }
+  },
+  {
+    "id": "devries-plan-onderkwart-dicht-3200x1000x1000x1000",
+    "title": "Onderkwart Dicht 3200x1000x1000x1000",
+    "source": "De Vries Trappen",
+    "url": "https://www.devriestrappen.nl/friksbeheer/wp-content/uploads/2019/09/Onderkwart-Dicht-3200x1000x1000x1000-DXF.zip",
+    "locator": "Dicht 3200x1000x1000x1000 - DXF/Plattegrond Dicht (3200x1000).DXF",
+    "categories": [
+      "hout"
+    ],
+    "evidence": "Het plattegrondbestand bevat een vlakke 2D-lijntekening van de houten trap. Dezelfde ZIP bevat een afzonderlijk 3D-model.",
+    "geometry": "Onderkwart",
+    "catalogueUrl": "https://www.devriestrappen.nl/downloads/",
+    "openingDimensionsMm": [
+      3200,
+      1000,
+      1000,
+      1000
+    ],
+    "dxf3dEntry": "Dicht 3200x1000x1000x1000 - DXF/3D-Model Dicht (3200x1000).DXF",
+    "drawingSha256": "8f57cafb8612c9ba9000d060e7a9ebb9f0ea8d7284879ca2fd5bfb5996a3eb70",
+    "drawingFingerprint": "164560aa2ca894dd2613c866d1248a00e97d52b90369a6c5c18a741bd9688c35",
+    "planLines": 858,
+    "linesByLayer": {
+      "LAYER1": 89,
+      "LAYER2": 597,
+      "LAYER3": 19,
+      "LAYER4": 4,
+      "LAYER7": 4,
+      "LAYER9": 2,
+      "LAYER14": 143
+    }
+  },
+  {
+    "id": "devries-plan-onderkwart-open-2200x2000x1000x1000",
+    "title": "Onderkwart Open 2200x2000x1000x1000",
+    "source": "De Vries Trappen",
+    "url": "https://www.devriestrappen.nl/friksbeheer/wp-content/uploads/2019/09/Onderkwart-Open-2200x2000x1000x1000-DXF.zip",
+    "locator": "Open 2200x2000x1000x1000 - DXF/Plattegrond Open (2200x2000x1000x1000).DXF",
+    "categories": [
+      "hout"
+    ],
+    "evidence": "Het plattegrondbestand bevat een vlakke 2D-lijntekening van de houten trap. Dezelfde ZIP bevat een afzonderlijk 3D-model.",
+    "geometry": "Onderkwart",
+    "catalogueUrl": "https://www.devriestrappen.nl/downloads/",
+    "openingDimensionsMm": [
+      2200,
+      2000,
+      1000,
+      1000
+    ],
+    "dxf3dEntry": "Open 2200x2000x1000x1000 - DXF/3D-Model Open (2200x2000x1000x1000).DXF",
+    "drawingSha256": "7b1e77208467030d1cb18f5d0eee759eac0fc001d75c8f69406c0dcedba990fb",
+    "drawingFingerprint": "36eb324b3f90fb443ec4911bc360cd10fb82f01e16337e4739adad10a8cfb141",
+    "planLines": 301,
+    "linesByLayer": {
+      "LAYER1": 91,
+      "LAYER2": 36,
+      "LAYER3": 19,
+      "LAYER4": 4,
+      "LAYER7": 6,
+      "LAYER9": 2,
+      "LAYER14": 143
+    }
+  },
+  {
+    "id": "devries-plan-onderkwart-open-2400x1800x1000x1000",
+    "title": "Onderkwart Open 2400x1800x1000x1000",
+    "source": "De Vries Trappen",
+    "url": "https://www.devriestrappen.nl/friksbeheer/wp-content/uploads/2019/09/Onderkwart-Open-2400x1800x1000x1000-DXF.zip",
+    "locator": "Open 2400x1800x1000x1000 - DXF/Plattegrond Open (2400x1800x1000x1000).DXF",
+    "categories": [
+      "hout"
+    ],
+    "evidence": "Het plattegrondbestand bevat een vlakke 2D-lijntekening van de houten trap. Dezelfde ZIP bevat een afzonderlijk 3D-model.",
+    "geometry": "Onderkwart",
+    "catalogueUrl": "https://www.devriestrappen.nl/downloads/",
+    "openingDimensionsMm": [
+      2400,
+      1800,
+      1000,
+      1000
+    ],
+    "dxf3dEntry": "Open 2400x1800x1000x1000 - DXF/3D-Model Open (2400x1800x1000x1000).DXF",
+    "drawingSha256": "d2e82ffad2f028677c8d83efd4e21ea947c4c50e76e7b0bd72312b10d0b6715d",
+    "drawingFingerprint": "0864874fb56f31baf1685c05844ff06f5046bd887c64ad7f425d6d60ddfda213",
+    "planLines": 301,
+    "linesByLayer": {
+      "LAYER1": 91,
+      "LAYER2": 36,
+      "LAYER3": 19,
+      "LAYER4": 4,
+      "LAYER7": 6,
+      "LAYER9": 2,
+      "LAYER14": 143
+    }
+  },
+  {
+    "id": "devries-plan-onderkwart-open-2500x1700x1000x1000",
+    "title": "Onderkwart Open 2500x1700x1000x1000",
+    "source": "De Vries Trappen",
+    "url": "https://www.devriestrappen.nl/friksbeheer/wp-content/uploads/2019/09/Onderkwart-Open-2500x1700x1000x1000-DXF.zip",
+    "locator": "Open 2500x1700x1000x1000 - DXF/Plattegrond Open (2500x1700x1000x1000).DXF",
+    "categories": [
+      "hout"
+    ],
+    "evidence": "Het plattegrondbestand bevat een vlakke 2D-lijntekening van de houten trap. Dezelfde ZIP bevat een afzonderlijk 3D-model.",
+    "geometry": "Onderkwart",
+    "catalogueUrl": "https://www.devriestrappen.nl/downloads/",
+    "openingDimensionsMm": [
+      2500,
+      1700,
+      1000,
+      1000
+    ],
+    "dxf3dEntry": "Open 2500x1700x1000x1000 - DXF/3D-Model Open (2500x1700x1000x1000).DXF",
+    "drawingSha256": "e6916a052365940a965da2588fe6c54df7e11598c7898c2af5bc146040b68098",
+    "drawingFingerprint": "11dcdde03d1d4650d551d404116f71f3154f94850c64e6394fa408cd313562d8",
+    "planLines": 299,
+    "linesByLayer": {
+      "LAYER1": 89,
+      "LAYER2": 36,
+      "LAYER3": 19,
+      "LAYER4": 4,
+      "LAYER7": 6,
+      "LAYER9": 2,
+      "LAYER14": 143
+    }
+  },
+  {
+    "id": "devries-plan-onderkwart-open-2600x1600x1000x1000",
+    "title": "Onderkwart Open 2600x1600x1000x1000",
+    "source": "De Vries Trappen",
+    "url": "https://www.devriestrappen.nl/friksbeheer/wp-content/uploads/2019/09/Onderkwart-Open-2600x1600x1000x1000-DXF.zip",
+    "locator": "Open 2600x1600x1000x1000 - DXF/Plattegrond Open (2600x1600x1000x1000).DXF",
+    "categories": [
+      "hout"
+    ],
+    "evidence": "Het plattegrondbestand bevat een vlakke 2D-lijntekening van de houten trap. Dezelfde ZIP bevat een afzonderlijk 3D-model.",
+    "geometry": "Onderkwart",
+    "catalogueUrl": "https://www.devriestrappen.nl/downloads/",
+    "openingDimensionsMm": [
+      2600,
+      1600,
+      1000,
+      1000
+    ],
+    "dxf3dEntry": "Open 2600x1600x1000x1000 - DXF/3D-Model Open (2600x1600x1000x1000).DXF",
+    "drawingSha256": "2e2e77f8e8badee8aa269d9328043d2bc0aaf46d7913b0d5574aab87696d44dd",
+    "drawingFingerprint": "118e9a8ce27cf92c21849b3e97fae962021f4a99b7abbbd685d29f2f03553ab1",
+    "planLines": 311,
+    "linesByLayer": {
+      "LAYER1": 93,
+      "LAYER2": 36,
+      "LAYER3": 19,
+      "LAYER4": 4,
+      "LAYER7": 6,
+      "LAYER9": 2,
+      "LAYER14": 143,
+      "LAYER15": 8
+    }
+  },
+  {
+    "id": "devries-plan-onderkwart-open-2700x1500x1000x1000",
+    "title": "Onderkwart Open 2700x1500x1000x1000",
+    "source": "De Vries Trappen",
+    "url": "https://www.devriestrappen.nl/friksbeheer/wp-content/uploads/2019/09/Onderkwart-Open-2700x1500x1000x1000-DXF.zip",
+    "locator": "Open 2700x1500x1000x1000 - DXF/Plattegrond Open (2700x1500x1000x1000).DXF",
+    "categories": [
+      "hout"
+    ],
+    "evidence": "Het plattegrondbestand bevat een vlakke 2D-lijntekening van de houten trap. Dezelfde ZIP bevat een afzonderlijk 3D-model.",
+    "geometry": "Onderkwart",
+    "catalogueUrl": "https://www.devriestrappen.nl/downloads/",
+    "openingDimensionsMm": [
+      2700,
+      1500,
+      1000,
+      1000
+    ],
+    "dxf3dEntry": "Open 2700x1500x1000x1000 - DXF/3D-Model Open (2700x1500x1000x1000).DXF",
+    "drawingSha256": "1e2c8955f82f0439d26335eda239c6ed5ee98427d8ddcc0c97be014f1cfced5b",
+    "drawingFingerprint": "a6cafb11c007e3a54f42913e887f654fb6586233111643c1c32432b7ced9643b",
+    "planLines": 300,
+    "linesByLayer": {
+      "LAYER1": 90,
+      "LAYER2": 36,
+      "LAYER3": 19,
+      "LAYER4": 4,
+      "LAYER7": 6,
+      "LAYER9": 2,
+      "LAYER14": 143
+    }
+  },
+  {
+    "id": "devries-plan-onderkwart-open-2900x1300x1000x1000",
+    "title": "Onderkwart Open 2900x1300x1000x1000",
+    "source": "De Vries Trappen",
+    "url": "https://www.devriestrappen.nl/friksbeheer/wp-content/uploads/2019/09/Onderkwart-Open-2900x1300x1000x1000-DXF.zip",
+    "locator": "Open 2900x1300x1000x1000 - DXF/Plattegrond Open (2900x1300x1000x1000).DXF",
+    "categories": [
+      "hout"
+    ],
+    "evidence": "Het plattegrondbestand bevat een vlakke 2D-lijntekening van de houten trap. Dezelfde ZIP bevat een afzonderlijk 3D-model.",
+    "geometry": "Onderkwart",
+    "catalogueUrl": "https://www.devriestrappen.nl/downloads/",
+    "openingDimensionsMm": [
+      2900,
+      1300,
+      1000,
+      1000
+    ],
+    "dxf3dEntry": "Open 2900x1300x1000x1000 - DXF/3D-Model Open (2900x1300x1000x1000).DXF",
+    "drawingSha256": "0bc199924d742049ceb99cefde1babb09c3ed12f82e81e242c3d8775ae9a0249",
+    "drawingFingerprint": "008b7ade96ee559a3244d2d06a5d7a9ddf79c41755ff02be35dd884b755dbb17",
+    "planLines": 299,
+    "linesByLayer": {
+      "LAYER1": 89,
+      "LAYER2": 36,
+      "LAYER3": 19,
+      "LAYER4": 4,
+      "LAYER7": 6,
+      "LAYER9": 2,
+      "LAYER14": 143
+    }
+  },
+  {
+    "id": "devries-plan-onderkwart-open-3000x1200x1000x1000",
+    "title": "Onderkwart Open 3000x1200x1000x1000",
+    "source": "De Vries Trappen",
+    "url": "https://www.devriestrappen.nl/friksbeheer/wp-content/uploads/2019/09/Onderkwart-Open-3000x1200x1000x1000-DXF.zip",
+    "locator": "Open 3000x1200x1000x1000 - DXF/Plattegrond Open (3000x1200x1000x1000).DXF",
+    "categories": [
+      "hout"
+    ],
+    "evidence": "Het plattegrondbestand bevat een vlakke 2D-lijntekening van de houten trap. Dezelfde ZIP bevat een afzonderlijk 3D-model.",
+    "geometry": "Onderkwart",
+    "catalogueUrl": "https://www.devriestrappen.nl/downloads/",
+    "openingDimensionsMm": [
+      3000,
+      1200,
+      1000,
+      1000
+    ],
+    "dxf3dEntry": "Open 3000x1200x1000x1000 - DXF/3D-Model Open (3000x1200x1000x1000).DXF",
+    "drawingSha256": "bc4ee9cf9daf374a737fd28310710f67ea2ccee75d644d5df45a45765a441114",
+    "drawingFingerprint": "26033bdc4e6a54d0d40f06863e0c17e8ad9a2521ad345ee1e81a6f243068849b",
+    "planLines": 299,
+    "linesByLayer": {
+      "LAYER1": 89,
+      "LAYER2": 36,
+      "LAYER3": 19,
+      "LAYER4": 4,
+      "LAYER7": 6,
+      "LAYER9": 2,
+      "LAYER14": 143
+    }
+  },
+  {
+    "id": "devries-plan-onderkwart-open-3100x1100x1000x1000",
+    "title": "Onderkwart Open 3100x1100x1000x1000",
+    "source": "De Vries Trappen",
+    "url": "https://www.devriestrappen.nl/friksbeheer/wp-content/uploads/2019/09/Onderkwart-Open-3100x1100x1000x1000-DXF.zip",
+    "locator": "Open 3100x1100x1000x1000 - DXF/Plattegrond Open (3100x1100x1000x1000).DXF",
+    "categories": [
+      "hout"
+    ],
+    "evidence": "Het plattegrondbestand bevat een vlakke 2D-lijntekening van de houten trap. Dezelfde ZIP bevat een afzonderlijk 3D-model.",
+    "geometry": "Onderkwart",
+    "catalogueUrl": "https://www.devriestrappen.nl/downloads/",
+    "openingDimensionsMm": [
+      3100,
+      1100,
+      1000,
+      1000
+    ],
+    "dxf3dEntry": "Open 3100x1100x1000x1000 - DXF/3D-Model Open (3100x1100x1000x1000).DXF",
+    "drawingSha256": "098e5df1a3aeda04506ae08bea612a7407881851f1dc9bc8a1159ccfe69cdd65",
+    "drawingFingerprint": "49d0356bf0a243c54aac24933b1f89e88b136ce6299104a7b774b50296cc8689",
+    "planLines": 299,
+    "linesByLayer": {
+      "LAYER1": 89,
+      "LAYER2": 36,
+      "LAYER3": 19,
+      "LAYER4": 4,
+      "LAYER7": 6,
+      "LAYER9": 2,
+      "LAYER14": 143
+    }
+  },
+  {
+    "id": "devries-plan-onderkwart-open-3200x1000x1000x1000",
+    "title": "Onderkwart Open 3200x1000x1000x1000",
+    "source": "De Vries Trappen",
+    "url": "https://www.devriestrappen.nl/friksbeheer/wp-content/uploads/2019/09/Onderkwart-Open-3200x1000x1000x1000-DXF.zip",
+    "locator": "Open 3200x1000x1000x1000 - DXF/Plattegrond Open (3200x1000).DXF",
+    "categories": [
+      "hout"
+    ],
+    "evidence": "Het plattegrondbestand bevat een vlakke 2D-lijntekening van de houten trap. Dezelfde ZIP bevat een afzonderlijk 3D-model.",
+    "geometry": "Onderkwart",
+    "catalogueUrl": "https://www.devriestrappen.nl/downloads/",
+    "openingDimensionsMm": [
+      3200,
+      1000,
+      1000,
+      1000
+    ],
+    "dxf3dEntry": "Open 3200x1000x1000x1000 - DXF/3D-Model Open (3200x1000).DXF",
+    "drawingSha256": "5f29c05b5d0bf447f47a47ffe70c725218dd0f0b10a3d919c5b5fb2d4844234a",
+    "drawingFingerprint": "88af3eae5258e7580f17d7b2dd08681292e30b94fbd69a6c771ef8526c14be12",
+    "planLines": 297,
+    "linesByLayer": {
+      "LAYER1": 89,
+      "LAYER2": 36,
+      "LAYER3": 19,
+      "LAYER4": 4,
+      "LAYER7": 4,
+      "LAYER9": 2,
+      "LAYER14": 143
+    }
+  },
+  {
+    "id": "devries-plan-spiltrap-dicht-1550x1910",
+    "title": "Spiltrap Dicht 1550x1910",
+    "source": "De Vries Trappen",
+    "url": "https://www.devriestrappen.nl/friksbeheer/wp-content/uploads/2019/09/Spiltrap-Dicht-1550x1910-DXF.zip",
+    "locator": "Spiltrap Dicht 1550x1910 - DXF/Plattegrond Dicht- (1550x1910).DXF",
+    "categories": [
+      "hout"
+    ],
+    "evidence": "Het plattegrondbestand bevat een vlakke 2D-lijntekening van de houten trap. Dezelfde ZIP bevat een afzonderlijk 3D-model.",
+    "geometry": "Spiltrap",
+    "catalogueUrl": "https://www.devriestrappen.nl/downloads/",
+    "openingDimensionsMm": [
+      1550,
+      1910
+    ],
+    "dxf3dEntry": "Spiltrap Dicht 1550x1910 - DXF/3D-Model Dicht- (1550x1910).DXF",
+    "drawingSha256": "5c87ed5f42bbd04e31c0c944bf457ceb26bb13c1417db9c8b7c729e9e1a1ca53",
+    "drawingFingerprint": "130c13eadda52da883bae2d468776cf2627275de53bfc7ba3790bba2990aa709",
+    "planLines": 881,
+    "linesByLayer": {
+      "LAYER1": 93,
+      "LAYER2": 608,
+      "LAYER3": 26,
+      "LAYER4": 4,
+      "LAYER7": 4,
+      "LAYER9": 3,
+      "LAYER14": 143
+    }
+  },
+  {
+    "id": "devries-plan-spiltrap-dicht-1650x1910",
+    "title": "Spiltrap Dicht 1650x1910",
+    "source": "De Vries Trappen",
+    "url": "https://www.devriestrappen.nl/friksbeheer/wp-content/uploads/2019/09/Spiltrap-Dicht-1650x1910-DXF.zip",
+    "locator": "Spiltrap Dicht 1650x1910 - DXF/Plattegrond Dicht- (1650x1910).DXF",
+    "categories": [
+      "hout"
+    ],
+    "evidence": "Het plattegrondbestand bevat een vlakke 2D-lijntekening van de houten trap. Dezelfde ZIP bevat een afzonderlijk 3D-model.",
+    "geometry": "Spiltrap",
+    "catalogueUrl": "https://www.devriestrappen.nl/downloads/",
+    "openingDimensionsMm": [
+      1650,
+      1910
+    ],
+    "dxf3dEntry": "Spiltrap Dicht 1650x1910 - DXF/3D-Model Dicht- (1650x1910).DXF",
+    "drawingSha256": "b44e3ad679f9ebcb4f4ef6162ce81957c60711c9d260512686a5570156e46120",
+    "drawingFingerprint": "3600a7f85e92d9fb6db35a1798f3947a54295e93ec39c8aad8c49124a964bc4b",
+    "planLines": 887,
+    "linesByLayer": {
+      "LAYER1": 95,
+      "LAYER2": 612,
+      "LAYER3": 26,
+      "LAYER4": 4,
+      "LAYER7": 4,
+      "LAYER9": 3,
+      "LAYER14": 143
+    }
+  },
+  {
+    "id": "devries-plan-spiltrap-dicht-1750x1910",
+    "title": "Spiltrap Dicht 1750x1910",
+    "source": "De Vries Trappen",
+    "url": "https://www.devriestrappen.nl/friksbeheer/wp-content/uploads/2019/09/Spiltrap-Dicht-1750x1910-DXF.zip",
+    "locator": "Spiltrap Dicht 1750x1910 - DXF/Plattegrond Dicht- (1750x1910).DXF",
+    "categories": [
+      "hout"
+    ],
+    "evidence": "Het plattegrondbestand bevat een vlakke 2D-lijntekening van de houten trap. Dezelfde ZIP bevat een afzonderlijk 3D-model.",
+    "geometry": "Spiltrap",
+    "catalogueUrl": "https://www.devriestrappen.nl/downloads/",
+    "openingDimensionsMm": [
+      1750,
+      1910
+    ],
+    "dxf3dEntry": "Spiltrap Dicht 1750x1910 - DXF/3D-Model Dicht- (1750x1910).DXF",
+    "drawingSha256": "e6814f498f994ed59f543bc506b3fb1727badf37df859544e517b4b2c130698a",
+    "drawingFingerprint": "5dae0a247718536758df62a6068425c97c7131b446f8c5296d1ec0a60df65877",
+    "planLines": 881,
+    "linesByLayer": {
+      "LAYER1": 93,
+      "LAYER2": 608,
+      "LAYER3": 26,
+      "LAYER4": 4,
+      "LAYER7": 4,
+      "LAYER9": 3,
+      "LAYER14": 143
+    }
+  },
+  {
+    "id": "devries-plan-spiltrap-dicht-1850x1910",
+    "title": "Spiltrap Dicht 1850x1910",
+    "source": "De Vries Trappen",
+    "url": "https://www.devriestrappen.nl/friksbeheer/wp-content/uploads/2019/09/Spiltrap-Dicht-1850x1910-DXF.zip",
+    "locator": "Spiltrap Dicht 1850x1910 - DXF/Plattegrond Dicht- (1850x1910).DXF",
+    "categories": [
+      "hout"
+    ],
+    "evidence": "Het plattegrondbestand bevat een vlakke 2D-lijntekening van de houten trap. Dezelfde ZIP bevat een afzonderlijk 3D-model.",
+    "geometry": "Spiltrap",
+    "catalogueUrl": "https://www.devriestrappen.nl/downloads/",
+    "openingDimensionsMm": [
+      1850,
+      1910
+    ],
+    "dxf3dEntry": "Spiltrap Dicht 1850x1910 - DXF/3D-Model Dicht- (1850x1910).DXF",
+    "drawingSha256": "e44398b2da3e9082926877ea58bd9c2f2b231b719d48175effd66e7e56a5d016",
+    "drawingFingerprint": "137ac58dd74aabf9e74efac95486d2ebda60615215f57d1f9aee184281ed616c",
+    "planLines": 885,
+    "linesByLayer": {
+      "LAYER1": 93,
+      "LAYER2": 612,
+      "LAYER3": 26,
+      "LAYER4": 4,
+      "LAYER7": 4,
+      "LAYER9": 3,
+      "LAYER14": 143
+    }
+  },
+  {
+    "id": "devries-plan-spiltrap-dicht-1950x1910",
+    "title": "Spiltrap Dicht 1950x1910",
+    "source": "De Vries Trappen",
+    "url": "https://www.devriestrappen.nl/friksbeheer/wp-content/uploads/2019/09/Spiltrap-Dicht-1950x1910-DXF.zip",
+    "locator": "Spiltrap Dicht 1950x1910 - DXF/Plattegrond Dicht- (1950x1910).DXF",
+    "categories": [
+      "hout"
+    ],
+    "evidence": "Het plattegrondbestand bevat een vlakke 2D-lijntekening van de houten trap. Dezelfde ZIP bevat een afzonderlijk 3D-model.",
+    "geometry": "Spiltrap",
+    "catalogueUrl": "https://www.devriestrappen.nl/downloads/",
+    "openingDimensionsMm": [
+      1950,
+      1910
+    ],
+    "dxf3dEntry": "Spiltrap Dicht 1950x1910 - DXF/3D-Model Dicht- (1950x1910).DXF",
+    "drawingSha256": "8e065c9922fd708e91827723950b8bde871951cd085cae766519311c4f4ede18",
+    "drawingFingerprint": "0e7b15984af9680dfca74aa7a72eafcb9c621a7c2b4ccef1e24eb7010fff4c77",
+    "planLines": 883,
+    "linesByLayer": {
+      "LAYER1": 93,
+      "LAYER2": 610,
+      "LAYER3": 26,
+      "LAYER4": 4,
+      "LAYER7": 4,
+      "LAYER9": 3,
+      "LAYER14": 143
+    }
+  },
+  {
+    "id": "devries-plan-spiltrap-dicht-2050x1910",
+    "title": "Spiltrap Dicht 2050x1910",
+    "source": "De Vries Trappen",
+    "url": "https://www.devriestrappen.nl/friksbeheer/wp-content/uploads/2019/09/Spiltrap-Dicht-2050x1910-DXF.zip",
+    "locator": "Spiltrap Dicht 2050x1910 - DXF/Plattegrond Dicht- (2050x1910).DXF",
+    "categories": [
+      "hout"
+    ],
+    "evidence": "Het plattegrondbestand bevat een vlakke 2D-lijntekening van de houten trap. Dezelfde ZIP bevat een afzonderlijk 3D-model.",
+    "geometry": "Spiltrap",
+    "catalogueUrl": "https://www.devriestrappen.nl/downloads/",
+    "openingDimensionsMm": [
+      2050,
+      1910
+    ],
+    "dxf3dEntry": "Spiltrap Dicht 2050x1910 - DXF/3D-Model Dicht- (2050x1910).DXF",
+    "drawingSha256": "f0da12d238c0d0af9d0a9dcf83732b9c191183a92845e59517af5cdb537657f3",
+    "drawingFingerprint": "5d0293fb80625899843011365e1a2fa16a63858ed27aba3025bfe5565447ff82",
+    "planLines": 888,
+    "linesByLayer": {
+      "LAYER1": 93,
+      "LAYER2": 615,
+      "LAYER3": 26,
+      "LAYER4": 4,
+      "LAYER7": 4,
+      "LAYER9": 3,
+      "LAYER14": 143
+    }
+  },
+  {
+    "id": "devries-plan-spiltrap-dicht-2150x1910",
+    "title": "Spiltrap Dicht 2150x1910",
+    "source": "De Vries Trappen",
+    "url": "https://www.devriestrappen.nl/friksbeheer/wp-content/uploads/2019/09/Spiltrap-Dicht-2150x1910-DXF.zip",
+    "locator": "Spiltrap Dicht 2150x1910 - DXF/Plattegrond Dicht- (2150x1910).DXF",
+    "categories": [
+      "hout"
+    ],
+    "evidence": "Het plattegrondbestand bevat een vlakke 2D-lijntekening van de houten trap. Dezelfde ZIP bevat een afzonderlijk 3D-model.",
+    "geometry": "Spiltrap",
+    "catalogueUrl": "https://www.devriestrappen.nl/downloads/",
+    "openingDimensionsMm": [
+      2150,
+      1910
+    ],
+    "dxf3dEntry": "Spiltrap Dicht 2150x1910 - DXF/3D-Model Dicht- (2150x1910).DXF",
+    "drawingSha256": "38fff90df6177e28693f32283fc3278740aa844e2c10d473ad70162a666cbe2a",
+    "drawingFingerprint": "23aeba1f79818a111bb0f3d7eaafe7c2351d76649fdab307c45cde12a38ef2c0",
+    "planLines": 880,
+    "linesByLayer": {
+      "LAYER1": 93,
+      "LAYER2": 607,
+      "LAYER3": 26,
+      "LAYER4": 4,
+      "LAYER7": 4,
+      "LAYER9": 3,
+      "LAYER14": 143
+    }
+  },
+  {
+    "id": "devries-plan-spiltrap-dicht-2250x1910",
+    "title": "Spiltrap Dicht 2250x1910",
+    "source": "De Vries Trappen",
+    "url": "https://www.devriestrappen.nl/friksbeheer/wp-content/uploads/2019/09/Spiltrap-Dicht-2250x1910-DXF.zip",
+    "locator": "Spiltrap Dicht 2250x1910 - DXF/Plattegrond Dicht- (2250x1910).DXF",
+    "categories": [
+      "hout"
+    ],
+    "evidence": "Het plattegrondbestand bevat een vlakke 2D-lijntekening van de houten trap. Dezelfde ZIP bevat een afzonderlijk 3D-model.",
+    "geometry": "Spiltrap",
+    "catalogueUrl": "https://www.devriestrappen.nl/downloads/",
+    "openingDimensionsMm": [
+      2250,
+      1910
+    ],
+    "dxf3dEntry": "Spiltrap Dicht 2250x1910 - DXF/3D-Model Dicht- (2250x1910).DXF",
+    "drawingSha256": "3c52f2028933dda2ea3bebf94774a8237b7f2643ed8a1c3519586c5c05f642ff",
+    "drawingFingerprint": "1810ac9075dcc1e185649fad9acd7fa326d418e6b3beb7bf2dceb7aa91ce5050",
+    "planLines": 882,
+    "linesByLayer": {
+      "LAYER1": 92,
+      "LAYER2": 614,
+      "LAYER3": 22,
+      "LAYER4": 4,
+      "LAYER7": 4,
+      "LAYER9": 3,
+      "LAYER14": 143
+    }
+  },
+  {
+    "id": "devries-plan-spiltrap-open-1550x1910",
+    "title": "Spiltrap Open 1550x1910",
+    "source": "De Vries Trappen",
+    "url": "https://www.devriestrappen.nl/friksbeheer/wp-content/uploads/2019/09/Spiltrap-Open-1550x1910-DXF.zip",
+    "locator": "Spiltrap Open 1550x1910 - DXF/Plattegrond Open- (1550x1910).DXF",
+    "categories": [
+      "hout"
+    ],
+    "evidence": "Het plattegrondbestand bevat een vlakke 2D-lijntekening van de houten trap. Dezelfde ZIP bevat een afzonderlijk 3D-model.",
+    "geometry": "Spiltrap",
+    "catalogueUrl": "https://www.devriestrappen.nl/downloads/",
+    "openingDimensionsMm": [
+      1550,
+      1910
+    ],
+    "dxf3dEntry": "Spiltrap Open 1550x1910 - DXF/3D-Model Open- (1550x1910).DXF",
+    "drawingSha256": "2ea9762d0d9636f8a0c99d1ffa400308aead5bd53e4f9d24a7d986f42db2c91e",
+    "drawingFingerprint": "1a73fd35d23dc35f22fdbf7c60093658ac5c5271a009faef67011081f45c1196",
+    "planLines": 309,
+    "linesByLayer": {
+      "LAYER1": 93,
+      "LAYER2": 36,
+      "LAYER3": 26,
+      "LAYER4": 4,
+      "LAYER7": 4,
+      "LAYER9": 3,
+      "LAYER14": 143
+    }
+  },
+  {
+    "id": "devries-plan-spiltrap-open-1650x1910",
+    "title": "Spiltrap Open 1650x1910",
+    "source": "De Vries Trappen",
+    "url": "https://www.devriestrappen.nl/friksbeheer/wp-content/uploads/2019/09/Spiltrap-Open-1650x1910-DXF.zip",
+    "locator": "Spiltrap Open 1650x1910 - DXF/Plattegrond Open- (1650x1910).DXF",
+    "categories": [
+      "hout"
+    ],
+    "evidence": "Het plattegrondbestand bevat een vlakke 2D-lijntekening van de houten trap. Dezelfde ZIP bevat een afzonderlijk 3D-model.",
+    "geometry": "Spiltrap",
+    "catalogueUrl": "https://www.devriestrappen.nl/downloads/",
+    "openingDimensionsMm": [
+      1650,
+      1910
+    ],
+    "dxf3dEntry": "Spiltrap Open 1650x1910 - DXF/3D-Model Open- (1650x1910).DXF",
+    "drawingSha256": "3cd6f76eedcf1894a40f9d05a1c0784da356965f8a6a612da54a21dddc46f120",
+    "drawingFingerprint": "02e2456349d4b67d7809c47fdc3444404dce043afaac51a182b63283f3b23ee7",
+    "planLines": 311,
+    "linesByLayer": {
+      "LAYER1": 95,
+      "LAYER2": 36,
+      "LAYER3": 26,
+      "LAYER4": 4,
+      "LAYER7": 4,
+      "LAYER9": 3,
+      "LAYER14": 143
+    }
+  },
+  {
+    "id": "devries-plan-spiltrap-open-1750x1910",
+    "title": "Spiltrap Open 1750x1910",
+    "source": "De Vries Trappen",
+    "url": "https://www.devriestrappen.nl/friksbeheer/wp-content/uploads/2019/09/Spiltrap-Open-1750x1910-DXF.zip",
+    "locator": "Spiltrap Open 1750x1910 - DXF/Plattegrond Open- (1750x1910).DXF",
+    "categories": [
+      "hout"
+    ],
+    "evidence": "Het plattegrondbestand bevat een vlakke 2D-lijntekening van de houten trap. Dezelfde ZIP bevat een afzonderlijk 3D-model.",
+    "geometry": "Spiltrap",
+    "catalogueUrl": "https://www.devriestrappen.nl/downloads/",
+    "openingDimensionsMm": [
+      1750,
+      1910
+    ],
+    "dxf3dEntry": "Spiltrap Open 1750x1910 - DXF/3D-Model Open- (1750x1910).DXF",
+    "drawingSha256": "14884eba5f3ab84cd5beeec5ef1dfe8cd83b553b87d1ecd07164e8003d4c99a1",
+    "drawingFingerprint": "21c34db90ce5acc0ce5dbda54ab9890eba4e84e5a5056cab4d861e8f5c658650",
+    "planLines": 309,
+    "linesByLayer": {
+      "LAYER1": 93,
+      "LAYER2": 36,
+      "LAYER3": 26,
+      "LAYER4": 4,
+      "LAYER7": 4,
+      "LAYER9": 3,
+      "LAYER14": 143
+    }
+  },
+  {
+    "id": "devries-plan-spiltrap-open-1850x1910",
+    "title": "Spiltrap Open 1850x1910",
+    "source": "De Vries Trappen",
+    "url": "https://www.devriestrappen.nl/friksbeheer/wp-content/uploads/2019/09/Spiltrap-Open-1850x1910-DXF.zip",
+    "locator": "Spiltrap Open 1850x1910 - DXF/Plattegrond Open- (1850x1910).DXF",
+    "categories": [
+      "hout"
+    ],
+    "evidence": "Het plattegrondbestand bevat een vlakke 2D-lijntekening van de houten trap. Dezelfde ZIP bevat een afzonderlijk 3D-model.",
+    "geometry": "Spiltrap",
+    "catalogueUrl": "https://www.devriestrappen.nl/downloads/",
+    "openingDimensionsMm": [
+      1850,
+      1910
+    ],
+    "dxf3dEntry": "Spiltrap Open 1850x1910 - DXF/3D-Model Open- (1850x1910).DXF",
+    "drawingSha256": "27c7e0a6629602c40292ff03135417d28b96a9a1142641abc8d7b9027897340d",
+    "drawingFingerprint": "13541f6e9b4ba227514cb9cc2cdb21fdb23890e1e343eb3ff5eb55c1a3fccdf3",
+    "planLines": 309,
+    "linesByLayer": {
+      "LAYER1": 93,
+      "LAYER2": 36,
+      "LAYER3": 26,
+      "LAYER4": 4,
+      "LAYER7": 4,
+      "LAYER9": 3,
+      "LAYER14": 143
+    }
+  },
+  {
+    "id": "devries-plan-spiltrap-open-1950x1910",
+    "title": "Spiltrap Open 1950x1910",
+    "source": "De Vries Trappen",
+    "url": "https://www.devriestrappen.nl/friksbeheer/wp-content/uploads/2019/09/Spiltrap-Open-1950x1910-DXF.zip",
+    "locator": "Spiltrap Open 1950x1910 - DXF/Plattegrond Open- (1950x1910).DXF",
+    "categories": [
+      "hout"
+    ],
+    "evidence": "Het plattegrondbestand bevat een vlakke 2D-lijntekening van de houten trap. Dezelfde ZIP bevat een afzonderlijk 3D-model.",
+    "geometry": "Spiltrap",
+    "catalogueUrl": "https://www.devriestrappen.nl/downloads/",
+    "openingDimensionsMm": [
+      1950,
+      1910
+    ],
+    "dxf3dEntry": "Spiltrap Open 1950x1910 - DXF/3D-Model Open- (1950x1910).DXF",
+    "drawingSha256": "7595ed7e865ac8ea651518bc394782f62454cc559e8f665d07b331eb11bec477",
+    "drawingFingerprint": "06d3754eeca9425e372e17c23fe1cefff4dc1a6e429921398492af741db3b6d8",
+    "planLines": 309,
+    "linesByLayer": {
+      "LAYER1": 93,
+      "LAYER2": 36,
+      "LAYER3": 26,
+      "LAYER4": 4,
+      "LAYER7": 4,
+      "LAYER9": 3,
+      "LAYER14": 143
+    }
+  },
+  {
+    "id": "devries-plan-spiltrap-open-2050x1910",
+    "title": "Spiltrap Open 2050x1910",
+    "source": "De Vries Trappen",
+    "url": "https://www.devriestrappen.nl/friksbeheer/wp-content/uploads/2019/09/Spiltrap-Open-2050x1910-DXF.zip",
+    "locator": "Spiltrap Open 2050x1910 - DXF/Plattegrond Open- (2050x1910).DXF",
+    "categories": [
+      "hout"
+    ],
+    "evidence": "Het plattegrondbestand bevat een vlakke 2D-lijntekening van de houten trap. Dezelfde ZIP bevat een afzonderlijk 3D-model.",
+    "geometry": "Spiltrap",
+    "catalogueUrl": "https://www.devriestrappen.nl/downloads/",
+    "openingDimensionsMm": [
+      2050,
+      1910
+    ],
+    "dxf3dEntry": "Spiltrap Open 2050x1910 - DXF/3D-Model Open- (2050x1910).DXF",
+    "drawingSha256": "b16a39352189de35d3404ab419e42ac0760d639b381c62380ed22306e8bc494f",
+    "drawingFingerprint": "18f94c6b5fe149531a34b30513fb0e7c439f85273c740f1f9c9021c5120892ab",
+    "planLines": 309,
+    "linesByLayer": {
+      "LAYER1": 93,
+      "LAYER2": 36,
+      "LAYER3": 26,
+      "LAYER4": 4,
+      "LAYER7": 4,
+      "LAYER9": 3,
+      "LAYER14": 143
+    }
+  },
+  {
+    "id": "devries-plan-spiltrap-open-2150x1910",
+    "title": "Spiltrap Open 2150x1910",
+    "source": "De Vries Trappen",
+    "url": "https://www.devriestrappen.nl/friksbeheer/wp-content/uploads/2019/09/Spiltrap-Open-2150x1910-DXF.zip",
+    "locator": "Spiltrap Open 2150x1910 - DXF/Plattegrond Open- (2150x1910).DXF",
+    "categories": [
+      "hout"
+    ],
+    "evidence": "Het plattegrondbestand bevat een vlakke 2D-lijntekening van de houten trap. Dezelfde ZIP bevat een afzonderlijk 3D-model.",
+    "geometry": "Spiltrap",
+    "catalogueUrl": "https://www.devriestrappen.nl/downloads/",
+    "openingDimensionsMm": [
+      2150,
+      1910
+    ],
+    "dxf3dEntry": "Spiltrap Open 2150x1910 - DXF/3D-Model Open- (2150x1910).DXF",
+    "drawingSha256": "78de5928afe33844f63c8a3d11c930074c19338c5f2a358a75b0fbead8447c25",
+    "drawingFingerprint": "47194c75cf382c7f9321340508f3a99149e87a9325e52152023340cfde255ef7",
+    "planLines": 309,
+    "linesByLayer": {
+      "LAYER1": 93,
+      "LAYER2": 36,
+      "LAYER3": 26,
+      "LAYER4": 4,
+      "LAYER7": 4,
+      "LAYER9": 3,
+      "LAYER14": 143
+    }
+  },
+  {
+    "id": "devries-plan-spiltrap-open-2250x1910",
+    "title": "Spiltrap Open 2250x1910",
+    "source": "De Vries Trappen",
+    "url": "https://www.devriestrappen.nl/friksbeheer/wp-content/uploads/2019/09/Spiltrap-Open-2250x1910-DXF.zip",
+    "locator": "Spiltrap Open 2250x1910 - DXF/Plattegrond Open- (2250x1910).DXF",
+    "categories": [
+      "hout"
+    ],
+    "evidence": "Het plattegrondbestand bevat een vlakke 2D-lijntekening van de houten trap. Dezelfde ZIP bevat een afzonderlijk 3D-model.",
+    "geometry": "Spiltrap",
+    "catalogueUrl": "https://www.devriestrappen.nl/downloads/",
+    "openingDimensionsMm": [
+      2250,
+      1910
+    ],
+    "dxf3dEntry": "Spiltrap Open 2250x1910 - DXF/3D-Model Open- (2250x1910).DXF",
+    "drawingSha256": "71fd5439e2a908c0af2ba62478079ab7e4873bb43fc1a07e11b69b62bf01d2ec",
+    "drawingFingerprint": "29b04d80f0b1bcf49488e7076e4e5d04a6dfca6bedeeb21870841087f4d48462",
+    "planLines": 304,
+    "linesByLayer": {
+      "LAYER1": 92,
+      "LAYER2": 36,
+      "LAYER3": 22,
+      "LAYER4": 4,
+      "LAYER7": 4,
+      "LAYER9": 3,
+      "LAYER14": 143
+    }
+  },
+  {
+    "id": "devries-plan-steektrap-dicht-3300x1000",
+    "title": "Steektrap dicht 3300x1000",
+    "source": "De Vries Trappen",
+    "url": "https://www.devriestrappen.nl/friksbeheer/wp-content/uploads/2019/09/Steektrap-dicht-3300x1000-DXF.zip",
+    "locator": "Steektrap dicht 3300x1000 - DXF/Plattegrond Dicht (3300x1000).DXF",
+    "categories": [
+      "hout",
+      "steektrap"
+    ],
+    "evidence": "Het plattegrondbestand bevat een vlakke 2D-lijntekening van de houten trap. Dezelfde ZIP bevat een afzonderlijk 3D-model.",
+    "geometry": "Steektrap",
+    "catalogueUrl": "https://www.devriestrappen.nl/downloads/",
+    "openingDimensionsMm": [
+      3300,
+      1000
+    ],
+    "dxf3dEntry": "Steektrap dicht 3300x1000 - DXF/3D-Model Dicht (3300x1000).DXF",
+    "drawingSha256": "8eff20e687d4ac1044c822bdc03acd7278a040beb1f39d4183477dac71563085",
+    "drawingFingerprint": "72ad01dba2e742ce6325da14bcf45a84de17db4e9824c302cd1701fe50e5231e",
+    "planLines": 846,
+    "linesByLayer": {
+      "LAYER1": 82,
+      "LAYER2": 608,
+      "LAYER3": 8,
+      "LAYER7": 4,
+      "LAYER9": 1,
+      "LAYER14": 143
+    }
+  },
+  {
+    "id": "devries-plan-steektrap-dicht-3300x900",
+    "title": "Steektrap dicht 3300x900",
+    "source": "De Vries Trappen",
+    "url": "https://www.devriestrappen.nl/friksbeheer/wp-content/uploads/2019/09/Steektrap-dicht-3300x900.zip",
+    "locator": "Steektrap dicht 3300x900/Plattegrond Dicht (3300x900).DXF",
+    "categories": [
+      "hout",
+      "steektrap"
+    ],
+    "evidence": "Het plattegrondbestand bevat een vlakke 2D-lijntekening van de houten trap. Dezelfde ZIP bevat een afzonderlijk 3D-model.",
+    "geometry": "Steektrap",
+    "catalogueUrl": "https://www.devriestrappen.nl/downloads/",
+    "openingDimensionsMm": [
+      3300,
+      900
+    ],
+    "dxf3dEntry": "Steektrap dicht 3300x900/3D-Model Dicht (3300x900).DXF",
+    "drawingSha256": "8c358b407369156005f9a7e54ae66ecd3572ce5e3b6b0f303e8a82e3dd4f329e",
+    "drawingFingerprint": "0c1fd800d5e47a0ca24be9f2a1be5b86d83fed983bb9c6d4e33055c067939566",
+    "planLines": 780,
+    "linesByLayer": {
+      "LAYER1": 80,
+      "LAYER2": 544,
+      "LAYER3": 8,
+      "LAYER7": 4,
+      "LAYER9": 1,
+      "LAYER14": 143
+    }
+  },
+  {
+    "id": "devries-plan-steektrap-dicht-3300x950",
+    "title": "Steektrap dicht 3300x950",
+    "source": "De Vries Trappen",
+    "url": "https://www.devriestrappen.nl/friksbeheer/wp-content/uploads/2019/09/Steektrap-dicht-3300x950-DXF.zip",
+    "locator": "Steektrap dicht 3300x950 - DXF/Plattegrond Dicht (3300x950).DXF",
+    "categories": [
+      "hout",
+      "steektrap"
+    ],
+    "evidence": "Het plattegrondbestand bevat een vlakke 2D-lijntekening van de houten trap. Dezelfde ZIP bevat een afzonderlijk 3D-model.",
+    "geometry": "Steektrap",
+    "catalogueUrl": "https://www.devriestrappen.nl/downloads/",
+    "openingDimensionsMm": [
+      3300,
+      950
+    ],
+    "dxf3dEntry": "Steektrap dicht 3300x950 - DXF/3D-Model Dicht (3300x950).DXF",
+    "drawingSha256": "d48cc57ddc39fd521b3498f87328f9195b412709aff4921268ba51f30487f335",
+    "drawingFingerprint": "37d0d7fe902d8d4ef0662512408def23dfcf4a36e775136b634c3caa498e2d37",
+    "planLines": 813,
+    "linesByLayer": {
+      "LAYER1": 81,
+      "LAYER2": 576,
+      "LAYER3": 8,
+      "LAYER7": 4,
+      "LAYER9": 1,
+      "LAYER14": 143
+    }
+  },
+  {
+    "id": "devries-plan-steektrap-open-3300x1000",
+    "title": "Steektrap open 3300x1000",
+    "source": "De Vries Trappen",
+    "url": "https://www.devriestrappen.nl/friksbeheer/wp-content/uploads/2019/09/Steektrap-open-3300x1000-DXF.zip",
+    "locator": "Steektrap open 3300x1000 - DXF/Plattegrond Open (3300x1000).DXF",
+    "categories": [
+      "hout",
+      "steektrap"
+    ],
+    "evidence": "Het plattegrondbestand bevat een vlakke 2D-lijntekening van de houten trap. Dezelfde ZIP bevat een afzonderlijk 3D-model.",
+    "geometry": "Steektrap",
+    "catalogueUrl": "https://www.devriestrappen.nl/downloads/",
+    "openingDimensionsMm": [
+      3300,
+      1000
+    ],
+    "dxf3dEntry": "Steektrap open 3300x1000 - DXF/3D-Model Open (3300x1000).DXF",
+    "drawingSha256": "d3259b27f95b535d856501d62c74493dc15ee3a49699efd781734ae834bd2e6e",
+    "drawingFingerprint": "2ac3a7a40bc3de62921d6152c2ee21140578319108c90fb9deed535a62439b9a",
+    "planLines": 276,
+    "linesByLayer": {
+      "LAYER1": 82,
+      "LAYER2": 38,
+      "LAYER3": 8,
+      "LAYER7": 4,
+      "LAYER9": 1,
+      "LAYER14": 143
+    }
+  },
+  {
+    "id": "devries-plan-steektrap-open-3300x900",
+    "title": "Steektrap open 3300x900",
+    "source": "De Vries Trappen",
+    "url": "https://www.devriestrappen.nl/friksbeheer/wp-content/uploads/2019/09/Steektrap-open-3300x900.zip",
+    "locator": "Steektrap open 3300x900/Plattegrond Open (3300x900).DXF",
+    "categories": [
+      "hout",
+      "steektrap"
+    ],
+    "evidence": "Het plattegrondbestand bevat een vlakke 2D-lijntekening van de houten trap. Dezelfde ZIP bevat een afzonderlijk 3D-model.",
+    "geometry": "Steektrap",
+    "catalogueUrl": "https://www.devriestrappen.nl/downloads/",
+    "openingDimensionsMm": [
+      3300,
+      900
+    ],
+    "dxf3dEntry": "Steektrap open 3300x900/3D-Model Open (3300x900).DXF",
+    "drawingSha256": "1b08eac4550bcc447a751a441ff909390b60996c99d8d2df7eb09cf61dfdc979",
+    "drawingFingerprint": "415c265925980364b617ff58de61d03e82b6ed47ceaaeeaf7b27de0ce82a2d87",
+    "planLines": 270,
+    "linesByLayer": {
+      "LAYER1": 80,
+      "LAYER2": 34,
+      "LAYER3": 8,
+      "LAYER7": 4,
+      "LAYER9": 1,
+      "LAYER14": 143
+    }
+  },
+  {
+    "id": "devries-plan-steektrap-open-3300x950",
+    "title": "Steektrap open 3300x950",
+    "source": "De Vries Trappen",
+    "url": "https://www.devriestrappen.nl/friksbeheer/wp-content/uploads/2019/09/Steektrap-open-3300x950-DXF.zip",
+    "locator": "Steektrap open 3300x950 - DXF/Plattegrond Open (3300x950).DXF",
+    "categories": [
+      "hout",
+      "steektrap"
+    ],
+    "evidence": "Het plattegrondbestand bevat een vlakke 2D-lijntekening van de houten trap. Dezelfde ZIP bevat een afzonderlijk 3D-model.",
+    "geometry": "Steektrap",
+    "catalogueUrl": "https://www.devriestrappen.nl/downloads/",
+    "openingDimensionsMm": [
+      3300,
+      950
+    ],
+    "dxf3dEntry": "Steektrap open 3300x950 - DXF/3D-Model Open (3300x950).DXF",
+    "drawingSha256": "e55b10fae3609007e7aace1f057e56c09abe5d4560be2491be08aa14edc3b675",
+    "drawingFingerprint": "16415231ed6ce22078d70673f7a4b2163f7ffb88e70cdaa19c913d6b551d702a",
+    "planLines": 273,
+    "linesByLayer": {
+      "LAYER1": 81,
+      "LAYER2": 36,
+      "LAYER3": 8,
+      "LAYER7": 4,
+      "LAYER9": 1,
+      "LAYER14": 143
+    }
+  },
+  {
+    "id": "devries-plan-tweekwart-dicht-3160x1000",
+    "title": "Tweekwart Dicht 3160x1000",
+    "source": "De Vries Trappen",
+    "url": "https://www.devriestrappen.nl/friksbeheer/wp-content/uploads/2019/09/Tweekwart-Dicht-3160x1000-DXF.zip",
+    "locator": "Tweekwart Dicht 3160x1000 DXF/Plattegrond Dicht (3160x1000).DXF",
+    "categories": [
+      "hout"
+    ],
+    "evidence": "Het plattegrondbestand bevat een vlakke 2D-lijntekening van de houten trap. Dezelfde ZIP bevat een afzonderlijk 3D-model.",
+    "geometry": "Tweekwart",
+    "catalogueUrl": "https://www.devriestrappen.nl/downloads/",
+    "openingDimensionsMm": [
+      3160,
+      1000
+    ],
+    "dxf3dEntry": "Tweekwart Dicht 3160x1000 DXF/3D-Model Dicht (3160x1000).DXF",
+    "drawingSha256": "3d51ec9fac6cc6a6bc5e471aa61138a707e6fcc327526f0d8003b25234f796df",
+    "drawingFingerprint": "16a6d30bd237926e29798b57e821c298170627a8194dd7675425e71ac0e06cc1",
+    "planLines": 899,
+    "linesByLayer": {
+      "LAYER1": 97,
+      "LAYER2": 623,
+      "LAYER3": 22,
+      "LAYER4": 8,
+      "LAYER7": 4,
+      "LAYER9": 2,
+      "LAYER14": 143
+    }
+  },
+  {
+    "id": "devries-plan-tweekwart-dicht-aan-uitloop-2360-x-1400",
+    "title": "Tweekwart Dicht aan uitloop 2360 x 1400",
+    "source": "De Vries Trappen",
+    "url": "https://www.devriestrappen.nl/friksbeheer/wp-content/uploads/2019/09/Tweekwart-Dicht-aan-uitloop-2360-x-1400-DXF.zip",
+    "locator": "Tweekwart Dicht aan-uitloop 2360 x 1400  DXF/Plattegrond Dicht- met aan_ uitloop (2360x1400).DXF",
+    "categories": [
+      "hout"
+    ],
+    "evidence": "Het plattegrondbestand bevat een vlakke 2D-lijntekening van de houten trap. Dezelfde ZIP bevat een afzonderlijk 3D-model.",
+    "geometry": "Tweekwart",
+    "catalogueUrl": "https://www.devriestrappen.nl/downloads/",
+    "openingDimensionsMm": [
+      2360,
+      1400
+    ],
+    "dxf3dEntry": "Tweekwart Dicht aan-uitloop 2360 x 1400  DXF/3D-Model Dicht- met aan_ uitloop (2360x1400).DXF",
+    "drawingSha256": "77fbc68ef5e9fea29f21743d0a2ec8bdb8c4ab5deb5eeac4f61e1f9a975a3f6d",
+    "drawingFingerprint": "4e43f9d56fb9827b2ac35b7da8aacc9f6c53adcacb8fe8b33eee82d9ee6bd851",
+    "planLines": 909,
+    "linesByLayer": {
+      "LAYER1": 97,
+      "LAYER2": 624,
+      "LAYER3": 30,
+      "LAYER4": 8,
+      "LAYER7": 4,
+      "LAYER9": 3,
+      "LAYER14": 143
+    }
+  },
+  {
+    "id": "devries-plan-tweekwart-dicht-aan-uitloop-2460-x-1350",
+    "title": "Tweekwart Dicht aan uitloop 2460 x 1350",
+    "source": "De Vries Trappen",
+    "url": "https://www.devriestrappen.nl/friksbeheer/wp-content/uploads/2019/09/Tweekwart-Dicht-aan-uitloop-2460-x-1350-DXF.zip",
+    "locator": "Tweekwart Dicht aan-uitloop 2460 x 1350  DXF/Plattegrond Dicht- met aan_ uitloop (2460x1350).DXF",
+    "categories": [
+      "hout"
+    ],
+    "evidence": "Het plattegrondbestand bevat een vlakke 2D-lijntekening van de houten trap. Dezelfde ZIP bevat een afzonderlijk 3D-model.",
+    "geometry": "Tweekwart",
+    "catalogueUrl": "https://www.devriestrappen.nl/downloads/",
+    "openingDimensionsMm": [
+      2460,
+      1350
+    ],
+    "dxf3dEntry": "Tweekwart Dicht aan-uitloop 2460 x 1350  DXF/3D-Model Dicht- met aan_ uitloop (2460x1350).DXF",
+    "drawingSha256": "fcfee54f5e0491819e1c03a59dea68ee0fed77384613f901d4dde5f085296146",
+    "drawingFingerprint": "332e36ffa9872312c2bace88c4844ce55988382c23aef918ed3ca12e83136972",
+    "planLines": 908,
+    "linesByLayer": {
+      "LAYER1": 98,
+      "LAYER2": 622,
+      "LAYER3": 30,
+      "LAYER4": 8,
+      "LAYER7": 4,
+      "LAYER9": 3,
+      "LAYER14": 143
+    }
+  },
+  {
+    "id": "devries-plan-tweekwart-dicht-aan-uitloop-2560-x-1300",
+    "title": "Tweekwart Dicht aan uitloop 2560 x 1300",
+    "source": "De Vries Trappen",
+    "url": "https://www.devriestrappen.nl/friksbeheer/wp-content/uploads/2019/09/Tweekwart-Dicht-aan-uitloop-2560-x-1300-DXF.zip",
+    "locator": "Tweekwart Dicht aan-uitloop 2560 x 1300  DXF/Plattegrond Dicht- met aan_ uitloop (2560x1300).DXF",
+    "categories": [
+      "hout"
+    ],
+    "evidence": "Het plattegrondbestand bevat een vlakke 2D-lijntekening van de houten trap. Dezelfde ZIP bevat een afzonderlijk 3D-model.",
+    "geometry": "Tweekwart",
+    "catalogueUrl": "https://www.devriestrappen.nl/downloads/",
+    "openingDimensionsMm": [
+      2560,
+      1300
+    ],
+    "dxf3dEntry": "Tweekwart Dicht aan-uitloop 2560 x 1300  DXF/3D-Model Dicht- met aan_ uitloop (2560x1300).DXF",
+    "drawingSha256": "14ac8c9f2379cb7e4511d2e4879d3e5d0533f7823d0cb692ec3168d8de310d37",
+    "drawingFingerprint": "0c6f7421271aac87225a1c5078b5d499bc94c00d3674db2336a19f8ce419d33e",
+    "planLines": 905,
+    "linesByLayer": {
+      "LAYER1": 97,
+      "LAYER2": 620,
+      "LAYER3": 30,
+      "LAYER4": 8,
+      "LAYER7": 4,
+      "LAYER9": 3,
+      "LAYER14": 143
+    }
+  },
+  {
+    "id": "devries-plan-tweekwart-dicht-aan-uitloop-2660-x-1250",
+    "title": "Tweekwart Dicht aan uitloop 2660 x 1250",
+    "source": "De Vries Trappen",
+    "url": "https://www.devriestrappen.nl/friksbeheer/wp-content/uploads/2019/09/Tweekwart-Dicht-aan-uitloop-2660-x-1250-DXF.zip",
+    "locator": "Tweekwart Dicht aan-uitloop 2660 x 1250  DXF/Plattegrond Dicht- met aan_ uitloop (2660x1250).DXF",
+    "categories": [
+      "hout"
+    ],
+    "evidence": "Het plattegrondbestand bevat een vlakke 2D-lijntekening van de houten trap. Dezelfde ZIP bevat een afzonderlijk 3D-model.",
+    "geometry": "Tweekwart",
+    "catalogueUrl": "https://www.devriestrappen.nl/downloads/",
+    "openingDimensionsMm": [
+      2660,
+      1250
+    ],
+    "dxf3dEntry": "Tweekwart Dicht aan-uitloop 2660 x 1250  DXF/3D-Model Dicht- met aan_ uitloop (2660x1250).DXF",
+    "drawingSha256": "b1a0e474324a0bdad2250d0fb8cfc37fdc91acdfe4411b33cbdd20e52af40079",
+    "drawingFingerprint": "11dec39015afb55c4fd3a79744ea9cc9e8d83f3e2c13a38512d81bb5db4d469c",
+    "planLines": 910,
+    "linesByLayer": {
+      "LAYER1": 101,
+      "LAYER2": 621,
+      "LAYER3": 30,
+      "LAYER4": 8,
+      "LAYER7": 4,
+      "LAYER9": 3,
+      "LAYER14": 143
+    }
+  },
+  {
+    "id": "devries-plan-tweekwart-dicht-aan-uitloop-2760-x-1200",
+    "title": "Tweekwart Dicht aan uitloop 2760 x 1200",
+    "source": "De Vries Trappen",
+    "url": "https://www.devriestrappen.nl/friksbeheer/wp-content/uploads/2019/09/Tweekwart-Dicht-aan-uitloop-2760-x-1200-DXF.zip",
+    "locator": "Tweekwart Dicht aan-uitloop 2760 x 1200  DXF/Plattegrond Dicht- met aan_ uitloop (2760x1200).DXF",
+    "categories": [
+      "hout"
+    ],
+    "evidence": "Het plattegrondbestand bevat een vlakke 2D-lijntekening van de houten trap. Dezelfde ZIP bevat een afzonderlijk 3D-model.",
+    "geometry": "Tweekwart",
+    "catalogueUrl": "https://www.devriestrappen.nl/downloads/",
+    "openingDimensionsMm": [
+      2760,
+      1200
+    ],
+    "dxf3dEntry": "Tweekwart Dicht aan-uitloop 2760 x 1200  DXF/3D-Model Dicht- met aan_ uitloop (2760x1200).DXF",
+    "drawingSha256": "9919e2998eee143e7656a92d9f084eb0cc5389e85f59e6673a958fcd63517668",
+    "drawingFingerprint": "25885b1cd0e961734aeabfc2ad3fb02934cd8f71db9ff6041eeee6a95ef69f8f",
+    "planLines": 913,
+    "linesByLayer": {
+      "LAYER1": 101,
+      "LAYER2": 624,
+      "LAYER3": 30,
+      "LAYER4": 8,
+      "LAYER7": 4,
+      "LAYER9": 3,
+      "LAYER14": 143
+    }
+  },
+  {
+    "id": "devries-plan-tweekwart-dicht-aan-uitloop-2860-x-1150",
+    "title": "Tweekwart Dicht aan uitloop 2860 x 1150",
+    "source": "De Vries Trappen",
+    "url": "https://www.devriestrappen.nl/friksbeheer/wp-content/uploads/2019/09/Tweekwart-Dicht-aan-uitloop-2860-x-1150-DXF.zip",
+    "locator": "Tweekwart Dicht aan-uitloop 2860 x 1150 DXF/Plattegrond Dicht- met aan_ uitloop (2860x1150).DXF",
+    "categories": [
+      "hout"
+    ],
+    "evidence": "Het plattegrondbestand bevat een vlakke 2D-lijntekening van de houten trap. Dezelfde ZIP bevat een afzonderlijk 3D-model.",
+    "geometry": "Tweekwart",
+    "catalogueUrl": "https://www.devriestrappen.nl/downloads/",
+    "openingDimensionsMm": [
+      2860,
+      1150
+    ],
+    "dxf3dEntry": "Tweekwart Dicht aan-uitloop 2860 x 1150 DXF/3D-Model Dicht- met aan_ uitloop (2860x1150).DXF",
+    "drawingSha256": "e4343accd68a306451ee4ecc933a30eb94fafc96a192730ef70b2265105bf0ea",
+    "drawingFingerprint": "245ebc9b7e52ace6d9573a064c51e380135fb41d837157acdc03b185450abbb7",
+    "planLines": 912,
+    "linesByLayer": {
+      "LAYER1": 99,
+      "LAYER2": 625,
+      "LAYER3": 30,
+      "LAYER4": 8,
+      "LAYER7": 4,
+      "LAYER9": 3,
+      "LAYER14": 143
+    }
+  },
+  {
+    "id": "devries-plan-tweekwart-dicht-aan-uitloop-2960-x-1100",
+    "title": "Tweekwart Dicht aan uitloop 2960 x 1100",
+    "source": "De Vries Trappen",
+    "url": "https://www.devriestrappen.nl/friksbeheer/wp-content/uploads/2019/09/Tweekwart-Dicht-aan-uitloop-2960-x-1100-DXF.zip",
+    "locator": "Tweekwart Dicht aan-uitloop 2960 x 1100 DXF/Plattegrond Dicht- met aan_uitloop (2960x1000).DXF",
+    "categories": [
+      "hout"
+    ],
+    "evidence": "Het plattegrondbestand bevat een vlakke 2D-lijntekening van de houten trap. Dezelfde ZIP bevat een afzonderlijk 3D-model.",
+    "geometry": "Tweekwart",
+    "catalogueUrl": "https://www.devriestrappen.nl/downloads/",
+    "openingDimensionsMm": [
+      2960,
+      1100
+    ],
+    "dxf3dEntry": "Tweekwart Dicht aan-uitloop 2960 x 1100 DXF/3D-Model Dicht- met aan_uitloop (2960x1000).DXF",
+    "drawingSha256": "23c3c5daf8cce576f4c49834ec03779d8770df1d466ce411af3935a2b3b74118",
+    "drawingFingerprint": "2c5e0a6ca007607d78ab41b14b17f5aba93f000320b1e5b9de77c4d10b26d90d",
+    "planLines": 907,
+    "linesByLayer": {
+      "LAYER1": 97,
+      "LAYER2": 622,
+      "LAYER3": 30,
+      "LAYER4": 8,
+      "LAYER7": 4,
+      "LAYER9": 3,
+      "LAYER14": 143
+    }
+  },
+  {
+    "id": "devries-plan-tweekwart-dicht-aanloop-3060x1000",
+    "title": "Tweekwart Dicht aanloop 3060x1000",
+    "source": "De Vries Trappen",
+    "url": "https://www.devriestrappen.nl/friksbeheer/wp-content/uploads/2019/09/Tweekwart-Dicht-aanloop-3060x1000-DXF.zip",
+    "locator": "Tweekwart Dicht aanloop 3060x1000 DXF/Plattegrond Dicht- met aanloop (3060x1100).DXF",
+    "categories": [
+      "hout"
+    ],
+    "evidence": "Het plattegrondbestand bevat een vlakke 2D-lijntekening van de houten trap. Dezelfde ZIP bevat een afzonderlijk 3D-model.",
+    "geometry": "Tweekwart",
+    "catalogueUrl": "https://www.devriestrappen.nl/downloads/",
+    "openingDimensionsMm": [
+      3060,
+      1000
+    ],
+    "dxf3dEntry": "Tweekwart Dicht aanloop 3060x1000 DXF/3D-Model Dicht- met aanloop (3060x1100).DXF",
+    "drawingSha256": "017a2408057e22a228c902a3f3a69ef0593215f4c895feec1817c6963c60253d",
+    "drawingFingerprint": "4cdd3ec522b26b2f37bb0681f338ccbb5c10ac1e97fd0f97fcaa7289359246cb",
+    "planLines": 902,
+    "linesByLayer": {
+      "LAYER1": 97,
+      "LAYER2": 622,
+      "LAYER3": 26,
+      "LAYER4": 8,
+      "LAYER7": 4,
+      "LAYER9": 2,
+      "LAYER14": 143
+    }
+  },
+  {
+    "id": "devries-plan-tweekwart-dicht-uitloop-2860x1300",
+    "title": "Tweekwart Dicht uitloop 2860x1300",
+    "source": "De Vries Trappen",
+    "url": "https://www.devriestrappen.nl/friksbeheer/wp-content/uploads/2019/09/Tweekwart-Dicht-uitloop-2860x1300-DXF.zip",
+    "locator": "Tweekwart Dicht uitloop 2860x1300 DXF/Plattegrond Dicht- met uitloop (2860x1300).DXF",
+    "categories": [
+      "hout"
+    ],
+    "evidence": "Het plattegrondbestand bevat een vlakke 2D-lijntekening van de houten trap. Dezelfde ZIP bevat een afzonderlijk 3D-model.",
+    "geometry": "Tweekwart",
+    "catalogueUrl": "https://www.devriestrappen.nl/downloads/",
+    "openingDimensionsMm": [
+      2860,
+      1300
+    ],
+    "dxf3dEntry": "Tweekwart Dicht uitloop 2860x1300 DXF/3D-Model Dicht- met uitloop (2860x1300).DXF",
+    "drawingSha256": "6209adf943f70f137498bf2bd5d88bccdc00ae4bda3c4b65c5bdab18640633b7",
+    "drawingFingerprint": "1fc79e693f9d906e0078d2e74601d0874de82d6dbc8e62e3ca8cad4a6a56018a",
+    "planLines": 904,
+    "linesByLayer": {
+      "LAYER1": 97,
+      "LAYER2": 623,
+      "LAYER3": 26,
+      "LAYER4": 8,
+      "LAYER7": 4,
+      "LAYER9": 3,
+      "LAYER14": 143
+    }
+  },
+  {
+    "id": "devries-plan-tweekwart-dicht-uitloop-2960x1200",
+    "title": "Tweekwart Dicht uitloop 2960x1200",
+    "source": "De Vries Trappen",
+    "url": "https://www.devriestrappen.nl/friksbeheer/wp-content/uploads/2019/09/Tweekwart-Dicht-uitloop-2960x1200-DXF.zip",
+    "locator": "Tweekwart Dicht uitloop 2960x1200 DXF/Plattegrond Dicht- met uitloop (2960x1200).DXF",
+    "categories": [
+      "hout"
+    ],
+    "evidence": "Het plattegrondbestand bevat een vlakke 2D-lijntekening van de houten trap. Dezelfde ZIP bevat een afzonderlijk 3D-model.",
+    "geometry": "Tweekwart",
+    "catalogueUrl": "https://www.devriestrappen.nl/downloads/",
+    "openingDimensionsMm": [
+      2960,
+      1200
+    ],
+    "dxf3dEntry": "Tweekwart Dicht uitloop 2960x1200 DXF/3D-Model Dicht- met uitloop (2960x1200).DXF",
+    "drawingSha256": "3321f3ca427c019ab85b2c58d6839cace1e0b2671a2f0abab8e4500d5269af9d",
+    "drawingFingerprint": "263e224997814e1dcc2b416f1645e90ddd32758a4b24c49c3eb2f1763592bb55",
+    "planLines": 906,
+    "linesByLayer": {
+      "LAYER1": 99,
+      "LAYER2": 623,
+      "LAYER3": 26,
+      "LAYER4": 8,
+      "LAYER7": 4,
+      "LAYER9": 3,
+      "LAYER14": 143
+    }
+  },
+  {
+    "id": "devries-plan-tweekwart-dicht-uitloop-3060x1100",
+    "title": "Tweekwart Dicht uitloop 3060x1100",
+    "source": "De Vries Trappen",
+    "url": "https://www.devriestrappen.nl/friksbeheer/wp-content/uploads/2019/09/Tweekwart-Dicht-uitloop-3060x1100-DXF.zip",
+    "locator": "Tweekwart Dicht uitloop 3060x1100 DXF/Plattegrond Dicht- met uitloop (3060x1100).DXF",
+    "categories": [
+      "hout"
+    ],
+    "evidence": "Het plattegrondbestand bevat een vlakke 2D-lijntekening van de houten trap. Dezelfde ZIP bevat een afzonderlijk 3D-model.",
+    "geometry": "Tweekwart",
+    "catalogueUrl": "https://www.devriestrappen.nl/downloads/",
+    "openingDimensionsMm": [
+      3060,
+      1100
+    ],
+    "dxf3dEntry": "Tweekwart Dicht uitloop 3060x1100 DXF/3D-Model Dicht- met uitloop (3060x1100).DXF",
+    "drawingSha256": "ba401e284497c2e0c0811dd9e33689c1c4c6e3ce72307d726dd2a0e55d483fd2",
+    "drawingFingerprint": "141bb8ee2ac0b3290f5ceefddd42aacb214d6818e94dd871b5858b612852a05b",
+    "planLines": 904,
+    "linesByLayer": {
+      "LAYER1": 97,
+      "LAYER2": 623,
+      "LAYER3": 26,
+      "LAYER4": 8,
+      "LAYER7": 4,
+      "LAYER9": 3,
+      "LAYER14": 143
+    }
+  },
+  {
+    "id": "devries-plan-tweekwart-open-3160x1000",
+    "title": "Tweekwart Open 3160x1000",
+    "source": "De Vries Trappen",
+    "url": "https://www.devriestrappen.nl/friksbeheer/wp-content/uploads/2019/09/Tweekwart-Open-3160x1000-DXF.zip",
+    "locator": "Tweekwart Open 3160x1000 DXF/Plattegrond Open (3160x1000).DXF",
+    "categories": [
+      "hout"
+    ],
+    "evidence": "Het plattegrondbestand bevat een vlakke 2D-lijntekening van de houten trap. Dezelfde ZIP bevat een afzonderlijk 3D-model.",
+    "geometry": "Tweekwart",
+    "catalogueUrl": "https://www.devriestrappen.nl/downloads/",
+    "openingDimensionsMm": [
+      3160,
+      1000
+    ],
+    "dxf3dEntry": "Tweekwart Open 3160x1000 DXF/3D-Model Open (3160x1000).DXF",
+    "drawingSha256": "fce8ac5fc9259deac288192c16e9ad218ab4a323255f87b9044138ed0bde65fc",
+    "drawingFingerprint": "1ee7a9604f1349b241c77ff76ae05ea3117dec9322622f12daba4059b8762023",
+    "planLines": 312,
+    "linesByLayer": {
+      "LAYER1": 97,
+      "LAYER2": 36,
+      "LAYER3": 22,
+      "LAYER4": 8,
+      "LAYER7": 4,
+      "LAYER9": 2,
+      "LAYER14": 143
+    }
+  },
+  {
+    "id": "devries-plan-tweekwart-open-aan-uitloop-2360-x-1400",
+    "title": "Tweekwart Open aan uitloop 2360 x 1400",
+    "source": "De Vries Trappen",
+    "url": "https://www.devriestrappen.nl/friksbeheer/wp-content/uploads/2019/09/Tweekwart-Open-aan-uitloop-2360-x-1400-DXF.zip",
+    "locator": "Tweekwart Open aan-uitloop 2360 x 1400  DXF/Plattegrond Open- met aan_uitloop (2360x1400).DXF",
+    "categories": [
+      "hout"
+    ],
+    "evidence": "Het plattegrondbestand bevat een vlakke 2D-lijntekening van de houten trap. Dezelfde ZIP bevat een afzonderlijk 3D-model.",
+    "geometry": "Tweekwart",
+    "catalogueUrl": "https://www.devriestrappen.nl/downloads/",
+    "openingDimensionsMm": [
+      2360,
+      1400
+    ],
+    "dxf3dEntry": "Tweekwart Open aan-uitloop 2360 x 1400  DXF/3D-Model Open- met aan_uitloop (2360x1400).DXF",
+    "drawingSha256": "8ee738835723b2a6d7cd252c332454ceea7643fd2eebb588afcd0b3e81641286",
+    "drawingFingerprint": "2a8ce5c99fed17719b6f7bfd134727fe78d21bcbf79b77154f0f56935c98e02f",
+    "planLines": 321,
+    "linesByLayer": {
+      "LAYER1": 97,
+      "LAYER2": 36,
+      "LAYER3": 30,
+      "LAYER4": 8,
+      "LAYER7": 4,
+      "LAYER9": 3,
+      "LAYER14": 143
+    }
+  },
+  {
+    "id": "devries-plan-tweekwart-open-aan-uitloop-2460-x-1350",
+    "title": "Tweekwart Open aan uitloop 2460 x 1350",
+    "source": "De Vries Trappen",
+    "url": "https://www.devriestrappen.nl/friksbeheer/wp-content/uploads/2019/09/Tweekwart-Open-aan-uitloop-2460-x-1350-DXF.zip",
+    "locator": "Tweekwart Open aan-uitloop 2460 x 1350  DXF/Plattegrond Open- met aan_uitloop (2460x1350).DXF",
+    "categories": [
+      "hout"
+    ],
+    "evidence": "Het plattegrondbestand bevat een vlakke 2D-lijntekening van de houten trap. Dezelfde ZIP bevat een afzonderlijk 3D-model.",
+    "geometry": "Tweekwart",
+    "catalogueUrl": "https://www.devriestrappen.nl/downloads/",
+    "openingDimensionsMm": [
+      2460,
+      1350
+    ],
+    "dxf3dEntry": "Tweekwart Open aan-uitloop 2460 x 1350  DXF/3D-Model Open- met aan_uitloop (2460x1350).DXF",
+    "drawingSha256": "c0e31e507b9b2887fbb49160bc411be8e2059827dd6d35c57a6bc5d33b382e0f",
+    "drawingFingerprint": "10790e70a3cde22ff5518df2d7ab4d4a03e1bdb387c7e38866add5366f327d83",
+    "planLines": 321,
+    "linesByLayer": {
+      "LAYER1": 97,
+      "LAYER2": 36,
+      "LAYER3": 30,
+      "LAYER4": 8,
+      "LAYER7": 4,
+      "LAYER9": 3,
+      "LAYER14": 143
+    }
+  },
+  {
+    "id": "devries-plan-tweekwart-open-aan-uitloop-2560-x-1300",
+    "title": "Tweekwart Open aan uitloop 2560 x 1300",
+    "source": "De Vries Trappen",
+    "url": "https://www.devriestrappen.nl/friksbeheer/wp-content/uploads/2019/09/Tweekwart-Open-aan-uitloop-2560-x-1300-DXF.zip",
+    "locator": "Tweekwart Open aan-uitloop 2560 x 1300  DXF/Plattegrond Open- met aan_uitloop (2560x1300).DXF",
+    "categories": [
+      "hout"
+    ],
+    "evidence": "Het plattegrondbestand bevat een vlakke 2D-lijntekening van de houten trap. Dezelfde ZIP bevat een afzonderlijk 3D-model.",
+    "geometry": "Tweekwart",
+    "catalogueUrl": "https://www.devriestrappen.nl/downloads/",
+    "openingDimensionsMm": [
+      2560,
+      1300
+    ],
+    "dxf3dEntry": "Tweekwart Open aan-uitloop 2560 x 1300  DXF/3D-Model Open- met aan_uitloop (2560x1300).DXF",
+    "drawingSha256": "f7fa0b818fde4650867be574014059e8a05afd9a62cc46ddf7943a52cae6ab9c",
+    "drawingFingerprint": "5052237dde01325d9e84c49b8834d467c98e960ed8100d71d4561d55b06e4ea6",
+    "planLines": 321,
+    "linesByLayer": {
+      "LAYER1": 97,
+      "LAYER2": 36,
+      "LAYER3": 30,
+      "LAYER4": 8,
+      "LAYER7": 4,
+      "LAYER9": 3,
+      "LAYER14": 143
+    }
+  },
+  {
+    "id": "devries-plan-tweekwart-open-aan-uitloop-2660-x-1250",
+    "title": "Tweekwart Open aan uitloop 2660 x 1250",
+    "source": "De Vries Trappen",
+    "url": "https://www.devriestrappen.nl/friksbeheer/wp-content/uploads/2019/09/Tweekwart-Open-aan-uitloop-2660-x-1250-DXF.zip",
+    "locator": "Tweekwart Open aan-uitloop 2660 x 1250  DXF/Plattegrond Open- met aan_uitloop (2660x1250).DXF",
+    "categories": [
+      "hout"
+    ],
+    "evidence": "Het plattegrondbestand bevat een vlakke 2D-lijntekening van de houten trap. Dezelfde ZIP bevat een afzonderlijk 3D-model.",
+    "geometry": "Tweekwart",
+    "catalogueUrl": "https://www.devriestrappen.nl/downloads/",
+    "openingDimensionsMm": [
+      2660,
+      1250
+    ],
+    "dxf3dEntry": "Tweekwart Open aan-uitloop 2660 x 1250  DXF/3D-Model Open- met aan_uitloop (2660x1250).DXF",
+    "drawingSha256": "f54c57a6312381d7eddb7e4ab6ffc87f5c8d77e58d4f802237488b0fa4e8b791",
+    "drawingFingerprint": "518941099ea44ff48d5df0cdf708f5ce3d41ae5a95637fee6290b8ee14897fb4",
+    "planLines": 325,
+    "linesByLayer": {
+      "LAYER1": 101,
+      "LAYER2": 36,
+      "LAYER3": 30,
+      "LAYER4": 8,
+      "LAYER7": 4,
+      "LAYER9": 3,
+      "LAYER14": 143
+    }
+  },
+  {
+    "id": "devries-plan-tweekwart-open-aan-uitloop-2760-x-1200",
+    "title": "Tweekwart Open aan uitloop 2760 x 1200",
+    "source": "De Vries Trappen",
+    "url": "https://www.devriestrappen.nl/friksbeheer/wp-content/uploads/2019/09/Tweekwart-Open-aan-uitloop-2760-x-1200-DXF.zip",
+    "locator": "Tweekwart Open aan-uitloop 2760 x 1200  DXF/Plattegrond Open- met aan_uitloop (2760x1200).DXF",
+    "categories": [
+      "hout"
+    ],
+    "evidence": "Het plattegrondbestand bevat een vlakke 2D-lijntekening van de houten trap. Dezelfde ZIP bevat een afzonderlijk 3D-model.",
+    "geometry": "Tweekwart",
+    "catalogueUrl": "https://www.devriestrappen.nl/downloads/",
+    "openingDimensionsMm": [
+      2760,
+      1200
+    ],
+    "dxf3dEntry": "Tweekwart Open aan-uitloop 2760 x 1200  DXF/3D-Model Open- met aan_uitloop (2760x1200).DXF",
+    "drawingSha256": "8b9d406da7ae5425f0f6a829bf9a361f210adbd889e3993054ebdf608c9f6f84",
+    "drawingFingerprint": "185abe47a2b4f06c30543fd07f8c17486fa781c0800348cd4c58ac7f072ffe52",
+    "planLines": 325,
+    "linesByLayer": {
+      "LAYER1": 101,
+      "LAYER2": 36,
+      "LAYER3": 30,
+      "LAYER4": 8,
+      "LAYER7": 4,
+      "LAYER9": 3,
+      "LAYER14": 143
+    }
+  },
+  {
+    "id": "devries-plan-tweekwart-open-aan-uitloop-2860-x-1150",
+    "title": "Tweekwart Open aan uitloop 2860 x 1150",
+    "source": "De Vries Trappen",
+    "url": "https://www.devriestrappen.nl/friksbeheer/wp-content/uploads/2019/09/Tweekwart-Open-aan-uitloop-2860-x-1150-DXF.zip",
+    "locator": "Tweekwart Open aan-uitloop 2860 x 1150 DXF/Plattegrond Open- met aan_uitloop (2860x1150).DXF",
+    "categories": [
+      "hout"
+    ],
+    "evidence": "Het plattegrondbestand bevat een vlakke 2D-lijntekening van de houten trap. Dezelfde ZIP bevat een afzonderlijk 3D-model.",
+    "geometry": "Tweekwart",
+    "catalogueUrl": "https://www.devriestrappen.nl/downloads/",
+    "openingDimensionsMm": [
+      2860,
+      1150
+    ],
+    "dxf3dEntry": "Tweekwart Open aan-uitloop 2860 x 1150 DXF/3D-Model Open- met aan_uitloop (2860x1150).DXF",
+    "drawingSha256": "09310d5d2ab1f8628a98322004a0dfd68a8f539fd67f496453e202ed0a9e007f",
+    "drawingFingerprint": "7e83da15472f5de1ed501adc290e3ba6e97bd43cf0d38904fa9758de648585e6",
+    "planLines": 323,
+    "linesByLayer": {
+      "LAYER1": 99,
+      "LAYER2": 36,
+      "LAYER3": 30,
+      "LAYER4": 8,
+      "LAYER7": 4,
+      "LAYER9": 3,
+      "LAYER14": 143
+    }
+  },
+  {
+    "id": "devries-plan-tweekwart-open-aan-uitloop-2960-x-1100",
+    "title": "Tweekwart Open aan uitloop 2960 x 1100",
+    "source": "De Vries Trappen",
+    "url": "https://www.devriestrappen.nl/friksbeheer/wp-content/uploads/2019/09/Tweekwart-Open-aan-uitloop-2960-x-1100-DXF.zip",
+    "locator": "Tweekwart Open aan-uitloop 2960 x 1100 DXF/Plattegrond Open- met aan_uitloop (2960x1100).DXF",
+    "categories": [
+      "hout"
+    ],
+    "evidence": "Het plattegrondbestand bevat een vlakke 2D-lijntekening van de houten trap. Dezelfde ZIP bevat een afzonderlijk 3D-model.",
+    "geometry": "Tweekwart",
+    "catalogueUrl": "https://www.devriestrappen.nl/downloads/",
+    "openingDimensionsMm": [
+      2960,
+      1100
+    ],
+    "dxf3dEntry": "Tweekwart Open aan-uitloop 2960 x 1100 DXF/3D-Model Open- met aan_uitloop (2960x1100).DXF",
+    "drawingSha256": "db3a582bd61489a0cf8978ed96187a8f1093a7a5e56f6b116b8e488dfca11e82",
+    "drawingFingerprint": "507d83080cfa6567d1cfc6eddf1cb93fae19d48bbeeded4ecf46437ee60abff7",
+    "planLines": 321,
+    "linesByLayer": {
+      "LAYER1": 97,
+      "LAYER2": 36,
+      "LAYER3": 30,
+      "LAYER4": 8,
+      "LAYER7": 4,
+      "LAYER9": 3,
+      "LAYER14": 143
+    }
+  },
+  {
+    "id": "devries-plan-tweekwart-open-aanloop-3060x1000",
+    "title": "Tweekwart Open aanloop 3060x1000",
+    "source": "De Vries Trappen",
+    "url": "https://www.devriestrappen.nl/friksbeheer/wp-content/uploads/2019/09/Tweekwart-Open-aanloop-3060x1000-DXF.zip",
+    "locator": "Tweekwart Open aanloop 3060x1000 DXF/Plattegrond Open- met aanloop (3060x1100).DXF",
+    "categories": [
+      "hout"
+    ],
+    "evidence": "Het plattegrondbestand bevat een vlakke 2D-lijntekening van de houten trap. Dezelfde ZIP bevat een afzonderlijk 3D-model.",
+    "geometry": "Tweekwart",
+    "catalogueUrl": "https://www.devriestrappen.nl/downloads/",
+    "openingDimensionsMm": [
+      3060,
+      1000
+    ],
+    "dxf3dEntry": "Tweekwart Open aanloop 3060x1000 DXF/3D-Model Open- met aanloop (3060x1100).DXF",
+    "drawingSha256": "54caa440ca48368a3f008af7cc91e013871f333633e324240b02122ed464bdab",
+    "drawingFingerprint": "49ea009747609b12d1ec300869b18896f46e9f32bdde78f2fe9c670999e0283b",
+    "planLines": 316,
+    "linesByLayer": {
+      "LAYER1": 97,
+      "LAYER2": 36,
+      "LAYER3": 26,
+      "LAYER4": 8,
+      "LAYER7": 4,
+      "LAYER9": 2,
+      "LAYER14": 143
+    }
+  },
+  {
+    "id": "devries-plan-tweekwart-open-uitloop-2860x1300",
+    "title": "Tweekwart Open uitloop 2860x1300",
+    "source": "De Vries Trappen",
+    "url": "https://www.devriestrappen.nl/friksbeheer/wp-content/uploads/2019/09/Tweekwart-Open-uitloop-2860x1300-DXF.zip",
+    "locator": "Tweekwart Open uitloop 2860x1300 DXF/Plattegrond Open- met uitloop (2860x1300).DXF",
+    "categories": [
+      "hout"
+    ],
+    "evidence": "Het plattegrondbestand bevat een vlakke 2D-lijntekening van de houten trap. Dezelfde ZIP bevat een afzonderlijk 3D-model.",
+    "geometry": "Tweekwart",
+    "catalogueUrl": "https://www.devriestrappen.nl/downloads/",
+    "openingDimensionsMm": [
+      2860,
+      1300
+    ],
+    "dxf3dEntry": "Tweekwart Open uitloop 2860x1300 DXF/3D-Model Open- met uitloop (2860x1300).DXF",
+    "drawingSha256": "adbe4980796fb1be6ef0d87696e11590f6c7e1d8a980704c01995d4c176ce5c0",
+    "drawingFingerprint": "623124cf6e4c9f9fac19ef8aa51a491afd47d2086d7d6e3b0f871e41e7f5d4e8",
+    "planLines": 317,
+    "linesByLayer": {
+      "LAYER1": 97,
+      "LAYER2": 36,
+      "LAYER3": 26,
+      "LAYER4": 8,
+      "LAYER7": 4,
+      "LAYER9": 3,
+      "LAYER14": 143
+    }
+  },
+  {
+    "id": "devries-plan-tweekwart-open-uitloop-2960x1200",
+    "title": "Tweekwart Open uitloop 2960x1200",
+    "source": "De Vries Trappen",
+    "url": "https://www.devriestrappen.nl/friksbeheer/wp-content/uploads/2019/09/Tweekwart-Open-uitloop-2960x1200-DXF.zip",
+    "locator": "Tweekwart Open uitloop 2960x1200 DXF/Plattegrond Open- met uitloop (2960x1200).DXF",
+    "categories": [
+      "hout"
+    ],
+    "evidence": "Het plattegrondbestand bevat een vlakke 2D-lijntekening van de houten trap. Dezelfde ZIP bevat een afzonderlijk 3D-model.",
+    "geometry": "Tweekwart",
+    "catalogueUrl": "https://www.devriestrappen.nl/downloads/",
+    "openingDimensionsMm": [
+      2960,
+      1200
+    ],
+    "dxf3dEntry": "Tweekwart Open uitloop 2960x1200 DXF/3D-Model Open- met uitloop (2960x1200).DXF",
+    "drawingSha256": "eb2d829e5a8ca6dba25b628c0ed77e7082f92eea6743000eccf517099271d084",
+    "drawingFingerprint": "30edc8faac78aa08d409a383a1ac7b7c54acf4181e6d0859d1fca1d18c876260",
+    "planLines": 319,
+    "linesByLayer": {
+      "LAYER1": 99,
+      "LAYER2": 36,
+      "LAYER3": 26,
+      "LAYER4": 8,
+      "LAYER7": 4,
+      "LAYER9": 3,
+      "LAYER14": 143
+    }
+  },
+  {
+    "id": "devries-plan-tweekwart-open-uitloop-3060x1100",
+    "title": "Tweekwart Open uitloop 3060x1100",
+    "source": "De Vries Trappen",
+    "url": "https://www.devriestrappen.nl/friksbeheer/wp-content/uploads/2019/09/Tweekwart-Open-uitloop-3060x1100-DXF.zip",
+    "locator": "Tweekwart Open uitloop 3060x1100 DXF/Plattegrond Open- met uitloop (3060x1100).DXF",
+    "categories": [
+      "hout"
+    ],
+    "evidence": "Het plattegrondbestand bevat een vlakke 2D-lijntekening van de houten trap. Dezelfde ZIP bevat een afzonderlijk 3D-model.",
+    "geometry": "Tweekwart",
+    "catalogueUrl": "https://www.devriestrappen.nl/downloads/",
+    "openingDimensionsMm": [
+      3060,
+      1100
+    ],
+    "dxf3dEntry": "Tweekwart Open uitloop 3060x1100 DXF/3D-Model Open- met uitloop (3060x1100).DXF",
+    "drawingSha256": "63fc8e28c4e11cc7f6b5a6587983c7418521a3c754425e7b83891d6a14cfaf06",
+    "drawingFingerprint": "148da7324094892f8fc0b1e4445b70d79875b7679c7c317dd2a5f6a0792243d3",
+    "planLines": 317,
+    "linesByLayer": {
+      "LAYER1": 97,
+      "LAYER2": 36,
+      "LAYER3": 26,
+      "LAYER4": 8,
+      "LAYER7": 4,
+      "LAYER9": 3,
+      "LAYER14": 143
+    }
+  },
+  {
+    "id": "devries-saref-1432228-07v",
+    "title": "Saref-SB 07V · Verdiepingstrap · dicht",
+    "source": "De Vries Trappen voor Bouwbedrijf Roosdom Tijhuis",
+    "url": "https://roosdomtijhuis.nl/files/download/6841#page=1",
+    "locator": "Dossier 1432228 · 25 juni 2018 · 07V · blad 1",
+    "categories": [
+      "hout"
+    ],
+    "geometry": "tweekwart met recht tussenstuk",
+    "evidence": "Het projectblad toont de genummerde treden, bomen en de looplijn van de tweekwartstrap boven een afzonderlijke trapgattekening. De volgende pagina toont hetzelfde ontwerp in aanzicht.",
+    "openingDimensionsMm": [
+      2600,
+      1200
+    ],
+    "dimensionsMm": {
+      "floorHeight": 2900,
+      "going": 220,
+      "rise": 181.3,
+      "wel": 45
+    },
+    "execution": "dicht",
+    "handOfPublishedDrawing": "links",
+    "archiveSha256": "62cef821009fd47e557ad07c134ac64de3f2ca8f524dd40229332310f1c1a9f1"
+  },
+  {
+    "id": "devries-saref-1432228-07z",
+    "title": "Saref-SB 07Z · Zoldertrap · open",
+    "source": "De Vries Trappen voor Bouwbedrijf Roosdom Tijhuis",
+    "url": "https://roosdomtijhuis.nl/files/download/6841#page=3",
+    "locator": "Dossier 1432228 · 25 juni 2018 · 07Z · blad 1",
+    "categories": [
+      "hout"
+    ],
+    "geometry": "tweekwart met recht tussenstuk",
+    "evidence": "Het projectblad toont de genummerde treden, bomen en de looplijn van de tweekwartstrap boven een afzonderlijke trapgattekening. De volgende pagina toont hetzelfde ontwerp in aanzicht.",
+    "openingDimensionsMm": [
+      2600,
+      1200
+    ],
+    "dimensionsMm": {
+      "floorHeight": 2900,
+      "going": 220,
+      "rise": 181.3,
+      "wel": 45
+    },
+    "execution": "open",
+    "handOfPublishedDrawing": "links",
+    "archiveSha256": "62cef821009fd47e557ad07c134ac64de3f2ca8f524dd40229332310f1c1a9f1"
+  }
+]

@@ -1,5 +1,6 @@
-import { compileHousingJob } from './housing-cam.js';
+import { compileHousingJob, cutterReachesPoint } from './housing-cam.js';
 import polygonClipping from 'polygon-clipping';
+import { verifyPlanPocket } from './plan-lamination-cam.js';
 
 // The posts write XY and Z to 0.0001 mm. This tolerance only absorbs NC rounding.
 const ncTolerance = 0.001;
@@ -72,6 +73,31 @@ function checkConnection(part, tongue, beam, housingCam, job, cutterPath) {
   const op = housingJob.operations[0];
   if (op.treadId !== part.id) throw new Error('Het wanghuis is gekoppeld aan een andere trede.');
   const cutTongue = job.tongues.find(t => t.pocketId === tongue.pocketId);
+  if(tongue.fullContour) {
+    if(!cutTongue?.fullContour || !tongue.headSection?.length ||
+        cutTongue.points.length!==tongue.points.length)
+      throw new Error('De volledige tredekop ontbreekt op het tredeblad.');
+    const within=p=>job.contour.some((a,i)=>segmentDistance(p,a,job.contour[(i+1)%job.contour.length])<=ncTolerance) ||
+      job.contour.reduce((inside,a,i)=>{
+        const b=job.contour[(i+1)%job.contour.length];
+        return (a.y>p.y)!==(b.y>p.y) && p.x<a.x+(p.y-a.y)*(b.x-a.x)/(b.y-a.y) ? !inside : inside;
+      },false);
+    if(cutTongue.points.some((p,i)=>distance(sub(p,job.offset),tongue.points[i])>ncTolerance || !within(p)))
+      throw new Error('De ingekroosde tredekop valt buiten de geprogrammeerde zaagcontour.');
+    const xyz=tongue.points.map(p=>inBeamFrame(part.boardFrame,p,0,beam.frame));
+    const depthClearance=-nc(op.levels.at(-1))+Math.min(...xyz.map(p=>p.z));
+    if(depthClearance< -ncTolerance || Math.max(...xyz.map(p=>p.z))>ncTolerance)
+      throw new Error('De ingekroosde kop past niet op diepte in de actuele wang.');
+    const section=tongue.headSection.map(p=>inBeamFrame(part.boardFrame,p,p.z,beam.frame));
+    if(section.some(p=>Math.abs(p.z)>ncTolerance))
+      throw new Error('De tredekop en het binnenvlak van de wang liggen niet op dezelfde positie.');
+    const edgeClearance=Math.min(...section.map(p=>polygonClearance(p,op.loop.points)));
+    if(edgeClearance< -ncTolerance) throw new Error('De kopcontour overschrijdt de gefreesde wangopening.');
+    const radius=housingJob.cam.toolDiameter/2;
+    if(!section.every(p=>cutterReachesPoint(op,p,radius)))
+      throw new Error('De gekozen frees bereikt een hoek van de volledige tredekop niet.');
+    return {edgeClearance:Math.max(0,edgeClearance),depthClearance:Math.max(0,depthClearance)};
+  }
   if (!cutTongue || tongue.points.length !== 4 || cutTongue.points.length !== 4) throw new Error('De insteeklip ontbreekt in de freesopstelling.');
   if (cutTongue.points.some((p, i) => distance(sub(p, job.offset), tongue.points[i]) > ncTolerance)) {
     throw new Error('De positie van de lip wijkt af van het tredeblad.');
@@ -149,9 +175,11 @@ export function verifyTreadFit(part, workshop, housingCam, job) {
   const newels=[];
   const beamIds = new Set(part.tongues.map(tongue => tongue.beamId));
   const flight = workshop.treads.find(t => t.id === part.id)?.flightIndex;
-  const requiredSides = new Set((workshop.housings?.beams ?? [])
+  const planJobs=workshop.housings?.planBeams??[];
+  const requiredSides = new Set([...(workshop.housings?.beams ?? []),...planJobs]
     .filter(b => b.flightIndex === flight && b.profile !== 'cut').map(b => b.side));
   const fittedSides = new Set(part.tongues.map(tongue => tongue.side));
+  if(part.postSupportSide && part.newelJoints?.length) fittedSides.add(part.postSupportSide);
   const issues = (workshop.housings?.issues ?? [])
     .filter(issue => issue.level === 'error' && (issue.treadId ? issue.treadId === part.id : !issue.beamId || beamIds.has(issue.beamId)))
     .map(issue => issue.message);
@@ -173,8 +201,18 @@ export function verifyTreadFit(part, workshop, housingCam, job) {
       const link = { pocketId: tongue.pocketId, beamId: tongue.beamId };
       const beam = workshop.housings?.beams.find(b => b.id === link.beamId);
       try {
+        if(tongue.planCurved) {
+          const host=workshop.stringers.find(b=>b.id===link.beamId);
+          const setup=planJobs.find(b=>b.id===link.beamId);
+          const cut=verifyPlanPocket(host,setup,tongue.pocketId,job.parameters);
+          if(tongue.depth>cut.depth+ncTolerance) throw new Error('De insteek overschrijdt de gezamenlijke freesdiepte van de lamellen.');
+          connections.push({...link,status:'pass',depthClearance:cut.depth-tongue.depth,
+            message:'Zichtvenster met punt-V-frees en insteek gecontroleerd over '+cut.layers+' lamel(len).'});
+          continue;
+        }
         const measured = checkConnection(part, tongue, beam, housingCam, job, cutterPath);
-        connections.push({ ...link, ...measured, status: 'pass', message: 'Lip en schouder passen in de gefreesde wang.' });
+        connections.push({ ...link, ...measured, status: 'pass', message: tongue.fullContour?
+          'De volledige tredekop past in het gefreesde wanghuis.' : 'Lip en schouder passen in de gefreesde wang.' });
       } catch (error) {
         connections.push({ ...link, status: 'blocked', message: error.message });
         issues.push(link.beamId + ' · ' + error.message);
@@ -183,6 +221,7 @@ export function verifyTreadFit(part, workshop, housingCam, job) {
   }
   const status = issues.length ? 'blocked' : connections.length || newels.length ? 'pass' : 'unconnected';
   const message = issues[0] ?? (newels.length?'Spilaansluiting en hoekvrijheid van de trede gecontroleerd.':
-    connections.length ? 'Alle lippen passen volgens de berekende freesbanen.' : 'Losse trede zonder gekoppelde wanghuizen.');
+    connections.length ? (part.tongues.some(t=>t.fullContour)?'De volledige tredekoppen passen volgens de berekende freesbanen.':
+      'Alle lippen passen volgens de berekende freesbanen.') : 'Losse trede zonder gekoppelde wanghuizen.');
   return { status, connections, newels, message, issues };
 }

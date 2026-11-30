@@ -11,6 +11,12 @@ npm run dev
 
 Open the local URL printed by Vite. Build the frontend with `npm run build`. Start the Tauri desktop shell with `npm run desktop:dev`.
 
+## Feedback via Open Feedback Studio
+
+De knop **Feedback** in de titelbalk gebruikt de openbare feedbackroute van Open Feedback Studio. Verifieer bij de ingebruikname dat de actieve rij in `app_repos` naar de publieke repository `OpenAEC-Foundation/open-stair-studio` verwijst. Zet daarna de GitHub Actions-repositoryvariabele `VITE_FEEDBACK_APP_ID` op het geregistreerde ID `open-stair-studio`. De volgende release neemt de instelling mee. Lokale web- en desktopbuilds lezen dezelfde Vite-variabele. Bij ontbrekende registratie toont het formulier de status en blijft verzenden uitgeschakeld.
+
+De servicetests voor dit formulier gebruiken een gesimuleerde ontvanger. Ze draaien met `npm run verify:feedback`.
+
 ## Installeren en bijwerken
 
 Download de Windows-installer van [OpenAEC GitHub Releases](https://github.com/OpenAEC-Foundation/open-stair-studio/releases/latest). De app controleert bij het starten op nieuwe releases. Klik op **Update** in de titelbalk om een gevonden versie te downloaden en installeren. De installer en elke volgende release gebruiken dezelfde app-identiteit en een ondertekend Tauri-updatebestand. Een nieuwe release ontstaat met een versietag `vX.Y.Z`; de [releaseworkflow](.github/workflows/release.yml) bouwt, controleert en publiceert de installer en `latest.json`. Bewaar de private updatesleutel veilig: zonder die sleutel kan een bestaande installatie geen toekomstige releases verifiëren.
@@ -24,6 +30,7 @@ Run `npm run verify` for geometry, material quantities, project recovery, dimens
 ## Working capabilities
 
 - Seven timber stair families include a two-quarter winding stair with an adjustable straight run between its two 90° turns. Choose the hand, winders per turn, number of straight treads and a square or faceted outer stringer.
+- For a 90° or 180° winding stair, **Verdrijving → Gelamineerde boom in plattegrond** bends the inner stringer, the outer stringer or both. **Lamineermallen** includes the press layout, rib elevations, individual ply sizes and three-axis LinuxCNC programs. The visible opening follows each tread or riser head with half the total fit clearance on each edge in the developed cheek. For the face ply, secure the finished face down and run the sharp V-cutter window program followed by the straight-cutter outline program in the same fixture. The drawing, DXF and IFC distinguish the visible opening from the relief behind it. The [HT-03 example](examples/halfslag-gebogen-trapbomen.oss.json) opens with both stringers and closed risers.
 - In **Vaste buitenmaten**, set the overall length along the middle run, the transverse depth and the offset of the middle run. Each quarter accepts 2–8 tread angles totalling 90°. The [3140 × 992 mm example](examples/tweekwart-3140x992.zip) includes both hands and their IFC4 and IFCX exports. The [measured comparison](docs/bim-referentietrappen.md) includes the manufacturer’s plan and individual tread differences.
 - Under **Spillen en tredeaansluitingen**, set each newel’s section, position, height, narrow-end going and housing depth. A zero depth gives a butt joint. The [newel examples with CNC, IFC4 and IFCX](examples/tweekwart-spillen.zip) include both hands. The [measurement report](docs/spillen-tweekwart.md) compares tread 15 with the De Vries model.
 - In **Onderkwart** and **Bovenkwart**, shift individual riser lines in millimetres while retaining the boundaries of the straight middle flight. The [De Vries tread examples](examples/tweekwart-verdrijving.zip) include all fifteen CNC profiles in both hands. The [tread comparison](docs/verdrijving-tweekwart.md) measures each exported outline against the manufacturer’s IFC.
@@ -40,6 +47,14 @@ Run `npm run verify` for geometry, material quantities, project recovery, dimens
 - The timber landing frame has editable thickness and four rim members. Their stock enters the estimate, 3D view, workshop sheet, DXF and IFC4. Joint screws have explicit positions, bore points and a preliminary shear comparison; member bending and deflection are calculated from declared loads and timber values. Host anchors remain project-specific.
 - The BIM panel records the project origin and rotation, NAA.K.T. material fields and NL-SfB codes. IFC4 exports material, classification and type relations. A host IFC can be loaded in the current session to read slabs, openings and void relations and compare the stair and opening sections at each slab's mid height. [BIM scope and gaps](docs/bim-naakt-audit.md)
 - OpenAEC Blueprint workspaces with adjustable panels, saved appearance and keyboard-accessible drawing tabs. In the 3D view, drag to orbit, middle-drag or Shift-drag to pan, scroll to zoom and press F to fit. [Shell and viewport verification](docs/blueprint-viewer.md)
+
+## Voorbeelden op fabrikantmaten
+
+Open **Start → Rekenvoorbeeld glasplaat → Platen doorrekenen** om de vrije hoeken, randmiddens en het veldmidden van een glazen trede of smalle eindplaat te toetsen. Kies **Na breuk** voor de toestand met één uitgevallen dragend glasblad. Het voorbeeld gebruikt Staircon-maatvoering en fictieve rekeninvoer. De IFC4- en IFCX-export bevatten de resultaten per lastpositie en toestand. [Projectbestand](examples/glasplaat-rekenvoorbeeld.oss.json) · [Gebruik, modelgrenzen en controle](docs/glasoverstek.md)
+
+Open **Start → Halfslag met bordes · Stairplan**. Bij **Trapgeometrie** staan de bordeslengte en de verspringing van de retourvlucht. Een positieve verspringing schuift de bovenste vlucht richting de bordesachterkant. Het voorbeeld S5HL6N heeft een bordes van 864 mm en een verspringing van 40 mm. Gebruik **Draairichting bij oplopen** om de andere hand te bekijken. [Projectbestand](examples/halfslag-bordes-stairplan.oss.json) · [Vergelijking met de linker- en rechtertekeningen](research/planatlas/wood/README.md)
+
+Open **Start → Glazen trap · Staircon** voor de vijftien glazen treden met een smalle eindplaat op verdiepingspeil. Onder **Trap ontwerpen → Glazen trap** stel je de aantrede en glasplaatdiepte apart in. Bij **Aansluiting verdiepingsvloer** kun je kiezen tussen een bordes en een eindplaat met instelbare diepte en overlap. In het bronvoorbeeld ligt 41,42 mm van de eindplaat boven de sparing en 38,10 mm boven de vloer. Studio gebruikt een verdeling van drie glaslagen van 20 mm en twee tussenlagen van 1,75 mm voor de gemeten totaaldikte van 63,50 mm. De werkelijke laagopbouw vraagt projectspecifieke invoer. [Glasproject](examples/glasplaat-staircon.oss.json) · [Randbelasting en plaatrapport](docs/glasoverstek.md) · [Bronvergelijking](research/planatlas/README.md)
 
 ## Integrated stair design
 

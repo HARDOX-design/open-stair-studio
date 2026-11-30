@@ -19,7 +19,26 @@ function uuid(guid) {
   return [hex.slice(0,8), hex.slice(8,12), hex.slice(12,16), hex.slice(16,20), hex.slice(20)].join('-');
 }
 
-function worldMesh(api, id, product) {
+function worldMesh(api, id, product, metres) {
+  // The timber kernel already supplies shared indices for the final closed
+  // bodies. Preserve them through IFC4 instead of welding a display mesh,
+  // which can collapse small faces where a profiled housing meets an edge.
+  const read=h=>api.GetLine(id,h.value);
+  const shapes=read(product.Representation).Representations;
+  if(metres && product.ObjectPlacement && shapes.length===1) {
+    const shape=read(shapes[0]);
+    if(shape.RepresentationType?.value==='Tessellation' && shape.Items.length===1) {
+      const item=read(shape.Items[0]);
+      if(item.type===IFC.IFCTRIANGULATEDFACESET && !item.PnIndex) {
+        const m=api.GetWorldTransformMatrix(id,product.ObjectPlacement.value);
+        const points=read(item.Coordinates).CoordList.map(coords=>{
+          const [x,y,z]=coords.map(c=>c.value);
+          return [0,1,2].map(i=>m[i]*x+m[4+i]*y+m[8+i]*z+m[12+i]);
+        });
+        return {points,faceVertexIndices:item.CoordIndex.flatMap(t=>t.map(v=>v.value-1))};
+      }
+    }
+  }
   const points = [], faceVertexIndices = [];
   const mesh = api.GetFlatMesh(id, product.expressID, true);
   try {
@@ -61,6 +80,7 @@ export function createIfcxWithApi(api, bytes) {
       return Array.from({length:ids.size()}, (_,i) => api.GetLine(id, ids.get(i)));
     };
     const [project] = lines(IFC.IFCPROJECT);
+    const metres=read(project.UnitsInContext).Units.map(read).some(u=>u.UnitType?.value==='LENGTHUNIT' && u.Name?.value==='METRE' && !u.Prefix);
     const nodes = new Map();
     function node(line) {
       if (nodes.has(line.expressID)) return nodes.get(line.expressID);
@@ -74,7 +94,7 @@ export function createIfcxWithApi(api, bytes) {
         [sourceData]:source
       };
       for (const key of ['Name','Description']) if (source[key]) attributes['bsi::ifc::prop::'+key] = source[key];
-      if (line.Representation) attributes[meshAttribute] = worldMesh(api, id, line);
+      if (line.Representation) attributes[meshAttribute] = worldMesh(api, id, line, metres);
       const result = {path:uuid(guid), attributes};
       nodes.set(line.expressID, result);
       return result;
@@ -157,6 +177,11 @@ export function createIfcxWithApi(api, bytes) {
       if (!set.HasProperties) return;
       const properties = {};
       for (const prop of set.HasProperties.map(read)) {
+        if (prop.type === IFC.IFCPROPERTYLISTVALUE && prop.ListValues?.length) {
+          properties[prop.Name.value] = {value:prop.ListValues.map(item => item.value), type:prop.ListValues[0].name,
+            unit:prop.Unit ? unitName(read(prop.Unit)) : undefined};
+          continue;
+        }
         if (!prop.NominalValue) continue;
         properties[prop.Name.value] = {value:prop.NominalValue.value, type:prop.NominalValue.name,
           unit:prop.Unit ? unitName(read(prop.Unit)) : undefined};

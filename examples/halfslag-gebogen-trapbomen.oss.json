@@ -1,0 +1,83 @@
+{
+  "schema": "https://openaec.foundation/schemas/open-stair-studio/project-0.4.json",
+  "app": "Open Stair Studio",
+  "version": "0.4.0",
+  "project": {
+    "name": "Halfslag met in plattegrond gebogen bomen",
+    "number": "OSS-PL-01",
+    "revision": "B",
+    "client": "",
+    "location": ""
+  },
+  "regulatory": {
+    "profile": "NL_NEW_HOME",
+    "construction": "new",
+    "occupancy": "residential",
+    "egressOnly": false,
+    "headroom": null
+  },
+  "building": {
+    "openingWidth": 1200,
+    "openingLength": 4600,
+    "upperLandingWidth": 900,
+    "upperLandingDepth": 900
+  },
+  "estimate": {
+    "timberPricePerM3": 2400,
+    "laborHours": 14,
+    "laborRate": 62,
+    "wasteFactor": 1.18,
+    "overheadPercent": 12,
+    "marginPercent": 20
+  },
+  "stair": {
+    "mark": "HT-03",
+    "name": "Halfslag met twee gelamineerde bomen",
+    "type": "half_winder",
+    "material": "Eiken · massief",
+    "floorHeight": 2880,
+    "width": 900,
+    "going": 250,
+    "risers": 18,
+    "nosing": 25,
+    "landingLength": 1000,
+    "laneGap": 100,
+    "treadThickness": 40,
+    "windersPerQuarter": 4,
+    "turnDirection": "left",
+    "entrySteps": 3,
+    "outerShape": "square",
+    "stringerDepth": 460,
+    "stringerThickness": 50,
+    "stringer": "Prismatische boom · concept",
+    "finish": "Natuur geolied",
+    "winderCurveSide": "both",
+    "wel": 35,
+    "stringerUpstand": 55,
+    "landingLamellaThickness": 3,
+    "railSide": "none",
+    "riserBoards": "closed",
+    "riserJoint": "full-contour",
+    "noseProfile": "square",
+    "riserGrooveDepth": 8
+  },
+  "status": "concept",
+  "units": "mm",
+  "joinery": {
+    "type": "full-contour",
+    "depth": 12,
+    "clearance": 0.4,
+    "endMargin": 12
+  },
+  "cam": {
+    "toolDiameter": 6,
+    "fluteLength": 22,
+    "stepDown": 3,
+    "stepoverPercent": 45,
+    "cutFeed": 900,
+    "plungeFeed": 180,
+    "spindleSpeed": 14000,
+    "safeZ": 15,
+    "cornerMode": "dogbone"
+  }
+}

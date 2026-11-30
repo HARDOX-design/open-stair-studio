@@ -149,4 +149,28 @@ assert.throws(()=>compileTreadJob(twoTongues(12)),/geen vlakke schouder/);
 const barelySeparate=compileTreadJob(twoTongues(12.001));
 const smallest=Math.min(...barelySeparate.reliefs.map(r=>r.remainingShoulderLength));
 close(smallest,.001);
+// Curved cheeks can leave chords shorter than the tool radius next to a
+// partial tongue. Also exercise the opposite conventional mitred cheek.
+for(const type of ['quarter_winder','half_winder'])for(const turnDirection of ['left','right'])
+  for(const winderCurveSide of ['outer','both']) {
+    const model=structuredClone(starterProject);
+    Object.assign(model.stair,{type,turnDirection,winderCurveSide,stringerDepth:420,stringerUpstand:35});
+    const workshop=buildWorkshop(generateStairGeometry(model.stair,{projectIsometric:false}),model);
+    assert.deepEqual(workshop.housings.issues,[]);
+    for(const part of workshop.parts.filter(p=>p.isWinder)) {
+      const job=compileTreadJob(part);
+      readProgram(writeTreadLinuxCnc(job),job);
+      for(const tongue of job.tongues) {
+        const reliefs=job.reliefs.filter(r=>r.pocketId===tongue.pocketId);
+        assert.equal(reliefs.length,2);
+        for(const r of reliefs) {
+          assert(r.remainingShoulderLength>.001);
+          const written={x:Number(r.center.x.toFixed(4)),y:Number(r.center.y.toFixed(4))};
+          close(d(written,r.corner),job.parameters.toolDiameter/2,.0002);
+        }
+        pairs++;
+      }
+      count++;
+    }
+  }
 console.log(`Tread CAM: ${count} emitted programs re-read, ${pairs} tongue pairs and shoulder reliefs, deep program and unreachable slots checked.`);

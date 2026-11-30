@@ -1,5 +1,5 @@
 import { isWinder, winderIssues } from './winder.js';
-import { effectiveWel, housedRisers, riserPlaneOffset, wellatBackCut } from './timber-riser.js';
+import { effectiveWel, legacyFrontLip, usesRiserGrooves, riserPlaneOffset, wellatBackCut } from './timber-riser.js';
 
 export function treadClearanceIssue(stair, d, system='timber') {
   const free=d.rise-stair.treadThickness;
@@ -17,7 +17,8 @@ export function geometryErrors(stair, d, system='timber') {
   const add = (title, detail) => findings.push({ level: 'error', title, detail, reference: 'Geometrische invoer' });
   const clearance=treadClearanceIssue(stair,d,system);
   if(clearance) add(clearance.title,clearance.detail);
-  const availableWel=stair.wel!=null ? effectiveWel(stair) : housedRisers(stair) ? stair.wellatWidth : stair.nosing-stair.riserThickness;
+  const availableWel=stair.wel!=null || (usesRiserGrooves(stair) && stair.riserPosition!=='manual')
+    ? effectiveWel(stair) : stair.nosing-stair.riserThickness;
   if(stair.wel!=null && !(Number.isFinite(stair.wel) && stair.wel>=0 && stair.wel<=100))
     add('Ongeldige wel','Kies een wel tussen 0 en 100 mm.');
   if(system==='timber' && stair.riserBoards==='closed' && stair.wellatType==='chamfered' &&
@@ -55,6 +56,10 @@ export function geometryErrors(stair, d, system='timber') {
     add('Keepboom bij verdreven treden','De keepverdeling van een verdreven trede vraagt een afzonderlijke raildoorsnede. Kies voor deze trap twee ingekroosde segmentbomen.');
   if (d.flightCount > 1 && Number(stair.landingLength) < Number(stair.width)) {
     add('Bordeslengte te klein voor deze trapfamilie', 'Voor dit model moet de bordeslengte minstens gelijk zijn aan de buitenwerkse trapbreedte.');
+  }
+  if (system==='timber' && stair.type==='half_turn' && stair.returnFlightOffset &&
+      Number(stair.returnFlightOffset)+(Number(stair.nosing)||0)+legacyFrontLip(stair)>=Number(stair.landingLength)) {
+    add('Retourvlucht mist het bordes','De eerste tredeneus van de retourvlucht moet vóór de achterrand van het bordes liggen. Verklein de verspringing of vergroot de bordeslengte.');
   }
   if (system==='timber' && stair.riserBoards==='closed' && d.flightCount>1 && Number(stair.landingThickness)>=d.rise)
     add('Geen ruimte voor stootbord onder bordes','De bordesdikte moet kleiner zijn dan de optrede zodat het stootbord op de onderzijde van het bordes kan aansluiten.');

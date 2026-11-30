@@ -1,0 +1,277 @@
+[
+  {
+    "id": "faraone-titania-1",
+    "title": "Titania 1",
+    "source": "Faraone / catalogus 5",
+    "url": "https://www.architettodileo.it/cataloghi/05%20SCALE/SCALE%20IN%20VETRO%20E%20PENSILINE%20Faraone/Scale%20in%20vetro.pdf#page=32",
+    "locator": "PDF p. 32, bovenste tekening, layout 1",
+    "countKind": "tekening",
+    "categories": [
+      "glas",
+      "staal",
+      "steektrap"
+    ],
+    "evidence": "Fabrieksblad met afzonderlijke horizontale projectie, zijaanzicht en maatketens. De specificatie beschrijft glazen treden op een roestvaststalen draagconstructie.",
+    "sourcePage": "https://www.architettodileo.it/cataloghi/05%20SCALE/SCALE%20IN%20VETRO%20E%20PENSILINE%20Faraone/Scale%20in%20vetro.pdf#page=20",
+    "dimensionsMm": {
+      "overallPlanLength": 4570,
+      "standardTreadWidths": [
+        1000,
+        1200
+      ]
+    }
+  },
+  {
+    "id": "faraone-titania-2",
+    "title": "Titania 2",
+    "source": "Faraone / catalogus 5",
+    "url": "https://www.architettodileo.it/cataloghi/05%20SCALE/SCALE%20IN%20VETRO%20E%20PENSILINE%20Faraone/Scale%20in%20vetro.pdf#page=32",
+    "locator": "PDF p. 32, onderste tekening, layout 2",
+    "countKind": "tekening",
+    "categories": [
+      "glas",
+      "staal"
+    ],
+    "evidence": "Fabrieksblad met afzonderlijke horizontale projectie, zijaanzicht en maatketens. De specificatie beschrijft glazen treden op een roestvaststalen draagconstructie.",
+    "sourcePage": "https://www.architettodileo.it/cataloghi/05%20SCALE/SCALE%20IN%20VETRO%20E%20PENSILINE%20Faraone/Scale%20in%20vetro.pdf#page=20"
+  },
+  {
+    "id": "faraone-titania-3",
+    "title": "Titania 3",
+    "source": "Faraone / catalogus 5",
+    "url": "https://www.architettodileo.it/cataloghi/05%20SCALE/SCALE%20IN%20VETRO%20E%20PENSILINE%20Faraone/Scale%20in%20vetro.pdf#page=33",
+    "locator": "PDF p. 33, bovenste tekening, layout 3",
+    "countKind": "tekening",
+    "categories": [
+      "glas",
+      "staal"
+    ],
+    "evidence": "Fabrieksblad met afzonderlijke horizontale projectie, zijaanzicht en maatketens. De specificatie beschrijft glazen treden op een roestvaststalen draagconstructie.",
+    "sourcePage": "https://www.architettodileo.it/cataloghi/05%20SCALE/SCALE%20IN%20VETRO%20E%20PENSILINE%20Faraone/Scale%20in%20vetro.pdf#page=20"
+  },
+  {
+    "id": "faraone-titania-4",
+    "title": "Titania 4",
+    "source": "Faraone / catalogus 5",
+    "url": "https://www.architettodileo.it/cataloghi/05%20SCALE/SCALE%20IN%20VETRO%20E%20PENSILINE%20Faraone/Scale%20in%20vetro.pdf#page=33",
+    "locator": "PDF p. 33, onderste tekening, layout 4",
+    "countKind": "tekening",
+    "categories": [
+      "glas",
+      "staal"
+    ],
+    "evidence": "Fabrieksblad met afzonderlijke horizontale projectie, zijaanzicht en maatketens. De specificatie beschrijft glazen treden op een roestvaststalen draagconstructie.",
+    "sourcePage": "https://www.architettodileo.it/cataloghi/05%20SCALE/SCALE%20IN%20VETRO%20E%20PENSILINE%20Faraone/Scale%20in%20vetro.pdf#page=20"
+  },
+  {
+    "id": "faraone-titania-7",
+    "title": "Titania 7",
+    "source": "Faraone / catalogus 5",
+    "url": "https://www.architettodileo.it/cataloghi/05%20SCALE/SCALE%20IN%20VETRO%20E%20PENSILINE%20Faraone/Scale%20in%20vetro.pdf#page=34",
+    "locator": "PDF p. 34, bovenste tekening, layout 7",
+    "countKind": "tekening",
+    "categories": [
+      "glas",
+      "staal"
+    ],
+    "evidence": "Fabrieksblad met afzonderlijke horizontale projectie, zijaanzicht en maatketens. De specificatie beschrijft glazen treden op een roestvaststalen draagconstructie.",
+    "sourcePage": "https://www.architettodileo.it/cataloghi/05%20SCALE/SCALE%20IN%20VETRO%20E%20PENSILINE%20Faraone/Scale%20in%20vetro.pdf#page=20"
+  },
+  {
+    "id": "faraone-titania-9",
+    "title": "Titania 9",
+    "source": "Faraone / catalogus 5",
+    "url": "https://www.architettodileo.it/cataloghi/05%20SCALE/SCALE%20IN%20VETRO%20E%20PENSILINE%20Faraone/Scale%20in%20vetro.pdf#page=34",
+    "locator": "PDF p. 34, onderste tekening, layout 9",
+    "countKind": "tekening",
+    "categories": [
+      "glas",
+      "staal"
+    ],
+    "evidence": "Fabrieksblad met afzonderlijke horizontale projectie, zijaanzicht en maatketens. De specificatie beschrijft glazen treden op een roestvaststalen draagconstructie.",
+    "sourcePage": "https://www.architettodileo.it/cataloghi/05%20SCALE/SCALE%20IN%20VETRO%20E%20PENSILINE%20Faraone/Scale%20in%20vetro.pdf#page=20"
+  },
+  {
+    "id": "faraone-titania-10",
+    "title": "Titania 10",
+    "source": "Faraone / catalogus 5",
+    "url": "https://www.architettodileo.it/cataloghi/05%20SCALE/SCALE%20IN%20VETRO%20E%20PENSILINE%20Faraone/Scale%20in%20vetro.pdf#page=35",
+    "locator": "PDF p. 35, bovenste tekening, layout 10",
+    "countKind": "tekening",
+    "categories": [
+      "glas",
+      "staal"
+    ],
+    "evidence": "Fabrieksblad met afzonderlijke horizontale projectie, zijaanzicht en maatketens. De specificatie beschrijft glazen treden op een roestvaststalen draagconstructie.",
+    "sourcePage": "https://www.architettodileo.it/cataloghi/05%20SCALE/SCALE%20IN%20VETRO%20E%20PENSILINE%20Faraone/Scale%20in%20vetro.pdf#page=20"
+  },
+  {
+    "id": "faraone-titania-14",
+    "title": "Titania 14",
+    "source": "Faraone / catalogus 5",
+    "url": "https://www.architettodileo.it/cataloghi/05%20SCALE/SCALE%20IN%20VETRO%20E%20PENSILINE%20Faraone/Scale%20in%20vetro.pdf#page=35",
+    "locator": "PDF p. 35, onderste tekening, layout 14",
+    "countKind": "tekening",
+    "categories": [
+      "glas",
+      "staal"
+    ],
+    "evidence": "Fabrieksblad met afzonderlijke horizontale projectie, zijaanzicht en maatketens. De specificatie beschrijft glazen treden op een roestvaststalen draagconstructie.",
+    "sourcePage": "https://www.architettodileo.it/cataloghi/05%20SCALE/SCALE%20IN%20VETRO%20E%20PENSILINE%20Faraone/Scale%20in%20vetro.pdf#page=20"
+  },
+  {
+    "id": "faraone-titania-12",
+    "title": "Titania 12",
+    "source": "Faraone / catalogus 5",
+    "url": "https://www.architettodileo.it/cataloghi/05%20SCALE/SCALE%20IN%20VETRO%20E%20PENSILINE%20Faraone/Scale%20in%20vetro.pdf#page=36",
+    "locator": "PDF p. 36, bovenste tekening, layout 12",
+    "countKind": "tekening",
+    "categories": [
+      "glas",
+      "staal"
+    ],
+    "evidence": "Fabrieksblad met afzonderlijke horizontale projectie, zijaanzicht en maatketens. De specificatie beschrijft glazen treden op een roestvaststalen draagconstructie.",
+    "sourcePage": "https://www.architettodileo.it/cataloghi/05%20SCALE/SCALE%20IN%20VETRO%20E%20PENSILINE%20Faraone/Scale%20in%20vetro.pdf#page=20"
+  },
+  {
+    "id": "faraone-titania-13",
+    "title": "Titania 13",
+    "source": "Faraone / catalogus 5",
+    "url": "https://www.architettodileo.it/cataloghi/05%20SCALE/SCALE%20IN%20VETRO%20E%20PENSILINE%20Faraone/Scale%20in%20vetro.pdf#page=36",
+    "locator": "PDF p. 36, onderste tekening, layout 13",
+    "countKind": "tekening",
+    "categories": [
+      "glas",
+      "staal"
+    ],
+    "evidence": "Fabrieksblad met afzonderlijke horizontale projectie, zijaanzicht en maatketens. De specificatie beschrijft glazen treden op een roestvaststalen draagconstructie.",
+    "sourcePage": "https://www.architettodileo.it/cataloghi/05%20SCALE/SCALE%20IN%20VETRO%20E%20PENSILINE%20Faraone/Scale%20in%20vetro.pdf#page=20"
+  },
+  {
+    "id": "faraone-titania-15",
+    "title": "Titania 15",
+    "source": "Faraone / catalogus 5",
+    "url": "https://www.architettodileo.it/cataloghi/05%20SCALE/SCALE%20IN%20VETRO%20E%20PENSILINE%20Faraone/Scale%20in%20vetro.pdf#page=37",
+    "locator": "PDF p. 37, bovenste tekening, layout 15",
+    "countKind": "tekening",
+    "categories": [
+      "glas",
+      "staal"
+    ],
+    "evidence": "Fabrieksblad met afzonderlijke horizontale projectie, zijaanzicht en maatketens. De specificatie beschrijft glazen treden op een roestvaststalen draagconstructie.",
+    "sourcePage": "https://www.architettodileo.it/cataloghi/05%20SCALE/SCALE%20IN%20VETRO%20E%20PENSILINE%20Faraone/Scale%20in%20vetro.pdf#page=20"
+  },
+  {
+    "id": "faraone-titania-16",
+    "title": "Titania 16",
+    "source": "Faraone / catalogus 5",
+    "url": "https://www.architettodileo.it/cataloghi/05%20SCALE/SCALE%20IN%20VETRO%20E%20PENSILINE%20Faraone/Scale%20in%20vetro.pdf#page=37",
+    "locator": "PDF p. 37, onderste tekening, layout 16",
+    "countKind": "tekening",
+    "categories": [
+      "glas",
+      "staal"
+    ],
+    "evidence": "Fabrieksblad met afzonderlijke horizontale projectie, zijaanzicht en maatketens. De specificatie beschrijft glazen treden op een roestvaststalen draagconstructie.",
+    "sourcePage": "https://www.architettodileo.it/cataloghi/05%20SCALE/SCALE%20IN%20VETRO%20E%20PENSILINE%20Faraone/Scale%20in%20vetro.pdf#page=20"
+  },
+  {
+    "id": "faraone-anima-17A",
+    "title": "Anima 17A",
+    "source": "Faraone / catalogus 5",
+    "url": "https://www.architettodileo.it/cataloghi/05%20SCALE/SCALE%20IN%20VETRO%20E%20PENSILINE%20Faraone/Scale%20in%20vetro.pdf#page=38",
+    "locator": "PDF p. 38, bovenste tekening, layout 17A",
+    "countKind": "tekening",
+    "categories": [
+      "glas",
+      "staal"
+    ],
+    "evidence": "Fabrieksblad met afzonderlijke horizontale projectie, zijaanzicht en maatketens. De specificatie beschrijft glazen treden op een roestvaststalen draagconstructie.",
+    "sourcePage": "https://www.architettodileo.it/cataloghi/05%20SCALE/SCALE%20IN%20VETRO%20E%20PENSILINE%20Faraone/Scale%20in%20vetro.pdf#page=24",
+    "dimensionsMm": {
+      "overallPlanWidth": 1500
+    }
+  },
+  {
+    "id": "faraone-anima-17B",
+    "title": "Anima 17B",
+    "source": "Faraone / catalogus 5",
+    "url": "https://www.architettodileo.it/cataloghi/05%20SCALE/SCALE%20IN%20VETRO%20E%20PENSILINE%20Faraone/Scale%20in%20vetro.pdf#page=38",
+    "locator": "PDF p. 38, onderste tekening, layout 17B",
+    "countKind": "tekening",
+    "categories": [
+      "glas",
+      "staal"
+    ],
+    "evidence": "Fabrieksblad met afzonderlijke horizontale projectie, zijaanzicht en maatketens. De specificatie beschrijft glazen treden op een roestvaststalen draagconstructie.",
+    "sourcePage": "https://www.architettodileo.it/cataloghi/05%20SCALE/SCALE%20IN%20VETRO%20E%20PENSILINE%20Faraone/Scale%20in%20vetro.pdf#page=24",
+    "dimensionsMm": {
+      "overallPlanWidth": 1700
+    }
+  },
+  {
+    "id": "faraone-anima-18A",
+    "title": "Anima 18A",
+    "source": "Faraone / catalogus 5",
+    "url": "https://www.architettodileo.it/cataloghi/05%20SCALE/SCALE%20IN%20VETRO%20E%20PENSILINE%20Faraone/Scale%20in%20vetro.pdf#page=39",
+    "locator": "PDF p. 39, bovenste tekening, layout 18A",
+    "countKind": "tekening",
+    "categories": [
+      "glas",
+      "staal"
+    ],
+    "evidence": "Fabrieksblad met afzonderlijke horizontale projectie, zijaanzicht en maatketens. De specificatie beschrijft glazen treden op een roestvaststalen draagconstructie.",
+    "sourcePage": "https://www.architettodileo.it/cataloghi/05%20SCALE/SCALE%20IN%20VETRO%20E%20PENSILINE%20Faraone/Scale%20in%20vetro.pdf#page=24",
+    "dimensionsMm": {
+      "overallPlanWidth": 1500
+    }
+  },
+  {
+    "id": "faraone-anima-18B",
+    "title": "Anima 18B",
+    "source": "Faraone / catalogus 5",
+    "url": "https://www.architettodileo.it/cataloghi/05%20SCALE/SCALE%20IN%20VETRO%20E%20PENSILINE%20Faraone/Scale%20in%20vetro.pdf#page=39",
+    "locator": "PDF p. 39, onderste tekening, layout 18B",
+    "countKind": "tekening",
+    "categories": [
+      "glas",
+      "staal"
+    ],
+    "evidence": "Fabrieksblad met afzonderlijke horizontale projectie, zijaanzicht en maatketens. De specificatie beschrijft glazen treden op een roestvaststalen draagconstructie.",
+    "sourcePage": "https://www.architettodileo.it/cataloghi/05%20SCALE/SCALE%20IN%20VETRO%20E%20PENSILINE%20Faraone/Scale%20in%20vetro.pdf#page=24",
+    "dimensionsMm": {
+      "overallPlanWidth": 1700
+    }
+  },
+  {
+    "id": "apple-d478999-fig6",
+    "title": "Glazen trap met middenleuning · D478999",
+    "source": "Apple Computer / United States Patent and Trademark Office",
+    "url": "https://patentimages.storage.googleapis.com/83/56/f2/ee402972f14bc5/USD478999.pdf#page=7",
+    "locator": "D478999 · figuur 6 · bovenaanzicht",
+    "categories": ["glas"],
+    "materialSource": "https://patents.google.com/patent/US7165362B2/en",
+    "evidence": "Bovenaanzicht van de trap door het ontwerpteam. De technische octrooipublicatie van dezelfde auteurs beschrijft de glazen draag- en tredeverbindingen en verwijst naar D478999."
+  },
+  {
+    "id": "apple-d695913-fig6",
+    "title": "Glazen trap met ingebedde verbindingen · D695913",
+    "source": "Apple / United States Patent and Trademark Office",
+    "url": "https://patents.google.com/patent/USD695913S1/en",
+    "locator": "D695913 · figuur 6 · bovenaanzicht",
+    "categories": ["glas"],
+    "materialSource": "https://patents.google.com/patent/US20140079474A1/en",
+    "evidence": "Bovenaanzicht in de modelregistratie. De technische beschrijving van de ingebedde bevestiging identificeert de glazen trap in de bijbehorende aanvraag 29/432,305."
+  },
+  {
+    "id": "ipn-sekrety-can03",
+    "title": "Hotel Boutique Sekrety Gry · glazen suitetrappetje",
+    "source": "Instituto Politécnico Nacional",
+    "url": "https://tesis.ipn.mx/jspui/bitstream/123456789/16758/1/Hotel%20Boutique%20Sekrety%20Gry.pdf#search=CAN-03",
+    "locator": "Tekening CAN-03 · Planta suite / Vista en planta · schaal 1:25",
+    "categories": ["glas","steektrap"],
+    "geometry": "steektrap",
+    "dimensionsMm": {"width":1100,"going":300,"rise":175},
+    "evidence": "Academisch ontwerp. De plattegrond nummert de acht glazen treden. De maatketens en het zijaanzicht geven breedte, aantrede en optrede."
+  }
+]

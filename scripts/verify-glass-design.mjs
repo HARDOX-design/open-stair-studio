@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {glassStair,cantileverStair} from '../src/components/glass-stair.js';
 import {boundsOf} from '../src/components/solids.js';
 import {emptyWell,readWell} from '../src/stairwell.js';
+import {glassEdgeEvidenceKey} from '../src/components/glass-edge-design.js';
 
 const input={risers:4,height:720,guard:'none',designBasis:'Handberekening A',detailBasis:'Fictief testdetail A',
   designG:1,designQ:1,designP:1,designGammaG:1,designGammaQ:1,designLimit:40};
@@ -59,6 +60,14 @@ close(byId(g,'treden-doorbuiging').demand,M*920**2/(8*EI));
 const Pedge=960/920;
 close(byId(g,'treden-oplegdruk').demand,.255/2+Pedge);
 close(byId(g,'bordes-oplegdruk').demand,.9/2+Pedge);
+const overlap=gs({glassPlateDepth:275});
+close(byId(overlap,'treden-oplegdruk').demand,.275/2+Pedge);
+close(byId(overlap,'bordes-oplegdruk').demand,byId(g,'bordes-oplegdruk').demand);
+assert.ok(byId(overlap,'wang-buiging').demand>byId(g,'wang-buiging').demand);
+assert.ok(byId(overlap,'kop-L-reactie').demand>byId(g,'kop-L-reactie').demand);
+assert.equal(byId(overlap,'treden-neusoplegging').status,'open');
+assert.equal(byId(gs({glassPlateDepth:275,glassStrip:270}),'treden-buiging').status,'pass');
+assert.equal(byId(gs({glassPlateDepth:250,glassStrip:270}),'treden-buiging').status,'open');
 close(byId(g,'kop-L-trek').demand,byId(g,'kop-L-reactie').demand*110/20);
 assert.equal(byId(gs({glassHeadLever:0}),'kop-L-interactie').status,'open');
 assert.equal(byId(gs({glassStrip:300}),'treden-buiging').status,'open');
@@ -70,6 +79,69 @@ close(byId(gs({layers:5}),'treden-buiging').demand,M/(2*W));
 assert.equal(byId(gs({designQ:0}),'treden-oplegdruk').demand,null);
 const gd=gs({designQ:20});
 close(byId(gd,'bordes-oplegdruk').demand,.9/2+20*(.5+.04**2/(2*.92))*.9);
+
+// Synthetic material and report values are solely for the regression cases.
+// Two live load patterns: the whole Q at the tip and uniform Q on the strip.
+const edgeModel={...glass,glassArrival:'floorPlate',going:254,glassPlateDepth:266.99,
+  glassEndDepth:79.52,glassFloorOverlap:38.1,glassEdgeBasis:'Proefberekening randstrook',
+  glassEdgeStrip:30,glassEdgeFd:95,glassEdgeBaseMovement:.7,glassEdgeStabilizingG:.8,
+  glassResidualBasis:'Proefberekening resttoestand',glassResidualFd:85,glassResidualLimit:10};
+const edge=gs(edgeModel), inputOf=(row,name)=>row.inputs.find(v=>v.label===name).value;
+for(const [group,size] of [['treden',[19.99,2,245]],['eindplaat',[19.99,10.10,49.43]]]) {
+  const stress=byId(edge,group+'-neusoplegging');
+  for(const [j,name] of ['Vooroverstek tot glasband','Achteroverstek tot glasband','Opleglengte glasband'].entries())
+    close(inputOf(stress,name),size[j]);
+  const length=size[0],M=1000*length+.03*length**2/2,V=1000+.03*length;
+  const stressBending=M/(2*30*100/6),shear=1.5*V/(2*30*10);
+  // Characteristic polynomial for the maximum principal stress.
+  close(stress.demand**2-stressBending*stress.demand,shear**2);
+  const integral=1000*length**3/3+.03*length**4/8;
+  const deflection=integral/(70000*2*30*1000/12)+M/((5/6)*(70000/3)*2*30*10);
+  close(byId(edge,group+'-rand-doorbuiging').demand,.7+deflection);
+  close(byId(edge,group+'-rand-rest-buiging').demand,stress.demand*2);
+  close(byId(edge,group+'-rand-rest-doorbuiging').demand,.7+deflection*2);
+}
+const overturn=byId(edge,'treden-kantelen-neus');
+close(overturn.demand,19.99/1000+1000*19.99**2/2e9);
+close(overturn.capacity,.8*1000*(266.99-19.99)**2/2e9);
+assert.equal(byId(edge,'eindplaat-kantelen-neus').status,'fail');
+assert.equal(byId(gs({...edgeModel,glassEdgeStrip:37}),'treden-neusoplegging').demand,null);
+assert.equal(byId(gs({...edgeModel,glassEdgeStabilizingG:20}),'treden-kantelen-neus').capacity,null);
+assert.equal(byId(gs({...edgeModel,glassEdgeBaseMovement:0}),'treden-rand-doorbuiging').status,'open');
+assert.equal(byId(gs({...edgeModel,glassEdgeBasis:''}),'treden-neusoplegging').status,'open');
+assert.equal(byId(gs({...edgeModel,layers:2}),'treden-rand-rest-buiging').status,'open');
+assert.equal(byId(gs({...edgeModel,glassEdgeFd:1}),'treden-neusoplegging').status,'fail');
+const reversed=byId(gs({...edgeModel,glassFloorOverlap:58,glassEndDepth:120}),'eindplaat-neusoplegging');
+assert.equal(inputOf(reversed,'Maatgevende rand'),'Achterrand');
+const distributed=byId(gs({...edgeModel,designQ:100,designP:.001}),'treden-neusoplegging');
+const liveMoment=101*.03*19.99**2/2,liveShear=101*.03*19.99;
+close(distributed.demand**2-distributed.demand*liveMoment/(2*30*100/6),(1.5*liveShear/(2*30*10))**2);
+
+const proof={...Object.fromEntries(glassStair.fields.map(f=>[f.key,f.default])),...edgeModel,
+  glassEdgeTreadReport:'TEST-T rev A',glassEdgeTreadRd:2,glassEdgeTreadMovement:1.2,
+  glassEdgeTreadResidualRd:1.5,glassEdgeTreadResidualMovement:2.2,
+  glassEdgeArrivalReport:'TEST-E rev B',glassEdgeArrivalRd:.9,glassEdgeArrivalMovement:1.4,
+  glassEdgeArrivalResidualRd:1.1,glassEdgeArrivalResidualMovement:4};
+const stamp=(p,family)=>glassEdgeEvidenceKey(p,family==='Tread'?'tread':'arrival');
+const approved={...proof,glassEdgeTreadStamp:stamp(proof,'Tread'),glassEdgeArrivalStamp:stamp(proof,'Arrival')};
+const result=gs(approved);
+assert.equal(byId(result,'treden-rand-plaatwerking').status,'pass');
+assert.equal(byId(result,'treden-rand-rest-plaatvervorming').status,'pass');
+assert.equal(byId(result,'eindplaat-rand-plaatwerking').status,'fail');
+assert.equal(byId(result,'eindplaat-rand-rest-plaat-vloervrijloop').status,'fail');
+assert.equal(byId(edge,'eindplaat-rand-plaatwerking').status,'open');
+for(const changes of [{going:253},{designG:2},{height:760},{carrier:'glass'},{glassEndDepth:81},
+  {glassEdgeFd:70},{glassEdgeStabilizingG:.6},
+  {glassEdgeTreadRd:10},{glassEdgeTreadReport:'TEST-T rev B'},{designBasis:'Gewijzigde lastnota'}]) {
+  assert.equal(byId(gs({...approved,...changes}),'treden-rand-plaatwerking').status,'open');
+}
+assert.equal(byId(gs({...approved,glassEdgeArrivalRd:1.3}),'treden-rand-plaatwerking').status,'pass');
+for(const irrelevant of [{landingDepth:1300},{glassHeadNRd:2},{detailBasis:'Nieuwe productnota anker'},
+  {glassEdgeArrivalReport:'TEST-E rev C'},{railHeight:1300},{glassEdgeStrip:25}]) {
+  assert.equal(byId(gs({...approved,...irrelevant}),'treden-rand-plaatwerking').status,'pass');
+}
+assert.equal(byId(gs({...approved,glassArrival:'landing'}),'bordes-rand-plaatwerking').status,'open');
+assert.equal(byId(gs({...approved,glassEdgeTreadMovement:0}),'treden-rand-plaatvervorming').status,'open');
 
 const fs=p=>cantileverStair.build({...floating,...p}).structural;
 const f=fs({});

@@ -1,0 +1,542 @@
+[
+  {
+    "id": "stairplan-stair-layouts-lh-half-landing-no-handrails-p2",
+    "hand": "LH",
+    "lowerCount": 1,
+    "upperCount": 10,
+    "entryToRearMm": 1087,
+    "floorToRearMm": 3084,
+    "rearPx": 205.0,
+    "landingNosePx": 515.5,
+    "floorEdgePx": 1317.0,
+    "lowerPx": [
+      596.0
+    ],
+    "upperPx": [
+      501.0,
+      582.0,
+      662.0,
+      743.0,
+      823.0,
+      903.0,
+      984.0,
+      1064.0,
+      1144.5,
+      1225.0
+    ],
+    "floorNosePx": 1305.5
+  },
+  {
+    "id": "stairplan-stair-layouts-lh-half-landing-no-handrails-p3",
+    "hand": "LH",
+    "lowerCount": 2,
+    "upperCount": 9,
+    "entryToRearMm": 1310,
+    "floorToRearMm": 2861,
+    "rearPx": 205.0,
+    "landingNosePx": 540.0,
+    "floorEdgePx": 1315.5,
+    "lowerPx": [
+      713.0,
+      627.0
+    ],
+    "upperPx": [
+      525.0,
+      611.0,
+      698.0,
+      784.0,
+      871.0,
+      958.0,
+      1044.0,
+      1131.0,
+      1218.0
+    ],
+    "floorNosePx": 1304.0
+  },
+  {
+    "id": "stairplan-stair-layouts-lh-half-landing-no-handrails-p4",
+    "hand": "LH",
+    "lowerCount": 3,
+    "upperCount": 8,
+    "entryToRearMm": 1533,
+    "floorToRearMm": 2638,
+    "rearPx": 205.5,
+    "landingNosePx": 568.5,
+    "floorEdgePx": 1316.0,
+    "lowerPx": [
+      850.5,
+      756.0,
+      662.5
+    ],
+    "upperPx": [
+      551.5,
+      645.5,
+      739.5,
+      833.5,
+      927.5,
+      1021.5,
+      1115.5,
+      1209.5
+    ],
+    "floorNosePx": 1303.5
+  },
+  {
+    "id": "stairplan-stair-layouts-lh-half-landing-no-handrails-p5",
+    "hand": "LH",
+    "lowerCount": 4,
+    "upperCount": 7,
+    "entryToRearMm": 1756,
+    "floorToRearMm": 2415,
+    "rearPx": 205.5,
+    "landingNosePx": 602.0,
+    "floorEdgePx": 1315.0,
+    "lowerPx": [
+      1012.5,
+      910.5,
+      807.5,
+      704.5
+    ],
+    "upperPx": [
+      583.5,
+      686.5,
+      788.5,
+      891.5,
+      993.5,
+      1096.5,
+      1199.0
+    ],
+    "floorNosePx": 1301.5
+  },
+  {
+    "id": "stairplan-stair-layouts-lh-half-landing-no-handrails-p6",
+    "hand": "LH",
+    "lowerCount": 5,
+    "upperCount": 6,
+    "entryToRearMm": 1979,
+    "floorToRearMm": 2192,
+    "rearPx": 205.5,
+    "landingNosePx": 642.5,
+    "floorEdgePx": 1315.5,
+    "lowerPx": [
+      1207.5,
+      1094.5,
+      981.5,
+      868.5,
+      755.5
+    ],
+    "upperPx": [
+      622.5,
+      734.5,
+      847.5,
+      961.5,
+      1074.5,
+      1187.5
+    ],
+    "floorNosePx": 1300.5
+  },
+  {
+    "id": "stairplan-stair-layouts-lh-half-landing-no-handrails-p7",
+    "hand": "LH",
+    "lowerCount": 6,
+    "upperCount": 5,
+    "entryToRearMm": 2202,
+    "floorToRearMm": 1969,
+    "rearPx": 202.5,
+    "landingNosePx": 604.5,
+    "floorEdgePx": 1120.5,
+    "lowerPx": [
+      1229.5,
+      1125.0,
+      1021.0,
+      916.5,
+      812.5,
+      708.5
+    ],
+    "upperPx": [
+      585.5,
+      690.0,
+      793.5,
+      898.5,
+      1002.0
+    ],
+    "floorNosePx": 1106.5
+  },
+  {
+    "id": "stairplan-stair-layouts-lh-half-landing-no-handrails-p8",
+    "hand": "LH",
+    "lowerCount": 7,
+    "upperCount": 4,
+    "entryToRearMm": 2425,
+    "floorToRearMm": 1746,
+    "rearPx": 202.0,
+    "landingNosePx": 568.5,
+    "floorEdgePx": 942.0,
+    "lowerPx": [
+      1231.0,
+      1136.5,
+      1041.5,
+      946.5,
+      852.5,
+      757.5,
+      663.0
+    ],
+    "upperPx": [
+      551.5,
+      646.0,
+      740.5,
+      835.5
+    ],
+    "floorNosePx": 929.5
+  },
+  {
+    "id": "stairplan-stair-layouts-lh-half-landing-no-handrails-p9",
+    "hand": "LH",
+    "lowerCount": 8,
+    "upperCount": 3,
+    "entryToRearMm": 2648,
+    "floorToRearMm": 1523,
+    "rearPx": 202.0,
+    "landingNosePx": 537.0,
+    "floorEdgePx": 794.5,
+    "lowerPx": [
+      1232.5,
+      1146.0,
+      1059.0,
+      972.0,
+      885.0,
+      798.0,
+      711.0,
+      624.5
+    ],
+    "upperPx": [
+      522.0,
+      608.5,
+      695.0
+    ],
+    "floorNosePx": 782.0
+  },
+  {
+    "id": "stairplan-stair-layouts-lh-half-landing-no-handrails-p10",
+    "hand": "LH",
+    "lowerCount": 9,
+    "upperCount": 2,
+    "entryToRearMm": 2871,
+    "floorToRearMm": 1300,
+    "rearPx": 202.0,
+    "landingNosePx": 512.0,
+    "floorEdgePx": 668.5,
+    "lowerPx": [
+      1234.0,
+      1154.0,
+      1074.0,
+      993.0,
+      913.0,
+      833.0,
+      752.0,
+      672.0,
+      592.0
+    ],
+    "upperPx": [
+      497.0,
+      577.0
+    ],
+    "floorNosePx": 658.0
+  },
+  {
+    "id": "stairplan-stair-layouts-lh-half-landing-no-handrails-p11",
+    "hand": "LH",
+    "lowerCount": 10,
+    "upperCount": 1,
+    "entryToRearMm": 3094,
+    "floorToRearMm": 1077,
+    "rearPx": 200.5,
+    "landingNosePx": 489.0,
+    "floorEdgePx": 560.5,
+    "lowerPx": [
+      1235.0,
+      1160.0,
+      1086.0,
+      1011.0,
+      937.0,
+      862.5,
+      787.5,
+      713.5,
+      638.5,
+      564.0
+    ],
+    "upperPx": [
+      476.0
+    ],
+    "floorNosePx": 550.5
+  },
+  {
+    "id": "stairplan-stair-layouts-rh-half-landing-no-handrails-p2",
+    "hand": "RH",
+    "lowerCount": 1,
+    "upperCount": 10,
+    "entryToRearMm": 1087,
+    "floorToRearMm": 3084,
+    "rearPx": 205.0,
+    "landingNosePx": 515.5,
+    "floorEdgePx": 1317.0,
+    "lowerPx": [
+      596.0
+    ],
+    "upperPx": [
+      501.0,
+      582.0,
+      662.0,
+      743.0,
+      823.0,
+      903.0,
+      984.0,
+      1064.0,
+      1144.5,
+      1225.0
+    ],
+    "floorNosePx": 1305.5
+  },
+  {
+    "id": "stairplan-stair-layouts-rh-half-landing-no-handrails-p3",
+    "hand": "RH",
+    "lowerCount": 2,
+    "upperCount": 9,
+    "entryToRearMm": 1310,
+    "floorToRearMm": 2861,
+    "rearPx": 205.0,
+    "landingNosePx": 540.0,
+    "floorEdgePx": 1316.0,
+    "lowerPx": [
+      713.0,
+      627.0
+    ],
+    "upperPx": [
+      525.0,
+      611.0,
+      698.0,
+      784.0,
+      871.0,
+      958.0,
+      1044.0,
+      1131.0,
+      1218.0
+    ],
+    "floorNosePx": 1304.0
+  },
+  {
+    "id": "stairplan-stair-layouts-rh-half-landing-no-handrails-p4",
+    "hand": "RH",
+    "lowerCount": 3,
+    "upperCount": 8,
+    "entryToRearMm": 1533,
+    "floorToRearMm": 2638,
+    "rearPx": 205.5,
+    "landingNosePx": 568.5,
+    "floorEdgePx": 1316.0,
+    "lowerPx": [
+      850.5,
+      756.0,
+      662.5
+    ],
+    "upperPx": [
+      551.5,
+      645.5,
+      739.5,
+      833.5,
+      927.5,
+      1021.5,
+      1115.5,
+      1209.5
+    ],
+    "floorNosePx": 1303.5
+  },
+  {
+    "id": "stairplan-stair-layouts-rh-half-landing-no-handrails-p5",
+    "hand": "RH",
+    "lowerCount": 4,
+    "upperCount": 7,
+    "entryToRearMm": 1756,
+    "floorToRearMm": 2415,
+    "rearPx": 205.5,
+    "landingNosePx": 602.0,
+    "floorEdgePx": 1315.0,
+    "lowerPx": [
+      1012.5,
+      910.5,
+      807.5,
+      704.5
+    ],
+    "upperPx": [
+      583.5,
+      686.5,
+      788.5,
+      891.5,
+      993.5,
+      1096.5,
+      1199.0
+    ],
+    "floorNosePx": 1301.5
+  },
+  {
+    "id": "stairplan-stair-layouts-rh-half-landing-no-handrails-p6",
+    "hand": "RH",
+    "lowerCount": 5,
+    "upperCount": 6,
+    "entryToRearMm": 1979,
+    "floorToRearMm": 2192,
+    "rearPx": 205.5,
+    "landingNosePx": 642.5,
+    "floorEdgePx": 1316.0,
+    "lowerPx": [
+      1207.5,
+      1094.5,
+      981.5,
+      868.5,
+      755.5
+    ],
+    "upperPx": [
+      622.5,
+      734.5,
+      847.5,
+      961.5,
+      1074.5,
+      1187.5
+    ],
+    "floorNosePx": 1300.5
+  },
+  {
+    "id": "stairplan-stair-layouts-rh-half-landing-no-handrails-p7",
+    "hand": "RH",
+    "lowerCount": 6,
+    "upperCount": 5,
+    "entryToRearMm": 2202,
+    "floorToRearMm": 1969,
+    "rearPx": 208.5,
+    "landingNosePx": 638.5,
+    "floorEdgePx": 1192.0,
+    "lowerPx": [
+      1307.5,
+      1196.0,
+      1084.5,
+      972.5,
+      861.5,
+      750.0
+    ],
+    "upperPx": [
+      618.5,
+      730.5,
+      841.5,
+      952.5,
+      1064.5
+    ],
+    "floorNosePx": 1176.0
+  },
+  {
+    "id": "stairplan-stair-layouts-rh-half-landing-no-handrails-p8",
+    "hand": "RH",
+    "lowerCount": 7,
+    "upperCount": 4,
+    "entryToRearMm": 2425,
+    "floorToRearMm": 1746,
+    "rearPx": 209.0,
+    "landingNosePx": 601.0,
+    "floorEdgePx": 1004.0,
+    "lowerPx": [
+      1312.5,
+      1211.0,
+      1109.5,
+      1007.5,
+      906.5,
+      804.5,
+      702.5
+    ],
+    "upperPx": [
+      582.5,
+      684.5,
+      786.5,
+      888.0
+    ],
+    "floorNosePx": 989.5
+  },
+  {
+    "id": "stairplan-stair-layouts-rh-half-landing-no-handrails-p9",
+    "hand": "RH",
+    "lowerCount": 8,
+    "upperCount": 3,
+    "entryToRearMm": 2648,
+    "floorToRearMm": 1523,
+    "rearPx": 207.5,
+    "landingNosePx": 568.5,
+    "floorEdgePx": 843.5,
+    "lowerPx": [
+      1314.5,
+      1220.5,
+      1127.5,
+      1034.5,
+      941.5,
+      848.0,
+      755.0,
+      661.5
+    ],
+    "upperPx": [
+      551.5,
+      644.5,
+      737.5
+    ],
+    "floorNosePx": 831.5
+  },
+  {
+    "id": "stairplan-stair-layouts-rh-half-landing-no-handrails-p10",
+    "hand": "RH",
+    "lowerCount": 9,
+    "upperCount": 2,
+    "entryToRearMm": 2871,
+    "floorToRearMm": 1300,
+    "rearPx": 207.0,
+    "landingNosePx": 540.0,
+    "floorEdgePx": 708.5,
+    "lowerPx": [
+      1315.0,
+      1228.5,
+      1143.0,
+      1057.0,
+      970.5,
+      884.0,
+      798.0,
+      712.5,
+      626.0
+    ],
+    "upperPx": [
+      525.0,
+      611.0
+    ],
+    "floorNosePx": 697.0
+  },
+  {
+    "id": "stairplan-stair-layouts-rh-half-landing-no-handrails-p11",
+    "hand": "RH",
+    "lowerCount": 10,
+    "upperCount": 1,
+    "entryToRearMm": 3094,
+    "floorToRearMm": 1077,
+    "rearPx": 207.0,
+    "landingNosePx": 516.0,
+    "floorEdgePx": 593.0,
+    "lowerPx": [
+      1315.0,
+      1235.0,
+      1155.0,
+      1075.0,
+      995.0,
+      915.0,
+      835.0,
+      755.0,
+      676.0,
+      596.0
+    ],
+    "upperPx": [
+      502.0
+    ],
+    "floorNosePx": 582.0
+  }
+]

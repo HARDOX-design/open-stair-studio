@@ -1,0 +1,46 @@
+{
+  "distinctRecords": 6050,
+  "byKind": {
+    "meetcontour": 1021,
+    "tekening": 2319,
+    "modelprojectie": 2,
+    "maatbladvariant": 354,
+    "gebouwcontour": 2354
+  },
+  "byCategory": {
+    "hout": {
+      "tekening": 1633,
+      "modelprojectie": 1,
+      "maatbladvariant": 56
+    },
+    "glas": {
+      "tekening": 46,
+      "modelprojectie": 1
+    },
+    "staal": {
+      "tekening": 271,
+      "maatbladvariant": 298
+    },
+    "clt": {
+      "tekening": 17,
+      "modelprojectie": 1
+    },
+    "steektrap": {
+      "modelprojectie": 1,
+      "tekening": 255,
+      "maatbladvariant": 288
+    },
+    "vlizotrap": {
+      "tekening": 23,
+      "maatbladvariant": 66
+    },
+    "trappenhuis": {
+      "tekening": 11,
+      "gebouwcontour": 2354
+    },
+    "beton": {
+      "meetcontour": 1021,
+      "tekening": 553
+    }
+  }
+}

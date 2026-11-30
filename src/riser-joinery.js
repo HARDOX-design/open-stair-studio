@@ -1,5 +1,8 @@
 import { buildWinderRiserJoinery } from './winder-riser-joinery.js';
 import { insideFinishedContour } from './housing-cam.js';
+import { rearFixedRisers, usesRiserGrooves } from './timber-riser.js';
+import { buildFullRiserJoinery } from './full-riser-joinery.js';
+import { insetLineRange } from './clipper-paths.js';
 
 const EPS = 1e-6;
 const dot = (a,b) => a.x*b.x + a.y*b.y + a.z*b.z;
@@ -61,6 +64,12 @@ function beamInterval(job,world,x0,x1,y,depth,lo,hi) {
   for(const x of [x0,x1]){
     const p=local(f,world(x,y,0));
     if(Math.abs(p.z)>EPS) return null;
+    if(job.laminated) {
+      const interval=insetLineRange(job.outline,p,{x:f.xAxis.z,y:f.yAxis.z},1);
+      if(!interval) return null;
+      lo=Math.max(lo,interval[0]); hi=Math.min(hi,interval[1]);
+      continue;
+    }
     for(const {a,b,c,d} of job.stockPlanes){
       if(Math.abs(c)>1-EPS) continue;
       const slope=a*f.xAxis.z+b*f.yAxis.z;
@@ -109,7 +118,7 @@ function landingGrooveSpan(beams,frame,x0,x1,z0,z1,lo,hi) {
 
 export function buildRiserJoinery(geometry,stair,housings,detailParts) {
   const pockets=[],issues=[],result={parts:detailParts,pockets,issues};
-  if(stair.riserBoards!=='closed'||stair.riserJoint!=='housed'||!geometry.treads.length) return result;
+  if(!usesRiserGrooves(stair)||!geometry.treads.length) return result;
   const error=(code,message,riserId,hostId)=>issues.push({level:'error',code,message,riserId,hostId});
   if(stair.riserPosition==='manual'){
     error('riser-profile','Stootbordgroeven vragen een verticaal stootbord. Kies de automatische stootbordpositie.');
@@ -121,6 +130,8 @@ export function buildRiserJoinery(geometry,stair,housings,detailParts) {
     error('riser-settings','Controleer groefdiepte en passpeling van de stootbordverbinding.');
     return result;
   }
+  if(stair.riserJoint==='full-contour')
+    return buildFullRiserJoinery(geometry,stair,housings,detailParts,grooveDepth,clearance);
   if(geometry.dimensions.family.winder)
     return buildWinderRiserJoinery(geometry,stair,housings,detailParts,grooveDepth,clearance);
   const support=new Map();
@@ -212,7 +223,7 @@ export function buildRiserJoinery(geometry,stair,housings,detailParts) {
       register(host,kind,face,depth,groove,tongue,box,inward,(x1-x0)*(hi-lo));
     }
     horizontal(upper,true);
-    horizontal(lower,false);
+    if(!rearFixedRisers(stair)) horizontal(lower,false);
     if(terminal){
       notes.push('De wang eindigt vóór het stootbord. Beide zijden sluiten hier koud aan.');
       if(!upper) notes.push('De bovenvloer is een bouwkundige aansluiting.');

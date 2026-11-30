@@ -14,9 +14,10 @@
   <label for="joinery-type">Verbinding</label>
   <select id="joinery-type" value={joinery.type} onchange={e => update('type', e.currentTarget.value)}>
     <option value="housed">Ingefreesd · met insteeklip</option>
+    <option value="full-contour">Volledige tredekop in de boom</option>
     <option value="none">Zonder uitgewerkte verbinding</option>
   </select>
-  {#if joinery.type === 'housed' || riserGrooves}
+  {#if joinery.type !== 'none' || riserGrooves}
     {#each fields.filter(field => field.key!=='endMargin' || joinery.type==='housed') as field}
       <label for={'joinery-' + field.key}>{field.label}</label>
       <div class="numeric-input"><input id={'joinery-' + field.key} type="number" min={field.min} max={field.max} step={field.step} value={joinery[field.key]} onchange={e => update(field.key, e.currentTarget)} /><span>mm</span></div>

@@ -85,8 +85,10 @@
         roundDiameter={i===1 && stations[currentStation]?.section==='rond' ? stations[currentStation].widthMm : null}/>{/each}</div>
       <RiserGrooveSheet results={grooveResults} {model} {downloadFile}/>
       {#if part.joineryFeatures?.length}
-        <h3>Insteeklippen stootbord</h3>
-        {#if part.planPoints && part.direction}
+        <h3>{part.fullContour?'Volledig ingelaten stootbord':'Insteeklippen stootbord'}</h3>
+        {#if part.fullContour}
+          <p>De inkrozingen volgen de volle plaatdikte van {mm(part.thicknessMm)} mm. De tabel geeft per ontvangend onderdeel de insteek en de uiterste maten vanaf de plankvoet.</p>
+        {:else if part.planPoints && part.direction}
           <p>De tabel geeft de uiterste lipmaten. Meet de breedte vanaf het meest rechtse punt van het bordlichaam naar links bij oplopen, de hoogte vanaf de voet en de dikte vanaf de zichtzijde. Het bovenaanzicht toont de schuine kopvlakken.</p>
           <p><b>Hoekpunten bordlichaam (breedte / dikte in mm)</b><br/>{views[0].paths[0].points.map(q=>mm(q.x)+' / '+mm(q.y)).join(' · ')}</p>
         {:else}
@@ -103,7 +105,7 @@
       {#if part.fabricationIssue}<p class="finding"><b>Aansluiting controleren.</b> {part.fabricationIssue}</p>{/if}
       {#if part.noseDetail}<p><b>Neusbewerking.</b> {part.noseDetail.operation}</p>{/if}
       {#if part.endCuts?.length}<p><b>Kopvlakken.</b> {part.endCuts.map(c=>c.position+' · verstek '+mm(c.miterDeg)+'° · afschuining '+mm(c.bevelDeg)+'°').join(' / ')}. Hoeken vanaf haaks op de lokale as.</p>{/if}
-      {#if Number.isFinite(part.bottomCutDeg)||Number.isFinite(part.topCutDeg)}<p><b>Afschrijving.</b> Voet {mm(part.bottomCutDeg)}° · kop {mm(part.topCutDeg)}°.</p>{/if}
+      {#if Number.isFinite(part.bottomCutDeg)||Number.isFinite(part.topCutDeg)}<p><b>Afschrijving.</b> {part.supportBeamId ? 'Voet op gebogen bovenzijde '+part.supportBeamId+' · raaklijn in het hart' : 'Voet'} {mm(part.bottomCutDeg)}° · kop {mm(part.topCutDeg)}°.</p>{/if}
       {#each chunks(stations,27) as batch,idx}
         <section class:continuation={idx>0}>
           {#if idx>0}<h3>{model.project.number} · {row.id} · revisie {model.project.revision}</h3>{/if}

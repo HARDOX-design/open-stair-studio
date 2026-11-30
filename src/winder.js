@@ -1,11 +1,13 @@
 import { buildStairViews } from './stair-views.js';
 import { goingBandWidth } from './going-band.js';
 import { buildWinderSchedule } from './winder-parts.js';
-import { housedRisers, legacyFrontLip, riserPlaneOffset } from './timber-riser.js';
+import { housedRisers, legacyFrontLip, rearFixedRisers, riserPlaneOffset } from './timber-riser.js';
 import { signedMeshVolume } from './components/solids.js';
+import { finishTimberStringer } from './timber-stringer-ends.js';
 import { dimensionedRoute, usesOuterDimensions } from './dimensioned-winder.js';
 import { quarterAngleError, quarterOffsetError } from './two-quarter-settings.js';
-import { finishNewels, trimAtNewels } from './quarter-newels.js';
+import { finishNewels, fitRiserAtNewels, trimAtNewels } from './quarter-newels.js';
+import { planSideSelected, planChordTolerance, uniqueStations, planBeam } from './plan-laminated-stringer.js';
 
 const quarter = Math.PI / 2;
 const epsilon = 1e-7;
@@ -50,7 +52,7 @@ export function deriveWinder(stair, family) {
   const facetCosine = Math.cos(quarter / (2 * perQuarter));
   const walklineClearance = middleSteps
     ? radius - (radius - clearWidth / 2) / facetCosine
-    : stair.outerShape === 'faceted'
+    : stair.outerShape === 'faceted' && !planSideSelected(stair,1)
     ? (radius + clearWidth / 2) * facetCosine - radius
     : clearWidth / 2;
   const flight = { index: 0, firstRiser: 0, label: 'Doorlopende vlucht', risers, treadCount,
@@ -101,7 +103,7 @@ function makeRoute(stair, d) {
   // One physical facet per station in the bend. These are also the edges in
   // the part drawing and the IFC profile. No independent arc approximation.
   const extension = d.clearWidth + going + Math.abs(Number(stair.nosing)||0) +
-    (housedRisers(stair) ? Number(stair.riserThickness) + (Number(stair.wellatWidth)||0) : 0);
+    (housedRisers(stair) || rearFixedRisers(stair) ? Number(stair.riserThickness) + (Number(stair.wellatWidth)||0) : 0);
   // For a separated pair use tangents to each quarter circle: the terminal
   // facet of the first quarter continues collinearly into the middle run.
   // Intersections of successive tangents lie on the half-angle bisectors.
@@ -155,7 +157,38 @@ function makeRoute(stair, d) {
     const angle = radial + (smooth - radial) * endpointWeight;
     return { s, at: routePoint(s, 0, route), forward: { x: Math.cos(angle), y: Math.sin(angle) }, angle };
   };
-  return { route, stations: [stations, outerStations], sides, section };
+  const railStations=[stations,outerStations];
+  const curved=[0,1].map(index=>planSideSelected(stair,index));
+  for(const [index,enabled] of curved.entries()) {
+    if(!enabled)continue;
+    const offset=index===0?d.clearWidth/2:-d.clearWidth/2;
+    const radius=d.radius-offset;
+    const outerRadius=index===0?radius:radius+stair.stringerThickness;
+    const segments=Math.ceil(d.angle/(2*Math.acos(1-planChordTolerance/outerRadius)));
+    const samples=[-extension,...Array.from({length:segments+1},(_,i)=>start+(end-start)*i/segments),d.totalRun+extension];
+    const path=s=>routePoint(s,offset,route);
+    const rail=samples.map(path),knots=[...samples];
+    const back=riserPlaneOffset(stair);
+    const hasBoards=housedRisers(stair)||rearFixedRisers(stair)||(stair.wel!=null && stair.riserBoards==='closed');
+    for(let i=0;i<=d.treadCount;i++) {
+      const plane=section(i*going-Number(stair.nosing||0));
+      for(const delta of new Set([0,-legacyFrontLip(stair),back,back+(hasBoards?stair.riserThickness:0)])) {
+        const cut={...plane,at:add(plane.at,plane.forward,delta)};
+        const approx=cutRail(rail,samples,cut);
+        if(!approx) continue;
+        const j=Math.min(samples.length-2,Math.floor(approx.index));
+        let lo=samples[j],hi=samples[j+1];
+        for(let n=0;n<50;n++) {
+          const m=(lo+hi)/2;
+          if(dot(sub(path(m),cut.at),cut.forward)<0)lo=m;else hi=m;
+        }
+        knots.push((lo+hi)/2);
+      }
+    }
+    railStations[index]=uniqueStations(knots);
+    sides[index]=railStations[index].map(path);
+  }
+  return { route, stations:railStations, sides, section, curved };
 }
 
 // Intersect an entire tread edge with the two faceted rails. On a return
@@ -211,7 +244,7 @@ function makeCuts(stair, d) {
   if (layout.invalid) return {issue:'Er is te weinig ruimte voor de kwarten tussen de rechte vluchten. Vergroot de buitenmaat of verklein de vluchtbreedte of het rechte tussenstuk.'};
   const { route, stations, sides, section } = layout;
   const housed = housedRisers(stair);
-  const boards = housed || ((d.dimensioned || stair.wel!=null) && stair.riserBoards==='closed');
+  const boards = housed || rearFixedRisers(stair) || ((d.dimensioned || stair.wel!=null) && stair.riserBoards==='closed');
   const thickness = boards ? Number(stair.riserThickness) : 0;
   const offset = riserPlaneOffset(stair), lip = legacyFrontLip(stair);
   if (!(lip>=0 && offset>=0) || (boards && !(thickness>0))) return null;
@@ -234,6 +267,8 @@ function makeCuts(stair, d) {
     const back = thickness ? intersect(front,offset+thickness) : face;
     faces.push(face);
     boardBacks.push(back);
+    // A lower groove needs timber beneath the entire board. For a board
+    // fixed against the back edge, the saw cut is its downhill face.
     seatEnds.push(housed ? back : face);
   }
   for (let i = 0; i <= d.treadCount; i++) for (let side = 0; side < 2; side++) {
@@ -259,8 +294,29 @@ function makeCuts(stair, d) {
         return {issue:'De grensverschuiving of draaihoek laat de snijlijnen bij trede '+i+' kruisen. Verklein de correctie of verander de draaihoek.'};
     }
   }
-  const cuts = { route, sides, fronts, noses, faces, boardBacks, seatEnds, boards };
-  cuts.rails = sides.map((rail,sideIndex) => railStock(rail,sideIndex,cuts,stair.stringerThickness));
+  const cuts = { route, sides, fronts, noses, faces, boardBacks, seatEnds, boards, curved:layout.curved, stations };
+  cuts.rails = sides.map((rail,index) => {
+    if(!layout.curved?.[index])return railStock(rail,index,cuts,stair.stringerThickness);
+    const ss=stations[index];
+    const vAt=hit=>{
+      const j=Math.min(Math.floor(hit.index),ss.length-2);
+      return ss[j]+(hit.index-j)*(ss[j+1]-ss[j]);
+    };
+    const marks=fronts.map((f,i)=>vAt((i===fronts.length-1?faces[i]:noses[i]).hits[index]));
+    const start=marks[0],end=marks.at(-1);
+    if(start>route.start+epsilon || end<route.end-epsilon) return null;
+    const r=d.radius+(index===0?-1:1)*d.clearWidth/2;
+    const progress=v=>Math.min(0,v-route.start)+Math.max(0,v-route.end)+r*clamp((v-route.start)/d.radius,0,route.angle);
+    const foot=Number(stair.stringerFootExtension)||0,upstand=Number(stair.stringerUpstand)||0;
+    const footHeight=d.rise+upstand-foot*d.rise/(progress(marks[1])-progress(start));
+    if(footHeight<=epsilon)return {issue:'De voetuitloop laat geen hout over aan het begin van de gelamineerde wang. Verkort de uitloop.'};
+    if(stair.stringerTopFinish==='floor-flush' && upstand>=stair.stringerDepth*Math.hypot(1,d.rise/(progress(end)-progress(marks.at(-2))))-epsilon)
+      return {issue:'De vloerlijn doorzaagt de volledige kop van de gelamineerde wang. Verklein het voorhout of vergroot de wanghoogte.'};
+    return {planCurve:true,ss,vAt,marks,start,end};
+  });
+  const invalidPlan=cuts.rails.find(r=>r?.issue);
+  if(invalidPlan)return invalidPlan;
+  if(cuts.rails.some((r,i)=>!r && layout.curved?.[i]))return {issue:'De gebogen wang heeft te weinig rechte aan- of uitloop voor de verschoven trede. Wijzig de tredepositie of voeg een rechte trede toe.'};
   if (cuts.rails.some(rail => !rail)) return { issue:'De eindzaagsnede kruist het verstek van een wangsegment. Verplaats de tredepositie of voeg een rechte aan- of uitloop toe.' };
   if (d.dimensioned) {
     const inside = p => p.x >= route.minX-epsilon && p.x <= route.minX+stair.outerDepth+epsilon &&
@@ -276,6 +332,9 @@ function basicIssues(stair, d) {
   if (![stair.width, stair.floorHeight, stair.going, stair.treadThickness, stair.stringerDepth, stair.stringerThickness].every(x => Number.isFinite(x) && x > 0)
     || !Number.isFinite(stair.nosing) || stair.nosing < -60 || stair.nosing > 100 || !Number.isInteger(stair.risers) || stair.risers < 2 || stair.risers > 80) return ['Vul geldige trap- en houtmaten en een geldige neuspositie in.'];
   if (stair.turnDirection && !['left','right'].includes(stair.turnDirection)) return ['Kies linksom of rechtsom.'];
+  if([0,1].some(i=>planSideSelected(stair,i)) && (!(stair.landingLamellaThickness>=1 && stair.landingLamellaThickness<=stair.stringerThickness)
+      || !Number.isFinite(stair.landingLamellaTrim??30) || (stair.landingLamellaTrim??30)<0))
+    return ['Kies een lameldikte van minstens 1 mm binnen de wangdikte en een geldige zaagtoeslag.'];
   if (stair.outerShape && !['square','faceted'].includes(stair.outerShape)) return ['Kies een haakse of een gefacetteerde buitenzijde.'];
   if (d.dimensioned) {
     if (![stair.outerLength,stair.outerDepth].every(x=>Number.isFinite(x)&&x>0))
@@ -292,7 +351,7 @@ function basicIssues(stair, d) {
   if (!Number.isInteger(d.entrySteps) || d.entrySteps < 0 || d.exitSteps < 0) return [`Kies nul tot ${d.treadCount - occupiedSteps} treden vóór de eerste bocht, of kies automatische verdeling.`];
   if (d.dimensioned) return d.clearWidth>0 ? [] : ['De wangdiktes laten geen vrije tredebreedte over.'];
   if (d.clearWidth <= 0 || d.radius <= stair.width / 2 + epsilon) return ['De binnenstraal moet positief zijn. Kies meer boogtreden, een grotere aantrede of een smallere trap.'];
-  const innerFacetDistance = (d.radius - d.clearWidth/2) * Math.cos(quarter/(2*d.perQuarter));
+  const innerFacetDistance = (d.radius - d.clearWidth/2) * (planSideSelected(stair,0)?1:Math.cos(quarter/(2*d.perQuarter)));
   if (innerFacetDistance <= stair.stringerThickness + epsilon) return ['De binnenwang heeft te weinig ruimte voor de verstekken. Vergroot de binnenstraal of verklein de wangdikte.'];
   if (d.walklineClearance <= epsilon) return ['De klimlijn valt buiten de beschikbare tredebreedte. Kies een haakse buitencontour of vergroot de ruimte tussen de wangen.'];
   return [];
@@ -307,7 +366,7 @@ export function winderIssues(stair) {
   if (cuts) return [];
   if (d.dimensioned && (stair.firstQuarterOffsets?.length || stair.secondQuarterOffsets?.length))
     return ['De ingestelde tredegrenzen passen niet in stijgvolgorde tussen de wangen. Controleer de grensverschuivingen, draaihoeken en tredepositie.'];
-  return [housedRisers(stair)
+  return [housedRisers(stair) || rearFixedRisers(stair)
     ? 'De trede, wellat of stootbordoplegging past niet tussen de opeenvolgende snijlijnen aan de wang. Controleer binnenstraal, neuspositie, wellatbreedte en stootborddikte.'
     : 'De tredegrenzen snijden de wang in deze bocht niet in oplopende volgorde. Vergroot de bochtstraal of verklein het neusoverstek.'];
 }
@@ -424,7 +483,14 @@ function railStock(rail, sideIndex, cuts, thickness) {
 
 function makeBeams(cuts, stair, rise, reflect) {
   const beams = [];
-  for (const [sideIndex, {rail,hits,joints,outside}] of cuts.rails.entries()) {
+  for (const [sideIndex, data] of cuts.rails.entries()) {
+    if(data.planCurve) {
+      const clear=stair.width-2*stair.stringerThickness;
+      beams.push(planBeam(stair,sideIndex,cuts.route,rise,cuts.route.radius+(sideIndex===0?-1:1)*clear/2,
+        data.ss,data.marks,data.start,data.end));
+      continue;
+    }
+    const {rail,hits,joints,outside}=data;
     // Match the pitch at every physical joint by interpolating its station
     // between the actual tread lines that meet this face.
     const distances = [0];
@@ -440,7 +506,7 @@ function makeBeams(cuts, stair, rise, reflect) {
       while (i < hits.length - 2 && treadStations[i + 1] < s) i++;
       let fraction = (s - treadStations[i]) / (treadStations[i+1] - treadStations[i]);
       if (cuts.route.dimensioned) fraction = clamp(fraction,0,1);
-      return { ...reflect(joint.point), z: (i + 1 + fraction) * rise };
+      return { ...reflect(joint.point), z: (i + 1 + fraction) * rise + (Number(stair.stringerUpstand)||0) };
     });
     const side = (sideIndex === 0 ? 1 : -1) * (stair.turnDirection === 'right' ? -1 : 1);
     const offset = outside.map((p,i)=>{
@@ -463,7 +529,11 @@ function makeBeams(cuts, stair, rise, reflect) {
       }
       let span=[nodes[from],nodes[j],offset[from],offset[j]];
       if (sideIndex===0 && cuts.route.posts?.length) span=spanToPost(span,cuts.route,reflect);
-      if (span) beams.push(beamBetween(...span,side,stair,++number));
+      if (span) {
+        const beam=beamBetween(...span,side,stair,++number);
+        beams.push(finishTimberStringer(beam,stair,{foot:from===0,head:j===nodes.length-1,
+          trimHead:j===nodes.length-1 || span[1].z>stair.floorHeight}));
+      }
       from=j;
     }
   }
@@ -506,13 +576,22 @@ export function generateWinderGeometry(stair, family, options) {
   const reflect = ({ x, y }) => ({ x, y: stair.turnDirection === 'right' ? -y : y });
   const treads = [], landings = [], walkline = [];
   const posts=cuts?.route.posts??[];
+  const rearFixed=rearFixedRisers(stair);
   if (cuts) {
+    const curveEnds=(a,b)=>cuts.rails.flatMap((r,index)=>{
+      if(!r.planCurve)return [];
+      const radius=dimensions.radius+(index===0?-1:1)*dimensions.clearWidth/2;
+      const chain=v=>cuts.route.start-r.start+(Number(stair.stringerFootExtension)||0)+Math.min(0,v-cuts.route.start)+
+        clamp((v-cuts.route.start)/cuts.route.radius,0,cuts.route.angle)*radius+Math.max(0,v-cuts.route.end);
+      const plane=cut=>({s:chain(r.vAt(cut.hits[index])),point:reflect(cut.at),normal:reflect(cut.forward)});
+      return [{sideRole:index===0?'inner':'outer',front:plane(a),back:plane(b)}];
+    });
     for (let i = 0; i < treadCount; i++) {
       const front = cuts.fronts[i], next = cuts.fronts[i + 1], nose = cuts.noses[i];
       const between = (a,b) => cuts.sides.map((side,j) => interval(side, a.hits[j], b.hits[j]));
       const [inner, outer] = between(nose,cuts.seatEnds[i+1]);
       const polygon = (innerSide, outerSide) => [...outerSide, ...innerSide.toReversed()];
-      const physical = trimAtNewels(polygon(inner, outer),posts,nose,cuts.seatEnds[i+1],true);
+      const physical = trimAtNewels(polygon(inner, outer),posts,nose,cuts.seatEnds[i+1],true,rearFixed);
       const points = physical.map(reflect);
       if (polygonArea(points) < 0) points.reverse();
       const area = polygonArea(points);
@@ -541,9 +620,14 @@ export function generateWinderGeometry(stair, family, options) {
       const visible = between(nose,cuts.faces[i+1]);
       const seat = index => {
         const start = cuts.faces[index], end = cuts.boardBacks[index];
-        const points = trimAtNewels(polygon(...between(start,end)),posts,start,end,false).map(reflect);
+        let plan=trimAtNewels(polygon(...between(start,end)),posts,start,end,false,rearFixed);
+        // At a compact newel, only the exposed portion of the board
+        // below its own upper tread can seat in that tread's underside.
+        if(rearFixed && posts.length && index===i)
+          plan=fitRiserAtNewels(plan,physical,treads[i-1]?.points.map(reflect),start,posts);
+        const points=plan.map(reflect);
         if (polygonArea(points)<0) points.reverse();
-        return {points,direction:reflect(start.forward)};
+        return {points,direction:reflect(start.forward),...(cuts.curved?.some(Boolean)?{planEnds:curveEnds(start,end)}:{})};
       };
       const onNose = physical.filter(p=>Math.abs(dot(sub(p,nose.at),nose.forward))<1e-5);
       const toStart=p=>mag(sub(p,nose.hits[0].point));
@@ -554,6 +638,7 @@ export function generateWinderGeometry(stair, family, options) {
         level: i + 1, elevation: (i + 1) * rise, thickness: stair.treadThickness, length: Math.max(...widths) - Math.min(...widths),
         width: Math.max(...heights) - Math.min(...heights), center, direction: reflect(front.forward),
         points, svgPoints: svgPoints(points), area, volume: area * stair.treadThickness / 1e9,
+        ...(cuts.curved?.some(Boolean)?{planEnds:curveEnds(nose,cuts.seatEnds[i+1])}:{}),
         ...(cuts.route.distributions?.[i] && {windingDistribution:cuts.route.distributions[i]}),
         frontEdge, isWinder, eligibleAt170Mm, goingAtWalkline: normalDepth(goingContour,front),
         depthAtWalkline: normalDepth(polygon(...visible),nose), narrowDepth: Math.min(...visible.map(edgeLength)),

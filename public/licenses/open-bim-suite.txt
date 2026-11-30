@@ -5,6 +5,9 @@ https://github.com/OpenAEC-Foundation/open-bim-suite/tree/a4747e63067524900f51dc
 Copyright: Open BIM Suite contributors. License: LGPL-3.0-or-later.
 Unmodified upstream source files: src/viewport/camera.rs and src/viewport/scene.wgsl.
 Modified: the model/line/glass pipeline in src/viewport/render.rs, adapted for the stair model and browser canvas.
+ViewCube geometry and section box controls adapted from src/view_cube.rs and src/section.rs of Open BIM Suite:
+https://github.com/OpenAEC-Foundation/open-bim-suite/tree/95524ac8b811d05e496ed07ffe755a90815257eb
+Local implementations: src/view-cube.js, src/ViewCube.svelte, src/section-box.js, src/SectionBox.svelte and viewport/src/section_box.rs.
 Local source and rebuild instructions: viewport/README.md, viewport/src, viewport/upstream,
 viewport/Cargo.toml, viewport/Cargo.lock and scripts/build-viewport.mjs in the Open Stair Studio source distribution.
 The bundled files stair_viewport.js and stair_viewport_bg.wasm are the wasm-bindgen web build of this crate.

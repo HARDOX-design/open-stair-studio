@@ -1,3 +1,4 @@
+import { compensatedProfilePath } from './clipper-paths.js';
 import { camRanges, cncIdentifier, defaultCam, validateCamField } from './housing-cam.js';
 
 export const defaultTreadCam = {
@@ -165,6 +166,95 @@ function checkShoulder(contour, index, walk, reliefs) {
   return bearing;
 }
 
+// Offset the complete sawn outline before adding the short relief moves.
+// Adjacent circular chords can be shorter than a cutter radius. Offsetting
+// each chord in isolation then walks backwards across the tongue flank.
+function curvedTongueOutline(contour,tongues,radius) {
+  const n=contour.length, roots=[];
+  for(const tongue of tongues) {
+    const points=tongue.points,half=points.length/2;
+    const pairs=tongue.planCurved?[[0,points.length-1],[half-1,half]]:[[0,1],[3,2]];
+    const middle={x:points.reduce((s,p)=>s+p.x,0)/points.length,y:points.reduce((s,p)=>s+p.y,0)/points.length};
+    for(const [r,t] of pairs) {
+      const root=points[r],tip=points[t],ideal=unit(delta(tip,root));
+      let best;
+      // The actual shoulder is cut on a chord of the design arc. Its root
+      // can differ from the analytical station by the chord tolerance.
+      for(const [i,p] of contour.entries()) {
+        if(dist(p,root)>.08)continue;
+        for(const walk of [-1,1]) {
+          const next=contour[(i+n+walk)%n],edge=unit(delta(next,p));
+          const score=dot(edge,ideal);
+          if(score>.999 && (!best || score>best.score))best={i,walk,score};
+        }
+      }
+      if(!best)throw new Error('De kopse flank van '+tongue.pocketId+' ontbreekt op het tredeblad.');
+      const {i,walk}=best,corner=contour[i],side=right(ideal);
+      const sign=dot(delta(middle,root),side)>0?-1:1;
+      const center=shift(corner,side,sign*(radius+.0001));
+      const shoulder=[],shoulderEdges=new Set();
+      let j=i,previous;
+      do {
+        const k=(j-walk+n)%n,p=contour[j],q=contour[k],along=unit(delta(q,p));
+        if(previous && dot(along,previous)<.985)break;
+        shoulder.push({p,q,along});
+        shoulderEdges.add(walk===-1?j:k);
+        previous=along;j=k;
+      }while(j!==i && dist(corner,contour[j])<=2*radius+30);
+      roots.push({corner,center,radius,pocketId:tongue.pocketId,shoulder,shoulderEdges});
+    }
+  }
+  // On the unbent side a tread can also span a true stringer mitre. Its
+  // concave corner needs a small bisector relief to seat against both flats.
+  for(const [i,corner] of contour.entries()) {
+    if(roots.some(r=>dist(r.corner,corner)<.08))continue;
+    const prev=(i+n-1)%n,next=(i+1)%n;
+    const a=unit(delta(corner,contour[prev])),b=unit(delta(contour[next],corner));
+    if(Math.atan2(cross(a,b),dot(a,b))>=-.09)continue;
+    const before=right(a),after=right(b),dir=unit({x:before.x+after.x,y:before.y+after.y});
+    roots.push({corner,center:shift(corner,dir,radius+.0001),radius,pocketId:null,shoulder:[],shoulderEdges:new Set([prev,i])});
+  }
+  const path=compensatedProfilePath(contour,radius,roots.map(r=>r.center));
+  const cuts=[];
+  for(const r of roots) {
+    const {center,shoulderEdges}=r;
+    let entry;
+    for(let i=0;i<path.length-1;i++) {
+      const p=path[i],edge=delta(path[i+1],p),t=Math.max(0,Math.min(1,dot(delta(center,p),edge)/(dot(edge,edge)||1)));
+      const q=shift(p,edge,t),distance=dist(center,q);
+      if(distance>radius*2+.02 || (entry && distance>=entry.distance))continue;
+      // Only the scribed bearing shoulder may be relieved. The actual NC
+      // sweep must clear every tongue and every other sawn edge.
+      if(tongues.some(tongue=>tongue.points.some((a,j)=>edgeGap(center,q,a,tongue.points[(j+1)%tongue.points.length])<radius-.001)))continue;
+      if(contour.some((a,j)=>!shoulderEdges.has(j) && edgeGap(center,q,a,contour[(j+1)%n])<radius-.001))continue;
+      entry={i,t,q,distance};
+    }
+    if(!entry)throw new Error('De hoekontlasting bij '+(r.pocketId??'het wangverstek')+' past niet met deze frees.');
+    r.entry=entry.q;cuts.push({...entry,relief:r});
+  }
+  for(const r of roots) {
+    if(!r.pocketId)continue;
+    // Certify positive residual bearing along the actual curved shoulder
+    // after all excursions, including their circular end caps.
+    let left=0;
+    for(const {p,q,along} of r.shoulder) {
+      const length=dist(p,q);
+      const intervals=roots.map(o=>cutInterval(p,along,o)).filter(Boolean).sort((a,b)=>a[0]-b[0]);
+      let cursor=0;
+      for(const [a,b] of intervals) {
+        if(b<=0 || a>=length)continue;
+        left+=Math.max(0,a-cursor);cursor=Math.max(cursor,Math.min(length,b));
+      }
+      left+=Math.max(0,length-cursor);
+    }
+    if(left<=.001)throw new Error('Er blijft geen dragende schouder naast '+r.pocketId+' over.');
+    r.remainingShoulderLength=left;
+  }
+  const bySegment=Map.groupBy(cuts,c=>c.i);
+  const route=path.flatMap((p,i)=>[p,...(bySegment.get(i)??[]).sort((a,b)=>a.t-b.t).flatMap(c=>[c.q,c.relief.center,c.q])]);
+  return {path:route,reliefs:roots.map(({shoulder,shoulderEdges,...r})=>r)};
+}
+
 function planOutline(contour, tongues, radius) {
   const reliefs = [];
   const joins = contour.map((corner,i) => {
@@ -182,7 +272,7 @@ function planOutline(contour, tongues, radius) {
     // corner use the bisector for the smallest symmetric corner relief.
     const bisector = unit({ x:before.x+after.x, y:before.y+after.y });
     const entry = shift(corner,bisector,radius/dot(before,bisector));
-    const flank = tongueFlank(corner,prev,next,tongues);
+    const flank=tongueFlank(corner,prev,next,tongues);
     const reliefAxis = flank ? (flank.incoming ? before : after) : bisector;
     const center = shift(corner,reliefAxis,radius);
     const relief = { corner,entry,center,radius,pocketId:flank?.pocketId ?? null };
@@ -267,15 +357,18 @@ export function compileTreadJob(part, settings = defaultTreadCam, metadata = {})
     throw new Error('De contour valt buiten de ruwmaat van het tredeblad.');
   }
   const tongues = (part.tongues ?? []).map(tongue => {
-    if (!Array.isArray(tongue.points) || tongue.points.length !== 4 || !tongue.points.every(finite)) {
+    if (!Array.isArray(tongue.points) || (tongue.fullContour?tongue.points.length<3:tongue.points.length!==4) || !tongue.points.every(finite)) {
       throw new Error('De insteeklip heeft geen bruikbare hoekpunten.');
     }
     const points = tongue.points.map(place);
-    if (!points.every(p => contour.some(vertex=>dist(p,vertex)<EPS))) throw new Error('Een lip ontbreekt op de tredecontour.');
+    if(!tongue.fullContour && !points.every(p => contour.some(vertex=>dist(p,vertex)<EPS))) throw new Error('Een lip ontbreekt op de tredecontour.');
     return { ...tongue,points };
   });
   if (part.tongueCount != null && part.tongueCount !== tongues.length) throw new Error('De lippenlijst is onvolledig.');
-  const {path,reliefs} = planOutline(contour,tongues,radius);
+  const useCurvedProfile=tongues.some(t=>t.planCurved) && tongues.every(t=>t.fullContour) && part.planFullHead;
+  const {path,reliefs}=useCurvedProfile?{path:compensatedProfilePath(contour,radius),reliefs:[]}:
+    tongues.some(t=>t.planCurved)?curvedTongueOutline(contour,tongues,radius):
+    planOutline(contour,tongues.filter(t=>!t.fullContour),radius);
   if (path.some(p => p.x-radius < -EPS || p.y-radius < -EPS ||
       p.x+radius > stock.length+EPS || p.y+radius > stock.width+EPS)) {
     throw new Error('De frees verlaat de opspanplank. Vergroot de overmaat per zijde of kies een kleinere diameter.');
@@ -316,7 +409,8 @@ export function writeTreadLinuxCnc(job) {
   if(job.secondaryOperation) {
     const op=job.secondaryOperation;
     lines.push('(Secondary operation required after this outline program: upper nosing '+
-      (op.kind==='round'?'roundover R':'45 degree chamfer ')+f(op.sizeMm)+' mm. Keep tongues full thickness.)');
+      (op.kind==='round'?'roundover R':'45 degree chamfer ')+f(op.sizeMm)+' mm. '+
+      (job.tongues.some(t=>t.fullContour)?'Continue profile across the full tread heads.':'Keep tongues full thickness.')+')');
   }
   const reuse = path.length * levels.length > 100000;
   if (reuse) lines.push('o1000 sub', ...contourBlocks, 'o1000 endsub');

@@ -2,6 +2,7 @@ import clip from 'polygon-clipping';
 import { newelDefaults, newelDimensions } from './two-quarter-settings.js';
 
 const eps = 1e-6;
+const distanceToCut=(point,plane)=>(point.x-plane.at.x)*plane.forward.x+(point.y-plane.at.y)*plane.forward.y;
 const ring = points => [points.map(p => [p.x,p.y])];
 const rectangle = (x0,y0,x1,y1) => [{x:x0,y:y0},{x:x1,y:y0},{x:x1,y:y1},{x:x0,y:y1}];
 const area = points => points.reduce((sum,a,i) => {
@@ -16,6 +17,37 @@ function vertices(coords) {
     const turn=(b.x-a.x)*(c.y-b.y)-(b.y-a.y)*(c.x-b.x);
     return Math.abs(turn)>eps*(before+after);
   });
+}
+
+const largestPiece=pieces=>pieces.map(piece=>vertices(piece[0]))
+  .sort((a,b)=>Math.abs(area(b))-Math.abs(area(a)))[0];
+
+export function fitRiserAtNewels(plan,upper,lower,front,posts) {
+  let result=largestPiece(clip.intersection(ring(plan),ring(upper))) ?? [];
+  if (!lower || !result.length) return result;
+  const d=front.forward;
+  const onFace=p=>Math.abs(distanceToCut(p,front))<eps;
+  const along=p=>p.y*d.x-p.x*d.y;
+  const sorted=points=>points.filter(onFace).sort((a,b)=>along(a)-along(b));
+  const contact=sorted(lower), ends=sorted(result);
+  if (contact.length<2 || ends.length<2) return result;
+  // A tip of the riser can wrap around the far side of a post while
+  // the lower tread terminates at its near cheek. Saw that end flush
+  // with the supporting cheek as well.
+  for (const [limit,tip,opposite,sign] of [
+    [contact[0],ends[0],contact.at(-1),-1],[contact.at(-1),ends.at(-1),contact[0],1]
+  ]) {
+    if (sign*(along(tip)-along(limit))<=eps) continue;
+    for (const post of posts) for (const [axis,other] of [['x','y'],['y','x']]) {
+      if (limit[other]<post[other+'Min']-eps || limit[other]>post[other+'Max']+eps) continue;
+      const at=limit[axis],keep=Math.sign(opposite[axis]-at);
+      if (![post[axis+'Min'],post[axis+'Max']].some(v=>Math.abs(at-v)<eps) ||
+          !keep || (tip[axis]-at)*keep>=-eps) continue;
+      const plane={at:limit,forward:axis==='x'?{x:1,y:0}:{x:0,y:1}};
+      result=largestPiece(clip.union(ring(cutPlane(result,plane,keep)))) ?? [];
+    }
+  }
+  return result;
 }
 
 export function transverseCheeks(stair,corner,innerX) {
@@ -65,7 +97,7 @@ export function placeNewels(stair, innerX, nearY, farY, d, minX) {
 // tread. The original polygon ends at the inner stringer; the inserted
 // part may reach across that construction line, but only inside the post.
 function cutPlane(points, plane, sign) {
-  const distance=p=>sign*((p.x-plane.at.x)*plane.forward.x+(p.y-plane.at.y)*plane.forward.y);
+  const distance=p=>sign*distanceToCut(p,plane);
   const result=[];
   for (let i=0;i<points.length;i++) {
     const a=points[i], b=points[(i+1)%points.length], da=distance(a), db=distance(b);
@@ -78,7 +110,7 @@ function cutPlane(points, plane, sign) {
   return result;
 }
 
-export function trimAtNewels(contour,posts,front,back,insert) {
+export function trimAtNewels(contour,posts,front,back,insert,boundSawCuts=false) {
   let result=contour;
   for (const post of posts) {
     const {xMin,xMax,yMin,yMax}=post;
@@ -114,12 +146,22 @@ export function trimAtNewels(contour,posts,front,back,insert) {
     const pieces=clip.difference(stock,ring(core));
     // A strip beyond an outside cheek can be cut loose. It has no
     // connection to the stair; retain the sawn tread containing the run.
-    if (pieces.length) result=pieces.map(p=>vertices(p[0])).sort((a,b)=>Math.abs(area(b))-Math.abs(area(a)))[0];
+    if (pieces.length) result=largestPiece(pieces);
+  }
+  // A virtual rail can double back behind a skew cut next to a post.
+  // Clip the finished piece between its actual saw planes. Keep the
+  // connected board when this leaves a loose sliver at the cheek.
+  if (boundSawCuts && result.some(p=>distanceToCut(p,front)<-eps || distanceToCut(p,back)>eps)) {
+    const xs=result.map(p=>p.x),ys=result.map(p=>p.y);
+    const bounds=rectangle(Math.min(...xs)-1,Math.min(...ys)-1,Math.max(...xs)+1,Math.max(...ys)+1);
+    const betweenCuts=cutPlane(cutPlane(bounds,front,1),back,-1);
+    const pieces=clip.intersection(ring(result),ring(betweenCuts));
+    return largestPiece(pieces) ?? [];
   }
   return result;
 }
 
-function touches(points,post) {
+export function touchesNewel(points,post) {
   return points.some((a,i)=>{
     const b=points[(i+1)%points.length];
     return [['x','y','xMin','yMin','yMax'],['x','y','xMax','yMin','yMax'],
@@ -163,7 +205,7 @@ export function finishNewels(posts,treads,reflect) {
     let removed=0;
     for (const tread of treads) {
       const cuts=post.housing ? clip.intersection(ring(post.points),ring(tread.points)) : [];
-      if (!cuts.length && !touches(tread.points,post)) continue;
+      if (!cuts.length && !touchesNewel(tread.points,post)) continue;
       post.connectedTreadIds.push(tread.id);
       (tread.newelConnections??=[]).push({newelId:post.id,depth:post.housing});
       for (const [index,polygon] of cuts.entries()) {

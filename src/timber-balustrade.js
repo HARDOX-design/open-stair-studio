@@ -1,3 +1,7 @@
+import { heightOnLamination,scribeLaminationFoot } from './laminated-stringer.js';
+import { planSurfacePoint, planHeight, planDevelopedStation } from './plan-laminated-stringer.js';
+import { tube } from './components/solids.js';
+
 // Geometry, machining dimensions and material take-off all use local millimetres.
 // The rail datum is the centre of its upper face. Its section remains upright
 // through pitched lengths and tangent circular easing pieces.
@@ -176,21 +180,24 @@ function supportAt(stair,line,x,newel,id,label,contour) {
   const side=cross(zAxis,along),grade=line.t.z/horizontal;
   const pos=at(line.a,along,x);
   const upperZ=line.a.z+x*grade+stair.railHeight-stair.handrailDepth/horizontal;
-  const lowerZ=line.landingZ??(line.a.z+x*grade);
+  const bottomAt=x=>heightOnLamination(line.surface.path,x-line.surface.zero);
+  const lowerZ=line.surface?bottomAt(pos.x):line.landingZ??(line.a.z+x*grade);
   const start={...pos,z:lowerZ},end={...pos,z:upperZ},lengthMm=end.z-start.z;
   const width=newel?stair.newelWidth:stair.balusterWidth;
   const topWidth=Math.min(width*(newel?.67:.88),2*contour[0].x-1);
-  const slope={bottom:line.landingZ==null?grade:0,top:grade};
+  const slope={bottom:line.surface?(bottomAt(pos.x+.1)-bottomAt(pos.x-.1))/.2:line.landingZ==null?grade:0,top:grade};
   const profileStations=postProfile(stair.timberDetail,newel,width,topWidth,lengthMm,slope);
   if(!profileStations.length) return null;
   const rings=profileStations.map(s=>s.contour.map(p=>at(at(at(start,along,p.x),side,p.y),zAxis,s.atMm+s.grade*p.x)));
   const classic=stair.timberDetail==='classic';
   const profileName=newel?(classic?'Trappaal met gedraaide buik en kapiteel':'Verjongde trappaal met facetten'):
     (classic?'Gedraaide vaasspijl met kraal':'Verjongde facetspijl');
+  const faces=loft(rings);
   return {id,label:profileName+' '+label,kind:'member',role:newel?'newel':'baluster',material:'timber',profileName,
     widthMm:width,heightMm:width,lengthMm,profileStations,axisPath:[start,end],bottomCutDeg:degrees(Math.atan(slope.bottom)),
-    topCutDeg:degrees(Math.atan(grade)),supportId:line.piece.id,supportSurface:line.landingZ==null?'Bovenzijde trapboom':'Bordesvlak',
-    ...fabrication(loft(rings),start,[zAxis,along,side])};
+    topCutDeg:degrees(Math.atan(grade)),supportId:line.piece.id,supportSurface:line.surface?'Gebogen bovenzijde trapboom':line.landingZ==null?'Bovenzijde trapboom':'Bordesvlak',
+    ...(line.surface?{supportBeamId:line.surface.id}:{}),
+    ...fabrication(line.surface?scribeLaminationFoot(faces,line.surface):faces,start,[zAxis,along,side])};
 }
 
 function spacing(lo,hi,maximum) {
@@ -206,6 +213,48 @@ function supportRange(stair,line,width,contactWidth) {
   const shift=stair.handrailDepth*line.t.z;
   return [Math.max(width/2+1,line.trimA*horizontal+shift+contactWidth/2+1),
     Math.min(length-width/2-1,length-line.trimB*horizontal+shift-contactWidth/2-1)];
+}
+
+// A curved cheek has a continuous rail and a single spacing schedule. The
+// tessellation pitch of the cheek must never determine the number of posts.
+export function buildPlanRail(stair,beam) {
+  const curve=beam.planLamination,half=beam.thickness/2,h=stair.railHeight;
+  const detailed=['classic','modern'].includes(stair.timberDetail);
+  const id=stair.mark+'-LN-'+(beam.side>0?'L':'R'), side=beam.side>0?'links':'rechts';
+  const length=curve.stations.at(-1).s;
+  const atFace=s=>({...planSurfacePoint(curve,s,half),z:planHeight(curve,s).top});
+  const tangent=s=>unit(sub(atFace(Math.min(length,s+.1)),atFace(Math.max(0,s-.1))));
+  const contour=detailed?railProfile(stair.timberDetail,stair.handrailWidth,stair.handrailDepth):
+    Array.from({length:16},(_,i)=>({x:22*Math.cos(i*Math.PI/8),y:22*Math.sin(i*Math.PI/8)}));
+  const axisPath=curve.stations.map(row=>({...atFace(row.s),z:row.top+h}));
+  const rings=axisPath.map((p,i)=>ringAt(contour,p,railFrame(tangent(curve.stations[i].s))));
+  const rail={id,label:'Doorlopende gebogen handgreep '+side,role:'handrail',kind:'railing',material:'timber',
+    railPiece:'curved',profileContour:contour,profileName:detailed?'Geprofileerde gebogen handgreep':'Ronde handgreep',
+    axisPath,lengthMm:axisPath.slice(1).reduce((n,p,i)=>n+norm(sub(p,axisPath[i])),0),
+    ...(detailed?{widthMm:stair.handrailWidth,heightMm:stair.handrailDepth,endCuts:[{position:'begin',miterDeg:0,bevelDeg:0},{position:'eind',miterDeg:0,bevelDeg:0}]}:{diameterMm:44}),
+    ...fabrication(loft(rings),axisPath[0],[point(1,0,0),point(0,1,0),zAxis])};
+  const parts=[rail],develop=s=>planDevelopedStation(curve,s,half),total=develop(length);
+  const edge=Math.min(total/3,detailed?stair.newelWidth+stair.handrailDepth:55);
+  const posts=spacing(edge,total-edge,1000),pitch=detailed?stair.balusterPitch:115;
+  const between=posts.slice(1).flatMap((p,i)=>spacing(posts[i],p,pitch).slice(1,-1));
+  for(const [i,station] of [...posts,...between].entries()) {
+    let lo=0,hi=length;
+    for(let k=0;k<32;k++) {const mid=(lo+hi)/2;if(develop(mid)<station)lo=mid;else hi=mid;}
+    const s=(lo+hi)/2,a=atFace(s),t=tangent(s),post=i<posts.length;
+    const mark=id+(post?'-P':'-S')+(post?i+1:i-posts.length+1);
+    if(detailed) {
+      const part=supportAt(stair,{a,t,piece:rail},0,post,mark,side,contour);
+      if(part)parts.push({...part,supportBeamId:beam.id});
+    } else {
+      const radius=post?Math.min(13,half*.9):6, top={...a,z:a.z+h};
+      const grade=t.z/(t.x*t.x+t.y*t.y);
+      const faces=tube(a,top,radius,post?10:8).map(face=>face.map(p=>Math.abs(p.z-a.z)<1e-6?
+        {...p,z:a.z+grade*((p.x-a.x)*t.x+(p.y-a.y)*t.y)}:p));
+      parts.push({id:mark,label:(post?'Leuningstijl ':'Balusterspijl ')+side,kind:'member',role:post?'post':'baluster',
+        material:'galvanized',diameterMm:2*radius,lengthMm:h,faces,supportBeamId:beam.id});
+    }
+  }
+  return parts;
 }
 
 function supports(stair,straights,id,label,contour) {

@@ -1,4 +1,5 @@
-import { housedRisers, riserPlaneOffset } from './timber-riser.js';
+import { housedRisers, rearFixedRisers, riserPlaneOffset } from './timber-riser.js';
+import { usesLandingTrimmer } from './landing-stringers.js';
 
 // An optional rectangular timber rim under a landing plate. The members meet
 // at four butt joints; host anchors require a separate project detail.
@@ -15,11 +16,16 @@ export function buildLandingFrame(landing, stair) {
   // The incoming flight of each straight/quarter/return landing climbs in
   // +X. Carry the two side rails and the front cross member behind the riser
   // as one rectangular frame, so the same butt joints and screws still fit.
-  const behindRiser = housedRisers(stair) || (stair.wel!=null && stair.riserBoards==='closed');
+  const rearFixed=rearFixedRisers(stair);
+  const behindRiser = rearFixed || housedRisers(stair) || (stair.wel!=null && stair.riserBoards==='closed');
   const riserBack = (landing.level-1)*Number(stair.going)-(Number(stair.nosing)||0)+riserPlaneOffset(stair)+Number(stair.riserThickness);
-  const minX = behindRiser ? Math.max(plateMinX,riserBack) : plateMinX;
-  const minY = Math.min(...landing.points.map(p=>p.y));
-  const maxY = Math.max(...landing.points.map(p=>p.y));
+  const closed=stair.riserBoards==='closed';
+  const cheekEnd=riserBack-(closed ? 0 : Number(stair.riserThickness));
+  const minX = usesLandingTrimmer(stair) ? Math.max(plateMinX,cheekEnd) :
+    behindRiser ? Math.max(plateMinX,riserBack) : plateMinX;
+  const fullDepth=rearFixed ? landing.points.filter(p=>p.x===maxX) : landing.points;
+  const minY = Math.min(...fullDepth.map(p=>p.y));
+  const maxY = Math.max(...fullDepth.map(p=>p.y));
   const w = Number(stair.landingFrameWidth);
   const h = Number(stair.landingFrameDepth);
   if (!(w>0 && h>0 && 2*w<Math.min(maxX-minX,maxY-minY))) {

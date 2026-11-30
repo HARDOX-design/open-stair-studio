@@ -1,0 +1,693 @@
+[
+  {
+    "id": "madden-cleveland-house-306c",
+    "title": "Cleveland House · glastrap en bordessen",
+    "source": "Madden Associates · City of Sydney",
+    "url": "https://eplanning.cityofsydney.nsw.gov.au/Common/Integration/FileDownload.ashx?ext=PDF&filesize=296555&id=%21%21rolIKNL9w6%2FAk15V9ZrQcdhVp0nF8WXt9YfXJQ%3D%3DrNgc1A03v48%3D&modified=2025-04-03T00%3A44%3A31Z",
+    "locator": "783B-WD-306C · twee bovenaanzichten links, één trap",
+    "categories": [
+      "glas",
+      "staal",
+      "trappenhuis"
+    ],
+    "evidence": "De twee getekende niveaus tonen de trap met 12 en 7 gelijke aantreden, bordessen en omliggende deuren. De projectnotities specificeren gelamineerde glazen treden en bordessen op een stalen PFC/RHS-constructie.",
+    "dimensionsMm": {
+      "laminatedGlassThickness": 60
+    },
+    "verification": "Beschrijving en materiaalnotities uit de publiek geïndexeerde gemeentetekening. Rechtstreekse PDF-download gaf HTTP 403."
+  },
+  {
+    "id": "double-ibs-floating-2017",
+    "title": "Uitkragende glastrap met kwartbordes · werkplaatstekening",
+    "source": "Double Building Materials · International Builders’ Show",
+    "url": "https://www.buildersshow.com/assets/docs/ibs/presskits/PK_44516_StaircaseandRailingCataloge.pdf#page=10",
+    "locator": "PDF-blad 10 · rechterpagina, Shop Drawing, STAIR PLAN",
+    "categories": [
+      "glas"
+    ],
+    "evidence": "Het maatblad toont twee aantreden naar bordes 3 en een haakse lange vlucht met posities 4–19. De doorsnede benoemt de gelamineerde glazen treden. Op de plattegrond staan de aantrede van 285, het tredeblad van 315 en de wel van 30 mm.",
+    "dimensionsMm": {
+      "lowerFlightWidth": 1030,
+      "upperFlightWidth": 1000,
+      "going": 285,
+      "treadDepth": 315,
+      "wel": 30
+    },
+    "geometry": "kwartslag met bordes"
+  },
+  {
+    "id": "svelt-harmonica-folded",
+    "title": "Harmonica · schaartrap in plafondluik",
+    "source": "Svelt",
+    "url": "https://www.svelt.it/it/media/product/documents/67bc0495-5460-48a4-97e2-efe50e879e0d#page=3",
+    "locator": "PDF-blad 3, MISURE, rechtsboven",
+    "categories": [
+      "vlizotrap",
+      "staal"
+    ],
+    "evidence": "Bovenaanzicht van de ingeschoven schaartrap met treden, scharnieren en kader. Op blad 4 staan de leverbare luikmaten. Het productblad benoemt de verzinkte stalen constructie.",
+    "geometry": "schaartrap in gesloten positie"
+  },
+  {
+    "id": "heeswijk-van-gogh-2015",
+    "title": "Van Gogh Museum · glazen entreevlucht",
+    "source": "Hans van Heeswijk architecten en Octatube",
+    "url": "https://www.archdaily.com/772991/van-gogh-museum-hans-van-heeswijk-architects/55e6f6c4e58ece0313000377-van-gogh-museum-hans-van-heeswijk-architects-ground-floor-plan",
+    "assetUrl": "https://images.adsttc.com/media/images/55e6/f6c4/e58e/ce03/1300/0377/large_jpg/Ground_Floor_Plan.jpg?1441199806",
+    "locator": "Tekening Ground Floor Plan · Kurokawavleugel, midden onder de roltrappen",
+    "categories": [
+      "glas"
+    ],
+    "evidence": "De architectenplattegrond toont de afzonderlijke treden, de knik en het aansluitvlak tussen de entree en de ondergrondse hal. De constructeurs beschrijven de glazen entreevlucht in hun publicatie over het ontwerp.",
+    "materialSource": "https://doi.org/10.1007/s40940-016-0022-5"
+  },
+  {
+    "id": "uspto-retractable-ceiling-2765970",
+    "title": "Retractable ceiling ladder · uitgeschoven trap",
+    "source": "United States Patent Office",
+    "url": "https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/2765970#page=2",
+    "locator": "US 2,765,970 · tekenblad 2, figuur 2",
+    "categories": [
+      "vlizotrap"
+    ],
+    "evidence": "De gegeven plattegrond van de neergelaten plafondtrap toont de treden, geleidingen en het trapluik. Delen zijn in de tekening opengemaakt om de montage zichtbaar te maken."
+  },
+  {
+    "id": "sketchfab-d0e2f691f2934a88acd851272632d29d",
+    "title": "glass tread example model",
+    "source": "3D Stair Design · Rob Demaray",
+    "url": "https://sketchfab.com/3d-models/glass-tread-example-model-d0e2f691f2934a88acd851272632d29d",
+    "sourceArchiveUrl": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-126/d0e2f691f2934a88acd851272632d29d.glb",
+    "locator": "Staircon-export · 15 transparante tredebladen, eindplaat en vloerrand",
+    "countKind": "modelprojectie",
+    "license": "CC BY 4.0 (GLB-archiefversie)",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "categories": [
+      "glas",
+      "steektrap"
+    ],
+    "evidence": "De vijftien horizontale bovenvlakken van de glazen treden vormen een rechte vlucht. Het afzonderlijke bovenvlak van de eindplaat heeft acht hoekpunten. Het vloervlak in het GLB geeft de ligging van de sparingsrand.",
+    "sourceLicense": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+    "sourceAuthor": "www.3dstairdesign.com (https://sketchfab.com/rmdemaray)",
+    "fileSha256": "197ed816a2359e52528216a6efde0c95bdff8cea954766a0de5e1eddd57b2387",
+    "provenance": "Objaverse 1.0, oorspronkelijke CC-BY-4.0-vermelding in GLB asset.extras. De huidige Sketchfab-vermelding geeft Standard aan. Projectie van de gearchiveerde versie.",
+    "geometry": "steektrap",
+    "projection": "glTF horizontale wereldassen X/Z naar mm",
+    "treads": [
+      {
+        "elevationMm": 192.09,
+        "outlineMm": [
+          [
+            -3584.57,
+            22.22
+          ],
+          [
+            -3584.57,
+            22.08
+          ],
+          [
+            -3851.42,
+            22.08
+          ],
+          [
+            -3851.42,
+            1044.72
+          ],
+          [
+            -3584.57,
+            1044.72
+          ],
+          [
+            -3584.57,
+            1044.58
+          ],
+          [
+            -3584.43,
+            1044.72
+          ],
+          [
+            -3584.43,
+            22.08
+          ]
+        ]
+      },
+      {
+        "elevationMm": 384.17,
+        "outlineMm": [
+          [
+            -3330.57,
+            22.22
+          ],
+          [
+            -3330.57,
+            22.08
+          ],
+          [
+            -3597.42,
+            22.08
+          ],
+          [
+            -3597.42,
+            1044.72
+          ],
+          [
+            -3330.57,
+            1044.72
+          ],
+          [
+            -3330.57,
+            1044.58
+          ],
+          [
+            -3330.43,
+            1044.72
+          ],
+          [
+            -3330.43,
+            22.08
+          ]
+        ]
+      },
+      {
+        "elevationMm": 576.26,
+        "outlineMm": [
+          [
+            -3076.57,
+            22.22
+          ],
+          [
+            -3076.57,
+            22.08
+          ],
+          [
+            -3343.42,
+            22.08
+          ],
+          [
+            -3343.42,
+            1044.72
+          ],
+          [
+            -3076.57,
+            1044.72
+          ],
+          [
+            -3076.57,
+            1044.58
+          ],
+          [
+            -3076.43,
+            1044.72
+          ],
+          [
+            -3076.43,
+            22.08
+          ]
+        ]
+      },
+      {
+        "elevationMm": 768.35,
+        "outlineMm": [
+          [
+            -2822.57,
+            22.22
+          ],
+          [
+            -2822.57,
+            22.08
+          ],
+          [
+            -3089.42,
+            22.08
+          ],
+          [
+            -3089.42,
+            1044.72
+          ],
+          [
+            -2822.57,
+            1044.72
+          ],
+          [
+            -2822.57,
+            1044.58
+          ],
+          [
+            -2822.43,
+            1044.72
+          ],
+          [
+            -2822.43,
+            22.08
+          ]
+        ]
+      },
+      {
+        "elevationMm": 960.44,
+        "outlineMm": [
+          [
+            -2568.57,
+            22.22
+          ],
+          [
+            -2568.57,
+            22.08
+          ],
+          [
+            -2835.42,
+            22.08
+          ],
+          [
+            -2835.42,
+            1044.72
+          ],
+          [
+            -2568.57,
+            1044.72
+          ],
+          [
+            -2568.57,
+            1044.58
+          ],
+          [
+            -2568.43,
+            1044.72
+          ],
+          [
+            -2568.43,
+            22.08
+          ]
+        ]
+      },
+      {
+        "elevationMm": 1152.52,
+        "outlineMm": [
+          [
+            -2314.57,
+            22.22
+          ],
+          [
+            -2314.57,
+            22.08
+          ],
+          [
+            -2581.42,
+            22.08
+          ],
+          [
+            -2581.42,
+            1044.72
+          ],
+          [
+            -2314.57,
+            1044.72
+          ],
+          [
+            -2314.57,
+            1044.58
+          ],
+          [
+            -2314.43,
+            1044.72
+          ],
+          [
+            -2314.43,
+            22.08
+          ]
+        ]
+      },
+      {
+        "elevationMm": 1344.61,
+        "outlineMm": [
+          [
+            -2060.57,
+            22.22
+          ],
+          [
+            -2060.57,
+            22.08
+          ],
+          [
+            -2327.42,
+            22.08
+          ],
+          [
+            -2327.42,
+            1044.72
+          ],
+          [
+            -2060.57,
+            1044.72
+          ],
+          [
+            -2060.57,
+            1044.58
+          ],
+          [
+            -2060.43,
+            1044.72
+          ],
+          [
+            -2060.43,
+            22.08
+          ]
+        ]
+      },
+      {
+        "elevationMm": 1536.7,
+        "outlineMm": [
+          [
+            -1806.57,
+            22.22
+          ],
+          [
+            -1806.57,
+            22.08
+          ],
+          [
+            -2073.42,
+            22.08
+          ],
+          [
+            -2073.42,
+            1044.72
+          ],
+          [
+            -1806.57,
+            1044.72
+          ],
+          [
+            -1806.57,
+            1044.58
+          ],
+          [
+            -1806.43,
+            1044.72
+          ],
+          [
+            -1806.43,
+            22.08
+          ]
+        ]
+      },
+      {
+        "elevationMm": 1728.79,
+        "outlineMm": [
+          [
+            -1552.57,
+            22.22
+          ],
+          [
+            -1552.57,
+            22.08
+          ],
+          [
+            -1819.42,
+            22.08
+          ],
+          [
+            -1819.42,
+            1044.72
+          ],
+          [
+            -1552.57,
+            1044.72
+          ],
+          [
+            -1552.57,
+            1044.58
+          ],
+          [
+            -1552.43,
+            1044.72
+          ],
+          [
+            -1552.43,
+            22.08
+          ]
+        ]
+      },
+      {
+        "elevationMm": 1920.87,
+        "outlineMm": [
+          [
+            -1298.57,
+            22.22
+          ],
+          [
+            -1298.57,
+            22.08
+          ],
+          [
+            -1565.42,
+            22.08
+          ],
+          [
+            -1565.42,
+            1044.72
+          ],
+          [
+            -1298.57,
+            1044.72
+          ],
+          [
+            -1298.57,
+            1044.58
+          ],
+          [
+            -1298.43,
+            1044.72
+          ],
+          [
+            -1298.43,
+            22.08
+          ]
+        ]
+      },
+      {
+        "elevationMm": 2112.96,
+        "outlineMm": [
+          [
+            -1044.57,
+            22.22
+          ],
+          [
+            -1044.57,
+            22.08
+          ],
+          [
+            -1311.42,
+            22.08
+          ],
+          [
+            -1311.42,
+            1044.72
+          ],
+          [
+            -1044.57,
+            1044.72
+          ],
+          [
+            -1044.57,
+            1044.58
+          ],
+          [
+            -1044.43,
+            1044.72
+          ],
+          [
+            -1044.43,
+            22.08
+          ]
+        ]
+      },
+      {
+        "elevationMm": 2305.05,
+        "outlineMm": [
+          [
+            -790.57,
+            22.22
+          ],
+          [
+            -790.57,
+            22.08
+          ],
+          [
+            -1057.42,
+            22.08
+          ],
+          [
+            -1057.42,
+            1044.72
+          ],
+          [
+            -790.57,
+            1044.72
+          ],
+          [
+            -790.57,
+            1044.58
+          ],
+          [
+            -790.43,
+            1044.72
+          ],
+          [
+            -790.43,
+            22.08
+          ]
+        ]
+      },
+      {
+        "elevationMm": 2497.14,
+        "outlineMm": [
+          [
+            -536.57,
+            22.22
+          ],
+          [
+            -536.57,
+            22.08
+          ],
+          [
+            -803.42,
+            22.08
+          ],
+          [
+            -803.42,
+            1044.72
+          ],
+          [
+            -536.57,
+            1044.72
+          ],
+          [
+            -536.57,
+            1044.58
+          ],
+          [
+            -536.43,
+            1044.72
+          ],
+          [
+            -536.43,
+            22.08
+          ]
+        ]
+      },
+      {
+        "elevationMm": 2689.22,
+        "outlineMm": [
+          [
+            -282.57,
+            22.22
+          ],
+          [
+            -282.57,
+            22.08
+          ],
+          [
+            -549.42,
+            22.08
+          ],
+          [
+            -549.42,
+            1044.72
+          ],
+          [
+            -282.57,
+            1044.72
+          ],
+          [
+            -282.57,
+            1044.58
+          ],
+          [
+            -282.43,
+            1044.72
+          ],
+          [
+            -282.43,
+            22.08
+          ]
+        ]
+      },
+      {
+        "elevationMm": 2881.31,
+        "outlineMm": [
+          [
+            -28.57,
+            22.22
+          ],
+          [
+            -28.57,
+            22.08
+          ],
+          [
+            -295.42,
+            22.08
+          ],
+          [
+            -295.42,
+            1044.72
+          ],
+          [
+            -28.57,
+            1044.72
+          ],
+          [
+            -28.57,
+            1044.58
+          ],
+          [
+            -28.43,
+            1044.72
+          ],
+          [
+            -28.43,
+            22.08
+          ]
+        ]
+      }
+    ],
+    "floorPlate": {
+      "elevationMm": 3073.4,
+      "outlineMm": [
+        [
+          38.1,
+          1044.58
+        ],
+        [
+          38.1,
+          22.22
+        ],
+        [
+          0.0,
+          22.22
+        ],
+        [
+          -0.6,
+          22.08
+        ],
+        [
+          -41.42,
+          22.08
+        ],
+        [
+          -41.42,
+          1044.72
+        ],
+        [
+          -0.6,
+          1044.72
+        ],
+        [
+          0.0,
+          1044.58
+        ]
+      ],
+      "bodyThicknessMm": 63.5,
+      "floorEdgeMm": 0.0
+    }
+  }
+]

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {checkHostFit} from '../src/host-ifc.js';
+import {sectionArea} from '../src/host-section.js';
 
 const rect=(x0,y0,x1,y1)=>[[x0,y0],[x1,y0],[x1,y1],[x0,y1]];
 const bounds={min:[-10,-10,0],max:[1010,110,10]};
@@ -42,6 +43,12 @@ const tests=[
   ['twee deels samenvallende trapdelen boven vloereiland',[outline,outline],host([[floor,island]]),'outside'],
   ['vloereiland tussen twee losse treden',[rect(0,0,50,100),rect(65,0,1000,100)],host([[floor,island]]),'precheck'],
 ];
+// Geoportal Berlin, surveyed concrete stair cc_treppe.12. Two adjacent
+// triangles reach x=4955.65 from opposite ends of a common diagonal.
+const measured=[[1533.1,0],[0,2930.1],[401.6,3844.1],[8337.4,7959.3],[8638,7314.5],[8378.2,4128.1]];
+const boundary=ringWalls(measured);
+assert.equal(sectionArea(boundary,5)?.length,1);
+assert.deepEqual(sectionArea(boundary.map(tri=>tri.toReversed()),5),sectionArea(boundary,5));
 const incomplete=host([[floor]]);
 incomplete.openings[0].triangles.pop();
 tests.push(['onvolledige sparingsring',[outline],incomplete,'unknown']);

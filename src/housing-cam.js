@@ -1,4 +1,6 @@
 import Drawing from 'dxf-writer';
+import { planFullPocket } from './full-contour-cam.js';
+export { cutterReachesPoint } from './full-contour-cam.js';
 
 export const defaultCam = {
   toolDiameter: 6, fluteLength: 22, stepDown: 3, stepoverPercent: 45,
@@ -98,6 +100,14 @@ export function insideFinishedContour(mouth, contour) {
   return inside;
 }
 
+function fixtureFace(stock) {
+  if(!stock.laminated) return convexLoop(stock.outline,'Binnenvlak');
+  if(stock.outline.length<3 || stock.outline.some(p=>!Number.isFinite(p.x)||!Number.isFinite(p.y)) ||
+      !stock.partContour?.length || Math.abs(area(stock.outline))<.001)
+    throw new Error('De contour van de gelamineerde boom is ongeldig.');
+  return convexLoop([{x:0,y:0},{x:stock.length,y:0},{x:stock.length,y:stock.width},{x:0,y:stock.width}],'Opspanvlak');
+}
+
 // Offset each edge by one tool radius. Each adjacent pair meets at the
 // corresponding cutter-centre corner, an exact construction for convex loops.
 function insetCorners(loop, radius, id) {
@@ -135,10 +145,11 @@ function planPocket(pocket, face, stock, cam) {
   if (!Number.isFinite(depth) || depth <= 0 || depth >= stock.thickness || depth > cam.fluteLength) {
     throw new Error(`${pocket.id}: infreesdiepte moet binnen de snijlengte en de wangdikte vallen.`);
   }
+  if(pocket.fullContour) return planFullPocket(pocket,stock,cam);
   if (pocket.openEdge) throw new Error(`${pocket.id}: een randopen huis vereist een aparte opspanning en bewerking.`);
   const loop = convexLoop(pocket.contour,pocket.id);
   if (loop.points.some(p => clearance(face.planes,p) < -EPS)) throw new Error(`${pocket.id}: het huis valt buiten het binnenvlak.`);
-  if (pocket.riserId && stock.partContour && !insideFinishedContour(loop.points,stock.partContour))
+  if ((pocket.riserId || stock.laminated) && stock.partContour && !insideFinishedContour(loop.points,stock.partContour))
     throw new Error(`${pocket.id}: de groef doorsnijdt de afgewerkte buitencontour.`);
   // Tolerance compensates the final coordinate rounding to 4 decimal places.
   const radius = cam.toolDiameter/2;
@@ -179,6 +190,12 @@ function planPocket(pocket, face, stock, cam) {
     }
   }
   const passes = Math.ceil(depth/cam.stepDown);
+  if(stock.laminated) {
+    const sweeps=ring.map((p,i)=>[p,ring[(i+1)%ring.length]]);
+    for(const [i,end] of relief.entries()) sweeps.push([ring[i],end]);
+    if(stock.partContour.some((p,i)=>sweeps.some(([a,b])=>segmentGap(p,stock.partContour[(i+1)%stock.partContour.length],a,b)<radius-.001)))
+      throw new Error(pocket.id+' · de frees doorbreekt de gebogen rand van de wang.');
+  }
   const ys = ring.map(p => p.y);
   const step = cam.toolDiameter*cam.stepoverPercent/100;
   const rows = Math.max(1, Math.ceil((Math.max(...ys) - Math.min(...ys)) / step));
@@ -188,6 +205,24 @@ function planPocket(pocket, face, stock, cam) {
 function checkNeighbours(operations, radius) {
   for (let i=0; i<operations.length; i++) for (let j=i+1; j<operations.length; j++) {
     const a=operations[i], b=operations[j];
+    if(a.fullContour || b.fullContour) {
+      if((a.riserId && !b.riserId && a.sharedWithTreads?.includes(b.treadId)) ||
+         (b.riserId && !a.riserId && b.sharedWithTreads?.includes(a.treadId))) continue;
+      const inside=(p,polygon)=>polygon.reduce((odd,a,i)=>{
+        const b=polygon[(i+1)%polygon.length];
+        return (a.y>p.y)!==(b.y>p.y) && p.x<a.x+(p.y-a.y)*(b.x-a.x)/(b.y-a.y)?!odd:odd;
+      },false);
+      const intersects=(from,to)=>{
+        const target=to.loop.points;
+        const hits=(a,b,reach)=>inside(a,target)||target.some((p,j)=>segmentGap(a,b,p,target[(j+1)%target.length])<=reach);
+        return from.loop.points.some((p,k)=>hits(p,from.loop.points[(k+1)%from.loop.points.length],EPS))
+          ||from.relief.some((p,k)=>hits(p,from.reliefRoots?.[k]??from.ring[k],radius+.001));
+      };
+      const reliefClash=a.relief.some((p,k)=>b.relief.some((q,j)=>
+        segmentGap(a.reliefRoots?.[k]??a.ring[k],p,b.reliefRoots?.[j]??b.ring[j],q)<=2*radius+.001));
+      if(intersects(a,b)||intersects(b,a)||reliefClash) throw new Error(a.id+' en '+b.id+' · freesgebieden raken elkaar.');
+      continue;
+    }
     // Disjoint convex polygons have a separating edge normal belonging to either polygon.
     const separated = [ [a,b], [b,a] ].some(([first, second]) =>
       first.loop.planes.some(({p,normal}) => second.loop.points.every(q=>dot(delta(q,p),normal) < -EPS)));
@@ -210,13 +245,13 @@ export function compileHousingJob(stock, parameters = defaultCam, metadata = {},
   for (const key of Object.keys(defaultCam)) cam[key] = validateCamField(key, parameters[key] ?? defaultCam[key]);
   if (cam.stepDown > cam.fluteLength) throw new Error('De ingestelde dieptestap is groter dan de snijlengte.');
   if (cam.plungeFeed > cam.cutFeed) throw new Error('De insteekvoeding is groter dan de snijvoeding.');
-  const face = convexLoop(stock.outline, 'Binnenvlak');
+  const face = fixtureFace(stock);
   const whole = stock.pockets.map(p => planPocket(p,face,stock,cam));
   checkNeighbours(whole, cam.toolDiameter/2);
   const plans = onlyPocketId ? whole.filter(op => op.id === onlyPocketId) : whole;
   if (onlyPocketId && plans.length !== 1) throw new Error('Selecteer een uniek tredehuis op deze wang.');
   // Count actual NC blocks before allocating raster, depth, SVG or export data.
-  const xyBlocks = op => 2*op.rows + op.ring.length*(op.relief.length ? 3 : 1);
+  const xyBlocks = op => op.fullContour ? op.raster.length-1+op.finish.length : 2*op.rows + op.ring.length*(op.relief.length ? 3 : 1);
   const expandedBlocks = plans.reduce((total,op) => total + 1 + op.passes*(3 + xyBlocks(op)), 11);
   const subroutines = expandedBlocks > 100000;
   const blocks = subroutines ? plans.reduce((total,op) => total + 3 + xyBlocks(op) + 4*op.passes, 11) : expandedBlocks;
@@ -225,10 +260,20 @@ export function compileHousingJob(stock, parameters = defaultCam, metadata = {},
     throw new Error(`Dit programma vraagt met baanherhaling ${blocks.toLocaleString('nl-NL')} bestandsregels. De grens is 100.000. ${advice}`);
   }
   const operations = plans.map(op => ({
-    ...op, raster:rasterRows(op.ring,op.rows),
+    ...op, raster:op.raster??rasterRows(op.ring,op.rows),
     levels:Array.from({length:op.passes},(_,i)=>-(i+1)*op.depth/op.passes)
   }));
-  return { stock, cam, operations, metadata, blocks, expandedBlocks, subroutines, onlyPocketId };
+  const machiningExtent=plans.some(op=>op.fullContour)?toolExtent(operations,cam.toolDiameter/2):null;
+  return { stock, cam, operations, metadata, blocks, expandedBlocks, subroutines, onlyPocketId, machiningExtent };
+}
+
+function toolExtent(operations,radius) {
+  const ext={minX:Infinity,minY:Infinity,maxX:-Infinity,maxY:-Infinity};
+  for(const op of operations) for(const p of [...op.ring,...op.relief]){
+    ext.minX=Math.min(ext.minX,p.x-radius);ext.maxX=Math.max(ext.maxX,p.x+radius);
+    ext.minY=Math.min(ext.minY,p.y-radius);ext.maxY=Math.max(ext.maxY,p.y+radius);
+  }
+  return ext;
 }
 
 // Keep the distinguishing suffix of long part marks. Hash rewritten input so
@@ -256,6 +301,11 @@ export function housingFileStem(stock, metadata = {}, onlyPocketId = '') {
   return pieces.filter(Boolean).join('_');
 }
 
+export const laminatedHousingDatum = {
+  nl:'G54 X0 Y0 ligt linksonder in de rechthoek rond de netto wangcontour. De vaste machine-as +X loopt van voet naar bordeskop. De vezels volgen de bocht. Z0 ligt op het binnenvlak en +Z wijst naar de spil.',
+  en:'G54 X0 Y0 lower left of net stringer profile envelope. Fixed X+ from foot to landing head. Grain follows the bend. Z0 inside face. Z+ towards spindle.'
+};
+
 export function writeLinuxCnc(job) {
   const { cam, stock, operations, metadata } = job;
   const lines = [
@@ -263,17 +313,23 @@ export function writeLinuxCnc(job) {
     '(File '+housingFileStem(stock,metadata,job.onlyPocketId)+')',
     stock.face==='underside'||stock.face==='top' ?
       '(G54 X0 Y0 lower left of rectangular blank. '+(stock.face==='underside'?'UNDERSIDE UP. Flip around X from top view.':'TOP FACE UP.')+' Z0 at machining face. Before profiling.)' :
+      stock.laminated ? '('+laminatedHousingDatum.en+')' :
       '(G54 X0 Y0 lower-left blank envelope. X+ uphill from low to high stair end. Z0 inside face. Z+ towards spindle.)',
     '(Single mounted centre-cut end mill D'+f(cam.toolDiameter)+' mm. Tool length offset OFF. No active G52/G92.)',
     '(Depth per pass max '+f(cam.stepDown)+' mm. Corner mode '+cam.cornerMode+'. Scope '+(job.onlyPocketId ? 'selected pocket' : 'whole beam')+'.)'
   ];
   function addCut(op) {
-    const points = [...op.raster.slice(1), op.ring[0]];
-    for (let i=0; i<op.ring.length; i++) {
+    const points = [...op.raster.slice(1), ...(op.finish??[op.ring[0]])];
+    for (let i=0; !op.finish && i<op.ring.length; i++) {
       if (op.relief.length) points.push(op.relief[i], op.ring[i]);
       points.push(op.ring[(i+1)%op.ring.length]);
     }
     points.forEach((p,i)=>lines.push('G1 '+xy(p)+(i === 0 ? ' F'+f(cam.cutFeed) : '')));
+  }
+  if(job.machiningExtent) {
+    const ext=job.machiningExtent;
+    lines.push('(Machine on supported blank before cutting its outside profile. Keep fixtures clear of cutter envelope)',
+      '(G54 cutter envelope X '+f(ext.minX)+' to '+f(ext.maxX)+' Y '+f(ext.minY)+' to '+f(ext.maxY)+' mm.)');
   }
   if (job.subroutines) {
     for (const [index,op] of operations.entries()) {
@@ -302,9 +358,11 @@ export function writeHousingDxf(stock, metadata = {}) {
   const issue = stock.issues?.find(item => item.level === 'error');
   if (issue) throw new Error(issue.message);
   if (!Number.isFinite(stock.thickness) || stock.thickness <= 0) throw new Error('Ongeldige wangdikte.');
-  convexLoop(stock.outline,'Binnenvlak');
+  fixtureFace(stock);
   for (const pocket of stock.pockets) {
-    convexLoop(pocket.contour,pocket.id);
+    if(!pocket.fullContour) convexLoop(pocket.contour,pocket.id);
+    else if(pocket.contour?.length<3 || !pocket.contour?.every(p=>Number.isFinite(p.x)&&Number.isFinite(p.y)))
+      throw new Error(pocket.id+' · ongeldige kamercontour.');
     if (!Number.isFinite(pocket.depth) || pocket.depth <= 0 || pocket.depth >= stock.thickness) {
       throw new Error(`${pocket.id}: ongeldige infreesdiepte voor de wang-DXF.`);
     }
@@ -322,7 +380,7 @@ export function writeHousingDxf(stock, metadata = {}) {
   const poly = points => drawing.drawPolyline(points.map(p=>[p.x,p.y]),true);
   select('OSS-FACE',7);
   poly(stock.outline);
-  if(stock.partContour) {
+  if(stock.partContour && !stock.laminated) {
     select('OSS-PART-REFERENCE',7);
     poly(stock.partContour);
   }

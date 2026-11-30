@@ -1,7 +1,8 @@
 import { prism, tube } from './components/solids.js';
 import { treadClearanceIssue } from './stair-validity.js';
-import { effectiveWel, housedRisers, nosingStrip, riserPlaneOffset, riserStock } from './timber-riser.js';
-import { buildTimberBalustrade } from './timber-balustrade.js';
+import { effectiveWel, usesRiserGrooves, rearFixedRisers, nosingStrip, riserPlaneOffset, riserStock } from './timber-riser.js';
+import { buildTimberBalustrade, buildPlanRail } from './timber-balustrade.js';
+import { heightOnLamination,scribeLaminationFoot } from './laminated-stringer.js';
 
 export const detailDefaults = { railSide:'none', railHeight:950, riserBoards:'none', riserThickness:18,
   riserPosition:'auto', riserTopInset:0, riserBottomInset:18 };
@@ -47,17 +48,17 @@ function topEdge(stringer) {
   return [a, point(a.x+axis.x*stringer.length,a.y+axis.y*stringer.length,a.z+axis.z*stringer.length)];
 }
 
-// Landing guards follow outside edges. The right side is the outside side
-// for the existing left-turn landing families; a straight landing has two
-// parallel, unobstructed strips.
-function crossing(stair,landing,side,a,b) {
+// Landing guards follow the perimeter on the outside of either turn.
+function crossing(stair,landing,inside,a,b) {
   const z=landing.elevation;
   const maxX=Math.max(...landing.points.map(v=>v.x))-stair.stringerThickness/2;
   const horizontal=(x,y)=>point(x,y,z);
   let corners=[];
-  if (stair.type==='quarter_turn') corners = side>0 ? [horizontal(a.x,b.y)] : [horizontal(b.x,a.y)];
+  if (stair.type==='quarter_turn') corners = inside ? [horizontal(a.x,b.y)] : [horizontal(b.x,a.y)];
   if (stair.type==='half_turn') {
-    const reach=side<0 ? maxX : a.x+Math.min(150,stair.landingLength/2);
+    // Cross the stairwell only where both lanes have landing decking below.
+    const start=stair.returnFlightOffset ? Math.max(a.x,b.x) : a.x;
+    const reach=inside ? Math.min(maxX,start+Math.min(150,stair.landingLength/2)) : maxX;
     corners=[horizontal(reach,a.y),horizontal(reach,b.y)];
   }
   const plan=cleanPath([horizontal(a.x,a.y),...corners,horizontal(b.x,b.y)]);
@@ -72,6 +73,8 @@ function crossing(stair,landing,side,a,b) {
 }
 
 function railParts(stair,geometry,side) {
+  const curved=geometry.stringers.find(b=>b.side===side && b.planLamination);
+  if(curved) return buildPlanRail(stair,curved);
   const parts=[], stations=[], tops=[];
   const detailed=['classic','modern'].includes(stair.timberDetail);
   const segments=[];
@@ -86,16 +89,17 @@ function railParts(stair,geometry,side) {
     }
     return [a,b];
   };
-  function addSegment(a,b,bottomAt,landing) {
+  function addSegment(a,b,bottomAt,landing,surface=null) {
     const horizontal=Math.hypot(b.x-a.x,b.y-a.y);
     if (horizontal<1e-6) return;
     if (detailed) {
-      segments.push({a,b,landingZ:landing?bottomAt(a).z:null});
+      segments.push({a,b,landingZ:landing?bottomAt(a).z:null,surface});
       return;
     }
     const count=Math.max(1,Math.ceil(horizontal/920));
     const grade=landing ? 0 : (b.z-a.z)/(horizontal*horizontal);
     function postFaces(bottom,top,radius,sides) {
+      if(surface) return scribeLaminationFoot(tube(bottom,top,radius,sides),surface);
       // Scribe the bottom of the vertical post to the sloping top face.
       return tube(bottom,top,radius,sides).map(face=>face.map(v=>Math.abs(v.z-bottom.z)>1e-7 ? v :
         {...v,z:v.z+grade*((v.x-bottom.x)*(b.x-a.x)+(v.y-bottom.y)*(b.y-a.y))}));
@@ -111,7 +115,7 @@ function railParts(stair,geometry,side) {
       stations.push(p);
       const bottom=bottomAt(p),top={...p,z:p.z+h};
       const radius=Math.min(13,stair.stringerThickness*.45);
-      parts.push({id:`${id}-ST-${stations.length}`,label:'Leuningstijl '+label,kind:'member',role:'post',material:'galvanized',diameterMm:2*radius,lengthMm:distance(bottom,top),faces:postFaces(bottom,top,radius,10)});
+      parts.push({id:`${id}-ST-${stations.length}`,label:'Leuningstijl '+label,kind:'member',role:'post',material:'galvanized',diameterMm:2*radius,lengthMm:distance(bottom,top),faces:postFaces(bottom,top,radius,10),...(surface?{supportBeamId:surface.id}:{})});
     }
     const n=Math.ceil(horizontal/115);
     for(let i=1;i<n;i++) {
@@ -120,7 +124,7 @@ function railParts(stair,geometry,side) {
       const bottom=bottomAt(p);
       const top={...p,z:p.z+h};
       parts.push({id:`${id}-SP-${parts.length+1}`,label:'Balusterspijl '+label,kind:'member',role:'baluster',material:'galvanized',
-        diameterMm:12,lengthMm:distance(bottom,top),faces:postFaces(bottom,top,6,8)});
+        diameterMm:12,lengthMm:distance(bottom,top),faces:postFaces(bottom,top,6,8),...(surface?{supportBeamId:surface.id}:{})});
     }
     tops.push({...a,z:a.z+h},{...b,z:b.z+h});
   }
@@ -133,13 +137,17 @@ function railParts(stair,geometry,side) {
       const l=geometry.landings[i-1];
       // Across the short inside corner a single diagonal avoids an S-turn
       // with two fittings closer together than the width of the rail.
-      const corners=detailed&&stair.type==='quarter_turn'&&side>0?[]:crossing(stair,l,side,end,start);
+      const inside=side===(stair.turnDirection==='right'?-1:1);
+      const corners=detailed&&stair.type==='quarter_turn'&&inside?[]:crossing(stair,l,inside,end,start);
       const route=cleanPath([end,...corners,start]);
       for(let k=1;k<route.length;k++) addSegment(route[k-1],route[k],p=>({...p,z:l.elevation}),true);
     }
     for(const beam of beams) {
       const [a,b]=railingEdge(beam);
-      addSegment(a,b,p=>p,false);
+      // Keep the grip height referenced to the flight. The posts terminate
+      // on the curved wood below this datum at their actual stations.
+      const surface=beam.lamination?{id:beam.id,zero:beam.vertices[0].x,path:beam.lamination.outerPath}:null;
+      addSegment(a,b,surface?p=>({...p,z:heightOnLamination(surface.path,p.x-surface.zero)}):p=>p,false,surface);
       end=b;
     }
   }
@@ -172,19 +180,23 @@ function strip(polygon,front,direction,from,to) {
 
 function riserParts(stair,geometry) {
   const parts=[], rise=geometry.dimensions.rise;
-  const add=(id,points,bottom,top,direction)=>{
+  const rearFixed=rearFixedRisers(stair);
+  const baseElevation=(lower,level)=>rearFixed && lower ? lower.elevation-lower.thickness : level;
+  const contactWith=lower=>rearFixed && lower ? {rearContact:{hostId:lower.id,overlapMm:lower.thickness}} : {};
+  const add=(id,points,bottom,top,direction,lower)=>{
     if(points.length<3 || top<=bottom) return;
     const planArea=Math.abs(points.reduce((s,p,i)=>{
       const q=points[(i+1)%points.length];
       return s+p.x*q.y-q.x*p.y;
     },0))/2;
     parts.push({id,label:'Houten stootbord',kind:'plate',material:'timber',heightMm:top-bottom,...riserStock(points,direction,top-bottom,stair.riserThickness,bottom),
-      direction,thicknessMm:stair.riserThickness,volumeM3:planArea*(top-bottom)/1e9,faces:prism(points,bottom,top)});
+      direction,...contactWith(lower),thicknessMm:stair.riserThickness,volumeM3:planArea*(top-bottom)/1e9,faces:prism(points,bottom,top)});
   };
   // Standard boards stand vertically against the lower tread back and below
   // the next tread. The optional manual profile remains an explicit sloped detail.
-  const addStraight=(t,flight)=>{
-    const height=rise-t.thickness,thickness=stair.riserThickness;
+  const addStraight=(t,flight,lower)=>{
+    const bottom=baseElevation(lower,t.elevation-rise),top=t.elevation-t.thickness;
+    const height=top-bottom,thickness=stair.riserThickness;
     if(height<=0) return;
     const nose=Number(stair.nosing)||0;
     const d=t.direction,normal={x:-d.y,y:d.x};
@@ -195,14 +207,13 @@ function riserParts(stair,geometry) {
     const a={x:centre.x-normal.x*halfClear,y:centre.y-normal.y*halfClear};
     const b={x:centre.x+normal.x*halfClear,y:centre.y+normal.y*halfClear};
     const at=(side,x,z)=>({x:(side?b.x:a.x)+d.x*x,y:(side?b.y:a.y)+d.y*x,z});
-    const bottom=t.elevation-rise,top=t.elevation-t.thickness;
     if(stair.riserPosition!=='manual'){
       const points=[at(0,0,0),at(0,thickness,0),at(1,thickness,0),at(1,0,0)];
       const profileContour=[{x:0,y:0},{x:thickness,y:0},{x:thickness,y:height},{x:0,y:height}];
       const width=Math.hypot(b.x-a.x,b.y-a.y);
       parts.push({id:t.id+'-SB',label:'Houten stootbord',kind:'plate',role:'riser',material:'timber',
         heightMm:height,developedHeightMm:height,topInsetMm:0,bottomInsetMm:thickness,
-        profileContour,...riserStock(points,d,height,thickness,bottom),thicknessMm:thickness,
+        profileContour,...riserStock(points,d,height,thickness,bottom),...contactWith(lower),thicknessMm:thickness,
         volumeM3:width*height*thickness/1e9,faces:prism(points,bottom,top)});
       return;
     }
@@ -227,29 +238,36 @@ function riserParts(stair,geometry) {
   };
   for(const flight of geometry.flights) {
     const treads=geometry.treads.filter(t=>t.flightIndex===flight.index);
+    let lower=geometry.landings.find(landing=>landing.level===flight.firstRiser);
     for(const t of treads) {
-      const offset=stair.wel!=null ? effectiveWel(stair) : housedRisers(stair)?stair.wellatWidth:Math.max(0,stair.nosing-stair.riserThickness);
+      const offset=stair.wel!=null || (usesRiserGrooves(stair) && stair.riserPosition!=='manual')
+        ? effectiveWel(stair) : Math.max(0,stair.nosing-stair.riserThickness);
       if(geometry.dimensions.family.winder){
         const footprint=t.riserSeat?.points??strip(t.points,t.frontEdge[0],t.direction,0,stair.riserThickness);
-        add(t.id+'-SB',footprint,t.elevation-rise,t.elevation-t.thickness,t.direction);
-      } else addStraight(t,flight);
+        add(t.id+'-SB',footprint,baseElevation(lower,t.elevation-rise),t.elevation-t.thickness,t.direction,lower);
+      } else addStraight(t,flight,lower);
       if(stair.wellatType==='chamfered') {
         const trim=nosingStrip(t,stair,strip,offset,rise-t.thickness);
         if(trim) parts.push(trim);
       }
+      lower=t;
     }
     const last=treads.at(-1);
     if (!last) continue;
     const landing=geometry.landings.find(item=>item.level===last.level+1);
     const endZ=landing?landing.elevation-landing.thickness:last.elevation+rise;
+    const terminalBase=baseElevation(last,last.elevation);
     const terminalId=`${stair.mark}-V${flight.index+1}-UIT-SB`;
     if(last.exitRiserSeat){
-      add(terminalId,last.exitRiserSeat.points,last.elevation,endZ,last.exitRiserSeat.direction);
+      add(terminalId,last.exitRiserSeat.points,terminalBase,endZ,last.exitRiserSeat.direction,last);
       continue;
     }
     let ref,direction=last.direction;
     if(geometry.dimensions.family.winder) {
-      const terminals=[1,-1].map(side=>geometry.stringers.filter(b=>b.side===side).at(-1)?.vertices?.[1]);
+      const terminals=[1,-1].map(side=>{
+        const beam=geometry.stringers.filter(b=>b.side===side).at(-1);
+        return beam?.planLamination?.stations.at(-1).face ?? beam?.vertices?.[1];
+      });
       if (terminals.some(p=>!p)) continue;
       const [a,b]=terminals, length=Math.hypot(a.x-b.x,a.y-b.y);
       direction={x:(b.y-a.y)/length,y:(a.x-b.x)/length};
@@ -269,7 +287,7 @@ function riserParts(stair,geometry) {
         y:ref.y+normal.y*side*half+direction.y*along});
       footprint=[point(-1,0),point(-1,thickness),point(1,thickness),point(1,0)];
     }
-    add(terminalId,footprint,last.elevation,endZ,direction);
+    add(terminalId,footprint,terminalBase,endZ,direction,last);
   }
   return parts;
 }

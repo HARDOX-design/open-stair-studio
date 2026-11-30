@@ -1,0 +1,12 @@
+{
+  "app": "Open Stair Studio",
+  "project": { "name": "Stairplan S5HL6N · halfslag met bordes", "number": "S5HL6N", "revision": "A" },
+  "units": "mm",
+  "stair": {
+    "mark": "HL-01", "name": "Halfslagtrap met bordes", "type": "half_turn", "turnDirection": "right",
+    "floorHeight": 2600, "risers": 13, "landingRiser": 6, "going": 223,
+    "width": 858, "laneGap": 62, "stringerThickness": 32,
+    "landingLength": 864, "returnFlightOffset": 40, "nosing": 0, "wel": 30,
+    "railSide": "none", "riserBoards": "none"
+  }
+}

@@ -14,14 +14,14 @@
       {:else if path.closed}<polygon class={path.mode} points={path.svg}/>
       {:else}<polyline class={path.mode} points={path.svg}/>{/if}
     {/each}
-    {#if diagram.spanX > .001}
+    {#if view.showEnvelope!==false && diagram.spanX > .001}
       <g class="dim">
         <path d={'M'+diagram.a.x+','+(diagram.a.y+1.4)+'V'+(xDimY+1.6)+'M'+diagram.b.x+','+(diagram.a.y+1.4)+'V'+(xDimY+1.6)+'M'+diagram.a.x+','+xDimY+'H'+diagram.b.x}/>
         <path d={'M'+(diagram.a.x-1)+','+(xDimY+1)+'l2,-2 M'+(diagram.b.x-1)+','+(xDimY+1)+'l2,-2'}/>
       </g>
       <text x={(diagram.a.x+diagram.b.x)/2} y={xDimY+3.9} text-anchor="middle">{mm(diagram.spanX)}</text>
     {/if}
-    {#if diagram.spanY > .001}
+    {#if view.showEnvelope!==false && diagram.spanY > .001}
       <g class="dim">
         <path d={'M'+(diagram.b.x+1.4)+','+diagram.a.y+'H'+(yDimX+1.6)+'M'+(diagram.b.x+1.4)+','+diagram.b.y+'H'+(yDimX+1.6)+'M'+yDimX+','+diagram.a.y+'V'+diagram.b.y}/>
         <path d={'M'+(yDimX-1)+','+(diagram.a.y+1)+'l2,-2 M'+(yDimX-1)+','+(diagram.b.y+1)+'l2,-2'}/>
@@ -38,6 +38,7 @@
   figcaption span,p{font-size:10px;color:#45595f;}p{margin:auto 9px 0;padding:3px 0 6px;}
   svg{width:100%;max-height:240px;display:block;}.wood{fill:#eddfc5;stroke:#51432f;stroke-width:.45;stroke-linejoin:round;}
   .joint{fill:#c6dfd4;stroke:#426950;stroke-width:.4;stroke-dasharray:1.4 .65;}
+  .support{fill:#dbe3e7;stroke:#526873;stroke-width:.4;stroke-linejoin:round;}
   .edge{fill:none;stroke:#147283;stroke-width:.7;stroke-linejoin:round;}.dim{stroke:#4a5c60;stroke-width:.22;fill:none;}
   text{font:2.7px var(--oa-font-mono,monospace);fill:#26393e;}
   @media print{figcaption{font-size:9pt;padding:1.4mm 2mm 0;}svg{width:120mm;height:65mm;max-height:none;align-self:center;}p,figcaption span{font-size:7.4pt;}p{padding:.6mm 0 1mm;}}

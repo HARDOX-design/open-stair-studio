@@ -2,6 +2,12 @@
 
 OpenAEC desktopsoftware voor parametrisch trapontwerp, berekeningen, werkvoorbereiding, CNC-voorbereiding en IFC4-uitwisseling.
 
+## Nieuw in 0.13.26
+
+- Open **Start → Rekenvoorbeeld glasplaat → Platen doorrekenen**. Vergelijk de vier hoeken, de middens van de glasranden en het plaatveld, intact en na breuk. Het plaatblad toont de spanning, verplaatsing en contactdruk op de twee oplegbanden. Het voorbeeld gebruikt fictieve belastingen en productgegevens. [Rekenmethode en toepassingsgebied](https://github.com/OpenAEC-Foundation/open-stair-studio/blob/v0.13.26/docs/glasoverstek.md)
+- Kies voor de glazen trap een bordes of een smalle eindplaat met instelbare diepte en vloeroverlap. IFC4 en IFCX alpha bevatten de resultaten per paneel, lastpositie en glastoestand. [Voorbeeldproject met beide BIM-exports](https://github.com/OpenAEC-Foundation/open-stair-studio/raw/refs/tags/v0.13.26/output/bim/Glasplaat-plaatberekening.zip)
+- Bij houten trappen zijn de volledige trede- en stootbordcontouren, de overgang van gelamineerde bomen naar een bordes en de in plattegrond gebogen bomen uitgewerkt voor werkvoorbereiding en CNC. Met de zichtkubus en de instelbare doorsnedebox kun je de aansluitingen in 3D bekijken.
+
 ## Nieuw in 0.13.25
 
 - Stel in het onder- en bovenkwart per TD-nummer de draaihoek en de verschuiving van de stootbordlijn in. Eén grenswijziging werkt door in beide aangrenzende zaagcontouren. Het rechte tussenstuk houdt zijn aansluitlijnen.

@@ -1,6 +1,6 @@
 import earcut from 'earcut';
 import Drawing from 'dxf-writer';
-import { housedRisers, riserPlaneOffset } from './timber-riser.js';
+import { housedRisers, rearFixedRisers, riserPlaneOffset } from './timber-riser.js';
 import { signedMeshVolume } from './components/solids.js';
 
 const round=n=>Number(n.toFixed(3));
@@ -15,9 +15,11 @@ export function makeCutStringer(stair,flight,side,normal,rise) {
   const going=Number(stair.going), treadThickness=Number(stair.treadThickness);
   const thickness=Number(stair.stringerThickness), depth=Number(stair.stringerDepth);
   const nose=Number(stair.nosing)||0;
-  const entry=flight.index>0?1:0;
+  const onLanding=flight.index>0 && rearFixedRisers(stair);
+  const entry=flight.index>0 && !onLanding?1:0;
   const rearSeat=riserPlaneOffset(stair)+(housedRisers(stair)?Number(stair.riserThickness):0);
-  const startX=entry?-going:-nose;
+  const bearing=onLanding?Math.min(going/2,thickness):0;
+  const startX=entry?-going:-nose-bearing;
   const top=[];
   if(entry){
     const landingZ=flight.firstRiser*rise-Number(stair.landingThickness||treadThickness);
@@ -25,7 +27,11 @@ export function makeCutStringer(stair,flight,side,normal,rise) {
   }
   for(let step=0;step<flight.treadCount;step++){
     const z=(flight.firstRiser+step+1)*rise-treadThickness;
-    const seatStart=step===0 && !entry ? startX : step*going-nose+rearSeat;
+    const seatStart=step===0 && !entry ? -nose : step*going-nose+rearSeat;
+    if(step===0 && onLanding) {
+      const bevel=Math.min(rise*bearing/going,(rise-treadThickness)/2);
+      top.push({x:startX,z:z-bevel});
+    }
     top.push({x:seatStart,z},{x:(step+1)*going-nose+rearSeat,z});
   }
   const compact=top.filter((p,i)=>i===0||p.x!==top[i-1].x||p.z!==top[i-1].z);
@@ -33,7 +39,12 @@ export function makeCutStringer(stair,flight,side,normal,rise) {
   const intercept=Math.min(...compact.map(p=>p.z-slope*(p.x-startX)))-depth;
   const endX=flight.treadCount*going-nose+rearSeat;
   const bottomAt=x=>intercept+slope*(x-startX);
-  const section=[...compact,{x:endX,z:bottomAt(endX)},{x:startX,z:bottomAt(startX)}];
+  const supportZ=onLanding?flight.firstRiser*rise:-Infinity;
+  const bottom=[{x:endX,z:Math.max(bottomAt(endX),supportZ)}];
+  const knee=startX+(supportZ-intercept)/slope;
+  if(knee>startX && knee<endX) bottom.push({x:knee,z:supportZ});
+  bottom.push({x:startX,z:Math.max(bottomAt(startX),supportZ)});
+  const section=[...compact,...bottom];
   const sectionArea=area(section);
   if(!(sectionArea>0&&depth>0&&thickness>0))throw new Error('Ongeldige keepboomdoorsnede.');
   const centerY=side*(Number(stair.width)/2-thickness/2);

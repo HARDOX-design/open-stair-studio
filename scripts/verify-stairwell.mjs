@@ -12,6 +12,14 @@ for (const name of ['trappenhuis-beton','trappenhuis-spil','trappenhuis-vlizotra
   assert.deepEqual(readProject(JSON.parse(JSON.stringify(model))),model);
 }
 const legacy=readProject(sample('rekenvoorbeeld-clt'));
+const loftProject = readProject(sample('trappenhuis-vlizotrap'));
+const loftParams = loftProject.stairwell.instances.find(instance => instance.type === 'loft').params;
+assert.deepEqual([loftParams.frameEndGap, loftParams.frameSideGap], [8, 10]);
+Object.assign(loftParams, {openingLength:1400, openingWidth:700, frameEndGap:5, frameSideGap:7.5});
+const reopened = readProject(JSON.parse(JSON.stringify(loftProject)));
+const fitted = assembleWell(reopened.stairwell).find(a => a.instance.type === 'loft');
+assert.equal(fitted.metrics.find(m => m.label === 'Buitenlengte luikkast').value, 1390);
+assert.equal(fitted.metrics.find(m => m.label === 'Buitenbreedte luikkast').value, 685);
 assert.deepEqual(legacy.stairwell,emptyWell);
 assert.equal(legacy.stair.railSide,'none');
 assert.equal(legacy.stair.riserBoards,'none');

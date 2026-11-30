@@ -1,4 +1,5 @@
 import earcut from 'earcut';
+import { postCapFaces } from './laminated-stringer.js';
 
 // A triangulated long cheek edge can meet several shorter edges of the
 // neighbouring pocket walls. Split it at their existing vertices. A fan
@@ -44,7 +45,9 @@ export function tessellate(part, toLocal, options = {}) {
     if (!indices.has(k)) {coordinates.push(xyz); indices.set(k,coordinates.length);}
     return indices.get(k);
   };
-  for (const face of part.faces) {
+  const turnedPost=part.profileStations && ['newel','baluster'].includes(part.role);
+  const faces=turnedPost ? part.faces.flatMap((f,i)=>i<2 && f.length>3 ? postCapFaces(f) : [f]) : part.faces;
+  for (const face of faces) {
     const loop = face.map(vertex);
     if (loop.length < 3 || new Set(loop).size !== loop.length) throw new Error('Ongeldige contour in '+part.label+'.');
     if (loop.length === 3) { triangles.push(loop); continue; }

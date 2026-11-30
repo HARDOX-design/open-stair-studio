@@ -1,11 +1,17 @@
+import { glassEdgeChecks } from './glass-edge-design.js';
+import { buildGlassPlatePlan, addGlassPlateChecks, panelSelfWeight } from './glass-plate-design.js';
+
 // Local model units are mm. Internally use N, N/mm and N·mm.
 const basis = 'Constructie · belastingen';
 const glass = 'Constructie · glas en wang';
+const edgeDesign = 'Constructie · glasoverstek';
+const plateDesign = 'Constructie · plaatberekening';
 const wood = 'Constructie · huls en koker';
 const joint = 'Constructie · verbindingen';
 const number = (key,label,unit,group,max,initial=0,min=0) =>
   ({key,label,unit,group,type:'number',default:initial,min,max,step:'any'});
 const ref = (key,label,group) => ({key,label,group,type:'text',unit:'',default:'',maxLength:160});
+const reportOnly = field => ({...field,visibleWhen:p=>p.glassPlateMethod!=='internal'});
 const common = [
   ref('designBasis','Projectnota met revisie, lastcombinaties en toepassingsgebied',basis),
   number('designG','Gk totaal op projectie, inclusief toegerekend eigen gewicht','kN/m²',basis,100),
@@ -17,11 +23,37 @@ const common = [
   ref('detailBasis','Detailrapport voor werkelijke verbinding, randafstanden en ondergrond',joint),
 ];
 export const glassDesignFields = [...common,
+  {key:'glassPlateMethod',label:'Toetsing vrije hoeken en randen',group:plateDesign,type:'select',default:'report',
+    options:[['internal','Plaatberekening in Studio'],['report','Extern plaat- of proefrapport']]},
+  ...[
+    number('glassPlatePatch','Zijde vierkante lastafdruk Qk','mm',plateDesign,1600),
+    number('glassPlateBedding','Effectieve verticale beddingstijfheid per oppervlakte','N/mm³',plateDesign,10000),
+    number('glassPlatePadRd','Toelaatbare lokale druk op de oplegging, intact en na breuk','MPa',plateDesign,1000),
+    number('glassPlateExtraG','Overige blijvende vlaklast op het glas, exclusief glas en folie','kN/m²',plateDesign,100),
+    number('glassPlateFilmDensity','Volumieke massa tussenlaag','kg/m³',plateDesign,3000,1070,1),
+    number('glassPlateGammaGInf','UGT-factor gunstige permanente last op glas','–',plateDesign,1,1),
+    ref('glassPlateContactBasis','Onderbouwing lastafdruk, bedding en toepassing van het plaatmodel',plateDesign),
+  ].map(f=>({...f,visibleWhen:p=>p.glassPlateMethod==='internal'})),
   ref('glassResidualBasis','Rapport resttoestand na breuk en borging opleggingen',glass),
   number('glassResidualFd','Toelaatbare spanning overblijvende glasbladen na breuk','MPa',glass,200),
   number('glassResidualLimit','Vervormingsgrens resttoestand','mm',glass,200),
-  number('glassStrip','Effectieve strook bij puntlast, ook aan rand en hoek','mm',glass,1800),
+  reportOnly(number('glassStrip','Effectieve strook bij puntlast, ook aan rand en hoek','mm',glass,1800)),
   number('glassFd','Kleinste ontwerpbuigsterkte van de dragende glasbladen','MPa',glass,200),
+  reportOnly(ref('glassEdgeBasis','Randdetailrapport voor effectieve strook, oplegvervorming en randkwaliteit',edgeDesign)),
+  reportOnly(number('glassEdgeStrip','Aangetoonde meewerkende strookbreedte boven één oplegband','mm',edgeDesign,1800)),
+  number('glassEdgeFd','Ontwerptreksterkte bewerkte glasrand','MPa',edgeDesign,200),
+  number('glassEdgeBaseMovement','Bovengrens zakking en rotatie aan de rand uit het oplegmodel, ook na breuk','mm',edgeDesign,200),
+  reportOnly(number('glassEdgeStabilizingG','Gunstige rekenwaarde blijvend gewicht op alleen de glasplaat','kN/m²',edgeDesign,100)),
+  ...['Tread','Arrival'].flatMap(family=>{
+    const group='Constructie · plaatbewijs '+(family==='Tread'?'treden':'aankomst');
+    const key='glassEdge'+family;
+    return [ref(key+'Report','Plaat-/contactrapport of proef voor de volledige rand en hoek · revisie',group),
+      number(key+'Rd','Resterende randpuntlastweerstand bij ongunstige G en vlaklast, intact','kN',group,1000),
+      number(key+'Movement','Grootste absolute randverplaatsing bij BGT uit het plaatrapport','mm',group,300),
+      number(key+'ResidualRd','Resterende randpuntlastweerstand na één dragend bladbreuk','kN',group,1000),
+      number(key+'ResidualMovement','Grootste absolute randverplaatsing na breuk uit het plaatrapport','mm',group,300)]
+      .map(reportOnly);
+  }),
   number('glassCarrierMRd','Momentweerstand per volledige zaagtandwang incl. inkepingen','kNm',glass,1000),
   number('glassCarrierEI','Ondergrens equivalente verticale EI per wang op horizontale projectie','kNm²',glass,1e7),
   number('glassSeatRd','Verticale Rd per complete tredeoplegging bij randlast','kN',joint,1000),
@@ -56,10 +88,11 @@ function calculation(p) {
   const checks=[],connections=[],notes=[];
   const known = typeof p.designBasis==='string' && Boolean(p.designBasis.trim());
   const documented = typeof p.detailBasis==='string' && Boolean(p.detailBasis.trim());
-  function check(id,label,phase,demand,capacity,unit,note,partIds,detail=false,eligible=true) {
+  function check(id,label,phase,demand,capacity,unit,note,partIds,detail=false,eligible=true,inputs,exclusive=false) {
     const valid=Number.isFinite(demand) && Number.isFinite(capacity) && capacity>0;
-    const status=eligible&&valid&&demand>capacity?'fail':eligible&&valid&&known&&(!detail||documented)?'pass':'open';
-    checks.push({id,label,phase,status,demand:clean(demand),capacity:clean(positive(capacity)),unit,note,partIds});
+    const exceeded=exclusive ? demand>=capacity : demand>capacity;
+    const status=eligible&&valid&&exceeded?'fail':eligible&&valid&&known&&(!detail||documented)?'pass':'open';
+    checks.push({id,label,phase,status,demand:clean(demand),capacity:clean(positive(capacity)),unit,note,partIds,...(inputs ? {inputs} : {})});
     return id;
   }
   const open=(id,label,note,parts)=>check(id,label,'Detail',NaN,NaN,'',note,parts);
@@ -85,51 +118,83 @@ function deflectionBound(moment,span,overhang,EI) {
 }
 const round=n=>Number(n.toFixed(2)).toLocaleString('nl-NL');
 
+function addGlassStripChecks(r,p,t,key,label,parts,G,Q,P,g,u,L,edge) {
+  const b=p.glassStrip<=t.d?positive(p.glassStrip):NaN;
+  // All sheets equal; ignore shear coupling and the walking (wear) ply.
+  const n=p.layers-1, I=n*b*p.ply**3/12,W=n*b*p.ply**2/6;
+  const envelope=(fg,fq)=>Math.max(bending((fg*G+fq*Q)*b/1000,0,L,edge),
+    bending(fg*G*b/1000,fq*P,L,edge));
+  const context='Oplegassen '+round(L)+' mm, uitkraging '+round(edge)+' mm. '+n+' dragende glasbladen zonder schuifkoppeling. De bovenplaat telt als slijtlaag. De effectieve puntlaststrook moet binnen de plaatdiepte van '+round(t.d)+' mm passen.';
+  r.check(key+'-buiging',label+' · buigspanning per dragend glasblad','UGT',envelope(g,u)/W,p.glassFd,'MPa',context,parts);
+  r.check(key+'-doorbuiging',label+' · bovengrens elastische doorbuiging','BGT',deflectionBound(envelope(1,1),L,edge,70000*I),p.designLimit,'mm',context+' E glas 70.000 MPa.',parts);
+  const remaining=p.layers-2;
+  const residual=remaining>0&&p.glassResidualBasis?.trim();
+  r.check(key+'-rest-buiging',label+' · restbuiging na één dragend glasbladbreuk','Resttoestand',
+    remaining>0?envelope(1,1)/(remaining*b*p.ply**2/6):NaN,p.glassResidualFd,'MPa',
+    'Eén dragend blad uitgevallen; bovenste laag blijft slijtlaag. Losse resterende bladen zonder folieschuif. Aangenomen ongebroken draagpad en blijvende oplegging moeten in rapport worden aangetoond.',parts,false,residual);
+  r.check(key+'-rest-doorbuiging',label+' · elastische vervorming na glasbreuk','Resttoestand',
+    remaining>0?deflectionBound(envelope(1,1),L,edge,70000*remaining*b*p.ply**3/12):NaN,p.glassResidualLimit,'mm',
+    'Eén dragend blad uitgevallen. Rekenkundige bovengrens bij intacte opleggingen; borging tegen loskomen afzonderlijk aantonen.',parts,false,residual);
+}
+
 export function designGlass(s,carrierWidth,footLength,headLength) {
   const {p,stations,end}=s, r=calculation(p);
-  const G=positive(p.designG), Q=positive(p.designQ), P=positive(p.designP)*1000;
+  const platePlans=[];
+  // The carrier also bears fittings and railing. Allow a specified equivalent
+  // full-assembly load only if it at least includes the calculated panel load.
+  const actualGlassG=p.glassPlateMethod==='internal'?panelSelfWeight(p)+p.glassPlateExtraG:0;
+  const G=p.designG>=actualGlassG?positive(p.designG):NaN, Q=positive(p.designQ), P=positive(p.designP)*1000;
   const g=p.designGammaG, u=p.designGammaQ, edge=22+carrierWidth/2,L=p.width-2*edge;
   const groups=[stations.slice(0,-1),stations.slice(-1)];
   for(const group of groups) {
-    const t=group[0],key=t.kind==='landing'?'bordes':'treden',label=t.kind==='landing'?'Bordes':'Treden';
+    const t=group[0],key=t.kind==='landing'?t.prefix:'treden',label=t.kind==='landing'?t.label:'Treden';
     const parts=group.flatMap(st=>ids(p.layers,i=>st.prefix+'-glas-'+(i+1)));
-    const b=p.glassStrip<=t.d?positive(p.glassStrip):NaN;
-    // All sheets equal; ignore shear coupling and the walking (wear) ply.
-    const n=p.layers-1, I=n*b*p.ply**3/12,W=n*b*p.ply**2/6;
-    const envelope=(fg,fq)=>Math.max(bending((fg*G+fq*Q)*b/1000,0,L,edge),
-      bending(fg*G*b/1000,fq*P,L,edge));
-    const context='Oplegassen '+round(L)+' mm, uitkraging '+round(edge)+' mm. '+n+' dragende glasbladen zonder schuifkoppeling. De bovenplaat telt als slijtlaag. De effectieve puntlaststrook moet binnen de plaatdiepte van '+round(t.d)+' mm passen.';
-    r.check(key+'-buiging',label+' · buigspanning per dragend glasblad','UGT',envelope(g,u)/W,p.glassFd,'MPa',context,parts);
-    r.check(key+'-doorbuiging',label+' · bovengrens elastische doorbuiging','BGT',deflectionBound(envelope(1,1),L,edge,70000*I),p.designLimit,'mm',context+' E glas 70.000 MPa.',parts);
-    const remaining=p.layers-2;
-    const residualParts=group.flatMap(st=>ids(p.layers,i=>st.prefix+'-glas-'+(i+1)));
-    const residual=remaining>0&&p.glassResidualBasis?.trim();
-    r.check(key+'-rest-buiging',label+' · restbuiging na één dragend glasbladbreuk','Resttoestand',
-      remaining>0?envelope(1,1)/(remaining*b*p.ply**2/6):NaN,p.glassResidualFd,'MPa',
-      'Eén dragend blad uitgevallen; bovenste laag blijft slijtlaag. Losse resterende bladen zonder folieschuif. Aangenomen ongebroken draagpad en blijvende oplegging moeten in rapport worden aangetoond.',residualParts,false,residual);
-    r.check(key+'-rest-doorbuiging',label+' · elastische vervorming na glasbreuk','Resttoestand',
-      remaining>0?deflectionBound(envelope(1,1),L,edge,70000*remaining*b*p.ply**3/12):NaN,p.glassResidualLimit,'mm',
-      'Eén dragend blad uitgevallen. Rekenkundige bovengrens bij intacte opleggingen; borging tegen loskomen afzonderlijk aantonen.',residualParts,false,residual);
+    let edgeChecks;
+    if(p.glassPlateMethod==='internal'){
+      const plan=buildGlassPlatePlan(p,t,carrierWidth,key,label);
+      platePlans.push(plan);
+      edgeChecks=addGlassPlateChecks(r,p,t,plan,parts);
+    } else {
+      addGlassStripChecks(r,p,t,key,label,parts,G,Q,P,g,u,L,edge);
+      edgeChecks=[key+'-rest-buiging',key+'-rest-doorbuiging',...glassEdgeChecks(r,p,t,carrierWidth,key,label,parts)];
+    }
     // Max reaction at an axis: dead load over full panel; variable q where
     // its transverse influence is positive, or Q at the outer free edge.
     const posWidth=p.width/2+edge**2/(2*L);
-    const V=(g*G*p.width*t.d/2/1e6 + u*Math.max(Q*posWidth*t.d/1e6,P/1000*(1+edge/L)));
+    const internal=p.glassPlateMethod==='internal';
+    const panelArea=p.width*t.d/1e6;
+    // A pressure-only seat cannot carry more than the total downward load in
+    // a static solution. Its contact centre can move anywhere along the band.
+    const V=internal?g*G*panelArea+u*Math.max(Q*panelArea,P/1000):
+      g*G*panelArea/2+u*Math.max(Q*posWidth*t.d/1e6,P/1000*(1+edge/L));
     const check=r.check(key+'-oplegdruk',label+' · verticale reactie per oplegstoel','UGT',V,p.glassSeatRd,'kN',
-      'Groepsweerstand van glasband, stoel, onderband en wang bij de maatgevende drukverdeling en lastpositie.',group.flatMap(st=>['L','R'].map(side=>st.prefix+'-'+side+'-stoel')),true);
+      'Groepsweerstand van glasband, stoel, onderband en wang bij de maatgevende drukverdeling en lastpositie.'+
+      (internal?' Bovengrens groepsreactie per stoel bij evenwicht op drukopleggingen: de totale neerwaartse last op de plaat, inclusief toegerekende onderdelen.':''),
+      group.flatMap(st=>['L','R'].map(side=>st.prefix+'-'+side+'-stoel')),true);
     for(const st of group) for(const side of ['L','R']) {
       const id=st.prefix+'-'+side, focus=[id+'-onderband',id+'-stoel',id+'-glasband'];
+      const earWelds=st.prefix==='eindplaat'?s.parts.filter(part=>part.id.startsWith(id+'-oorlas-')).map(part=>part.id):[];
+      if(earWelds.length) focus.push(...earWelds,'kopflens-'+side);
       const wang=p.carrier==='glass'?ids(4,i=>'wang-'+side+'-glas-'+(i+1)):['wang-'+side];
       const deck=ids(p.layers,i=>st.prefix+'-glas-'+(i+1));
-      r.connect(id+'-oplegging',st.label+' · oplegstoel '+side,[...deck,...focus,...wang],focus,[check,key+'-rest-buiging',key+'-rest-doorbuiging'],
-        'Oplegband '+round(carrierWidth)+' × '+round(st.d-4)+' mm op stalen stoel, hart '+round(edge)+' mm uit de zijrand.');
+      const checks=[check,...edgeChecks];
+      if(earWelds.length) checks.push(r.open(id+'-oorlas','Eindplaat · gelaste oplegstoel '+side,
+        'Controleer de uitkragende stoel, beide oorlassen en de kopflens voor de lokale moment- en dwarskrachtoverdracht vóór en achter de onderband. De krachtverdeling hangt af van de vervorming van de band en de stoel.',focus));
+      r.connect(id+'-oplegging',st.label+' · oplegstoel '+side,[...deck,...focus,...wang],focus,checks,
+        'Glasplaat '+round(st.d)+' mm diep. Oplegband '+round(carrierWidth)+' × '+round(st.padLength)+' mm op stalen stoel, '+
+        round(st.supportStart+2-st.x)+' mm achter de neus en hart '+round(edge)+' mm uit de zijrand.');
     }
   }
-  const a=footLength/2,b=end-headLength/2,span=b-a,over=Math.max(a,end-b);
+  const a=footLength/2,b=s.headBearingX??end-headLength/2,span=b-a,over=Math.max(a,end-b);
   // Absolute influence area also covers a patterned qk on the opposite
   // lateral overhang acting through a negative longitudinal influence.
   const widthQ=p.width/2+edge**2/L,Pside=P*(1+edge/L);
   const wg=G*p.width/2000,wq=Q*widthQ/1000;
-  const moment=(fg,fq)=>fg*wg*Math.max(span**2/8,over**2/2)+
+  // The projected walking surface covers a plan location once. The extra
+  // dead load of overlapping sheets can act at most at the influence peak.
+  const overlap=Math.max(0,stations[0].d-p.going);
+  const extraDead=wg*overlap*(p.risers-1);
+  const moment=(fg,fq)=>fg*(wg*Math.max(span**2/8,over**2/2)+extraDead*Math.max(span/4,over))+
     fq*Math.max(wq*(span**2/8+over**2/2),Pside*Math.max(span/4,over));
   const carriers=['L','R'].flatMap(side=>p.carrier==='glass'?ids(4,i=>'wang-'+side+'-glas-'+(i+1)):['wang-'+side]);
   const body='Ligger op horizontale projectie tussen de harten van voet- en kopblok, L = '+round(span)+' mm. Rekenwaarden gelden voor de kleinste doorsnede, inkepingen en gekozen wangopbouw over het gehele traject.';
@@ -138,7 +203,7 @@ export function designGlass(s,carrierWidth,footLength,headLength) {
   for(const side of ['L','R']) for(const head of [false,true]) {
     const id=(head?'kop-':'voet-')+side, reach=head?end-a:b;
     // Full bounding tributary line includes the gaps between treads.
-    const V=(g*wg*reach**2/(2*span)+u*Math.max(wq*(reach**2+(end-reach)**2)/(2*span),Pside*reach/span))/1000;
+    const V=(g*(wg*reach**2/2+extraDead*reach)/span+u*Math.max(wq*(reach**2+(end-reach)**2)/(2*span),Pside*reach/span))/1000;
     const focus=head?['kopoplegging-'+side,'kopblok-'+side,'kopflens-'+side,...ids(2,i=>'kopanker-'+side+i)]:
       ['vloerplaat-'+side,'voetblok-'+side,...ids(4,i=>'voetanker-'+side+i)];
     const heads=head?ids(2,i=>'ankerkop-'+side+i):ids(4,i=>'voetankerkop-'+side+i);
@@ -147,7 +212,7 @@ export function designGlass(s,carrierWidth,footLength,headLength) {
     const checks=[r.check(id+'-reactie',desc+' · verticale groepsreactie','UGT',V,head?p.glassHeadRd:p.glassFootRd,'kN',
       head?'Weerstand inclusief excentrische console, flens, las, ankers en vloerrand.':'Drukreactie via voetblok en plaat naar vloer. Het anker draagt deze drukreactie niet.',focus,true)];
     if(head) {
-      const ecc=headLength/2+40, N=V*ecc/positive(p.glassHeadLever);
+      const ecc=s.headEccentricity??headLength/2+40, N=V*ecc/positive(p.glassHeadLever);
       checks.push(r.check(id+'-trek',desc+' · trek in de ankerrij','UGT',N,p.glassHeadNRd,'kN',
         'Excentriciteit tot vloerwand '+round(ecc)+' mm. De twee ankers liggen op één hoogte. De projecthefboom tot de drukzone mag hoogstens 22 mm zijn.',focus,true));
       checks.push(r.check(id+'-interactie',desc+' · trek en afschuiving','UGT',N/positive(p.glassHeadNRd)+V/positive(p.glassHeadVRd),1,'–',
@@ -155,11 +220,16 @@ export function designGlass(s,carrierWidth,footLength,headLength) {
     }
     r.connect(id,desc,partIds,focus,checks,head?'Twee horizontale vloerankers Ø12, plaatgaten Ø13,2 mm, lengte in de ondergrond 100 mm.':'Vier verticale vloerankers Ø12, plaatgaten Ø13,2 mm, lengte in de ondergrond 100 mm.');
   }
-  r.open('glas-resttoestand','Resttoestand · borging en fragmentretentie','Beoordeel de fragmentretentie, lokale plaat- en randspanningen, oplichten bij randlast en blijvende oplegging met het productrapport of een proef.',groups.flat().map(st=>st.prefix+'-glas-1'));
+  r.open('glas-resttoestand','Resttoestand · borging en fragmentretentie',
+    p.glassPlateMethod==='internal'?'Verifieer fragmentretentie, laagcontact na breuk, verschuiven van de glasplaat en blijvende borging op de twee oplegbanden met het productdetail of een proef.':
+    'Beoordeel de fragmentretentie, lokale plaat- en randspanningen, oplichten bij randlast en blijvende oplegging met het productrapport of een proef.',groups.flat().map(st=>st.prefix+'-glas-1'));
   r.open('wang-stabiliteit','Zijdelingse stabiliteit en borging','Verifieer stabiliteit van de vlucht en het bordes, trek- en schuifborging van de losse oplegbanden en de aansluiting op de hoofddraagconstructie.',carriers);
   if(p.guard!=='none') r.open('glas-balustrade','Balustradelasten en profielverbinding','Toets horizontale lijn- en puntlasten en hun overdracht via de staanders naar de wang.',s.parts.filter(q=>q.id.includes('-voet-')).map(q=>q.id));
   r.notes.push('Gk bevat per belaste projectie alle eigen gewichten, inclusief wang en leuning voor de hoofdligger. Bevestig de equivalente verdeling in de projectnota.');
-  return r.finish();
+  if(p.glassPlateMethod==='internal' && !Number.isFinite(G))
+    r.notes.push('Voor de wangen en de vloerankers is een totale Gk nodig die de berekende plaatlast van '+round(actualGlassG)+' kN/m² en de gewichten van de overige onderdelen dekt.');
+  if(overlap>0) r.notes.push('Overlappende glasplaten tellen per trede over '+round(overlap)+' mm extra mee voor Gk. De berekening plaatst deze extra permanente last op de ongunstigste positie voor de wang en de eindreacties.');
+  return {...r.finish(),...(platePlans.length?{platePlans}:{})};
 }
 
 export function designFloating(s,plateT) {

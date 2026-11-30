@@ -1,0 +1,70 @@
+{
+  "schema": "https://openaec.foundation/schemas/open-stair-studio/project-0.13.json",
+  "app": "Open Stair Studio",
+  "version": "0.13.0",
+  "units": "mm",
+  "status": "concept",
+  "project": {
+    "name": "Glasplaat op twee oplegbanden - fictief rekenvoorbeeld op Staircon-geometrie",
+    "number": "OSS-GL-FEM",
+    "revision": "A"
+  },
+  "stairEnabled": false,
+  "stair": null,
+  "designSelection": "rekenvoorbeeld-glasplaat",
+  "stairwell": {
+    "uid": "oss-glasplaat-rekenvoorbeeld",
+    "length": 4031.42,
+    "width": 1600,
+    "storeyHeight": 3073.4,
+    "slabThickness": 317.5,
+    "instances": [
+      {
+        "id": "rekenvoorbeeld-glasplaat",
+        "mark": "GL-15",
+        "type": "glass",
+        "storey": 0,
+        "x": 180,
+        "y": 290,
+        "rotation": 0,
+        "params": {
+          "risers": 16,
+          "width": 1022.64,
+          "going": 254,
+          "glassPlateDepth": 266.99,
+          "glassArrival": "floorPlate",
+          "glassEndDepth": 79.52,
+          "glassFloorOverlap": 38.1,
+          "landingDepth": 900,
+          "layers": 3,
+          "ply": 20,
+          "film": 1.75,
+          "finish": "plain",
+          "carrier": "glass",
+          "guard": "none",
+          "glassPlateMethod": "internal",
+          "glassPlatePatch": 50,
+          "glassPlateBedding": 1,
+          "glassPlatePadRd": 4,
+          "glassPlateExtraG": 0,
+          "glassPlateFilmDensity": 1070,
+          "glassPlateGammaGInf": 1,
+          "glassPlateContactBasis": "Fictief rekenvoorbeeld A. Lastvlak 50 x 50 mm op glas, twee lineair elastische drukbanden op een vaste ondergrond.",
+          "designBasis": "Fictief rekenvoorbeeld A. G en Q met factor 1 voor vergelijking van de lastposities. Geometrie ontleend aan Staircon.",
+          "designG": 2,
+          "designQ": 1,
+          "designP": 1,
+          "designGammaG": 1,
+          "designGammaQ": 1,
+          "designLimit": 4,
+          "glassFd": 40,
+          "glassEdgeFd": 35,
+          "glassResidualFd": 30,
+          "glassResidualLimit": 6,
+          "glassEdgeBaseMovement": 0.2,
+          "glassResidualBasis": "Fictieve resttoestand A. Een dragend glasblad gebroken, overblijvend blad op beide banden. Borging en fragmentretentie vergen productbewijs."
+        }
+      }
+    ]
+  }
+}

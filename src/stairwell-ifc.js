@@ -1,7 +1,8 @@
 import { tessellate } from './ifc-tessellate.js';
 import { stairMeasureProperties } from './ifc-stair-properties.js';
 import * as IFC from 'web-ifc';
-import { assembleWell, elevationOf, heightOn, kindNames, levelsFor, materialNames, readWell, typeOf } from './stairwell.js';
+import { assembleComponent, assembleWell, elevationOf, heightOn, kindNames, levelsFor, materialNames, readWell, typeOf } from './stairwell.js';
+import { prepareGlassPlateAnalysis } from './components/glass-plate-analysis.js';
 import { liftPlanFields } from './precast-plans.js';
 
 const enumeration = value => ({ type:3, value });
@@ -47,6 +48,14 @@ export async function createStairwellIfc(project, input, bim = {}) {
     const error = a.issues.find(i => i.level === 'error');
     if (error || !a.parts.length) throw new Error(a.instance.mark+' · '+(error?.text ?? 'Lege geometrie.'));
   }
+  // Capture each solved instance immediately. Large building exports can exceed
+  // the solver's bounded cache, while earlier instances still belong in this IFC.
+  for (const a of assemblies) {
+    while(a.structural?.platePlans?.some(panel=>panel.jobs.length>0)) {
+      await prepareGlassPlateAnalysis(a.structural);
+      a.structural=assembleComponent(a.instance,well).structural;
+    }
+  }
   const api = await library();
   const sid = api.CreateModel({schema:IFC.Schemas.IFC4, name:(project.number || 'OSS')+'-trappenhuis.ifc',
     description:['Design coordination of staircase components'], authors:['OpenAEC'], organizations:['OpenAEC'], authorization:'Concept'});
@@ -77,6 +86,10 @@ async function write(api, sid, project, well, assemblies, bim) {
   const kg = unit('MASSUNIT','KILO','GRAM');
   const metre = unit('LENGTHUNIT',null,'METRE'), kilonewton = unit('FORCEUNIT','KILO','NEWTON');
   const megapascal = unit('PRESSUREUNIT','MEGA','PASCAL');
+  const beddingUnit = e(IFC.IFCDERIVEDUNIT,[
+    e(IFC.IFCDERIVEDUNITELEMENT,unit('FORCEUNIT',null,'NEWTON'),count(1)),
+    e(IFC.IFCDERIVEDUNITELEMENT,unit('LENGTHUNIT','MILLI','METRE'),count(-3))
+  ],enumeration('USERDEFINED'),label('Beddingsconstante'));
   const derived = (kind,components) => e(IFC.IFCDERIVEDUNIT,
     components.map(([base,power])=>e(IFC.IFCDERIVEDUNITELEMENT,base,count(power))),enumeration(kind),null);
   const densityUnit = derived('MASSDENSITYUNIT',[[kg,1],[metre,-3]]);
@@ -117,6 +130,7 @@ async function write(api, sid, project, well, assemblies, bim) {
     else if (['kNm','kN·m','kN m'].includes(unitName)) {value = typed(IFC.IFCTORQUEMEASURE,v); explicitUnit = torqueUnit;}
     else if (unitName === 'kN/m²') {value = typed(IFC.IFCPLANARFORCEMEASURE,v); explicitUnit = surfaceLoadUnit;}
     else if (unitName === 'MPa' || unitName === 'N/mm²') {value = typed(IFC.IFCPRESSUREMEASURE,v); explicitUnit = megapascal;}
+    else if (unitName === 'N/mm³') {value = typed(IFC.IFCREAL,v); explicitUnit = beddingUnit;}
     else if (unitName === '–') value = typed(IFC.IFCRATIOMEASURE,v);
     else if (Number.isInteger(v)) value = count(v);
     else value = typed(IFC.IFCREAL,v);
@@ -144,6 +158,37 @@ async function write(api, sid, project, well, assemblies, bim) {
       if(!products.has(id))throw new Error(i.mark+' · constructief onderdeel ontbreekt: '+id);
       return products.get(id);
     };
+    for(const panel of result.platePlans??[]) {
+      const layers=[...products].filter(([id])=>panel.key==='treden'
+        ? /^trede-\d+-(glas|folie)-\d+$/.test(id)
+        : id.startsWith(panel.key+'-glas-') || id.startsWith(panel.key+'-folie-')).map(([,element])=>element);
+      const targets=[stair,...layers];
+      for(const state of panel.states) {
+        for(const load of state.cases) {
+          const values=[
+            property('Paneel',panel.label),property('Toestand',state.label),property('Lastpositie',load.label),
+            property('Aantal dragende glasbladen',state.plies),
+            property('Referentie verplaatsing','Ondergrond van beide oplegbanden'),
+            property('Status',checkLabels[load.status]),property('Rekenstatus',load.quality),
+            ...(load.reason?[property('Toelichting',load.reason)]:[])
+          ];
+          for(const [name,value,unitName] of [
+            ['Lastafdruk zijde',panel.patch,'mm'],['Maximale hoofdtrekspanning',load.stressMPa,'MPa'],
+            ['Grootste absolute verplaatsing',load.deflectionMm,'mm'],['Maximale banddruk',load.contactPressureMPa,'MPa'],
+            ['Spanning inclusief netverschil',load.stressUpper,'MPa'],['Verplaatsing inclusief netverschil',load.movementUpper,'mm'],
+            ['Banddruk inclusief netverschil',load.pressureUpper,'MPa'],['Relatief verschil laatste netten',load.convergence,'–'],
+            ['Relatieve evenwichtsfout',load.equilibriumError,'–'],['Buigspanning bij maatgevende combinatie',load.bendingMPa,'MPa'],
+            ['Dwarsschuifspanning bij maatgevende combinatie',load.shearMPa,'MPa'],
+            ['Aandeel dragend bandoppervlak',load.contactFraction,'–'],['Grens hoofdtrekspanning',state.limits.stressMPa,'MPa'],
+            ['Grens verplaatsing',state.limits.deflectionMm,'mm'],['Grens banddruk',state.limits.contactPressureMPa,'MPa']
+          ]) if(Number.isFinite(value)) values.push(property(name,value,unitName));
+          if(load.stressCase) values.push(property('Maatgevend voor spanning',load.stressCase));
+          if(load.movementCase) values.push(property('Maatgevend voor verplaatsing',load.movementCase));
+          if(load.pressureCase) values.push(property('Maatgevend voor banddruk',load.pressureCase));
+          addSet(keys,targets,'OSS_Glasplaat_'+[panel.key,state.id,load.id].join('_'),values);
+        }
+      }
+    }
     addSet(keys,stair,'OSS_ConstructieveBerekening',[
       property('Status',checkLabels[status]),property('Project',project.number||''),property('Revisie',project.revision||''),
       property('Grondslag',i.params.designBasis?.trim()||'Open'),
@@ -175,7 +220,9 @@ async function write(api, sid, project, well, assemblies, bim) {
         property('Deeltoets',c.label),property('Status',checkLabels[c.status]),property('Fase',c.phase||''),
         ...(Number.isFinite(c.demand)?[property('Rekenwaarde',c.demand,c.unit)]:[]),
         ...(Number.isFinite(c.capacity)?[property('Grenswaarde',c.capacity,c.unit)]:[]),
-        ...(c.unit?[property('Eenheid',c.unit)]:[]),...(c.note?[property('Toelichting',c.note)]:[])
+        ...(c.unit?[property('Eenheid',c.unit)]:[]),...(c.note?[property('Toelichting',c.note)]:[]),
+        ...(c.inputs??[]).filter(input=>Number.isFinite(input.value) || (typeof input.value==='string' && input.value.trim()))
+          .map(input=>property(input.label,input.value,input.unit))
       ]);
     }
   }
@@ -228,7 +275,7 @@ async function write(api, sid, project, well, assemblies, bim) {
   const materials = new Map(), glassStyles=new Map();
   const barTypes = new Map();
   let partCount = 0;
-  for (const {instance:i,parts,issues,metrics,precast,escape,structural} of assemblies) {
+  for (const {instance:i,parts,issues,metrics,precast,escape,structural,floorJoint} of assemblies) {
     const def = typeOf(i.type), level = byLevel.get(i.storey), keys = ['instance',i.id];
     const loc = placement(level.pos,axis(i.x,i.y,0,i.rotation)), relLoc = placement(loc);
     const railPos = placement(loc), railPartPos = placement(railPos), flightPos = placement(loc), treadPos = placement(flightPos);
@@ -240,8 +287,9 @@ async function write(api, sid, project, well, assemblies, bim) {
     const props = [property('Component',def.label),property('Vertrekbouwlaag',i.storey),...(i.params.accessHeight?[]:[property('Aankomstbouwlaag',i.storey+1)]),
       property('Hoogte',height,'mm'),property('PositieX',i.x,'mm'),property('PositieY',i.y,'mm'),property('Rotatie',i.rotation,'°')];
     for (const f of def.fields) {
+      if (f.visibleWhen && !f.visibleWhen(i.params)) continue;
       if (i.type==='concrete' && i.params.detailing!=='engineered' && f.group && f.key!=='detailing') continue;
-      const value = i.params[f.key];
+      const value = f.automatic && !i.params[f.key] ? f.automatic(i.params) : i.params[f.key];
       props.push(property(f.key,f.type === 'select' ? f.options.find(([key])=>key===value)[1] : value,f.unit,f.label));
     }
     const warnings = issues.filter(q => q.level === 'warning').map(q=>q.text);
@@ -346,6 +394,24 @@ async function write(api, sid, project, well, assemblies, bim) {
       partCount++;
       if(products.has(part.id))throw new Error('Dubbel onderdeelmerk binnen '+i.mark+': '+part.id);
       products.set(part.id,element);
+      if(part.panelSize) {
+        const {depth,width,thickness}=part.panelSize;
+        addSet(partKeys,element,'OSS_Plaatmaat',[
+          property('Plaatdiepte',depth,'mm'),property('Plaatbreedte',width,'mm'),property('Laagdikte',thickness,'mm')
+        ]);
+        if(part.panelRole==='floorPlate') {
+          addSet(partKeys,element,'OSS_Eindplaat',[
+            property('Functie','Eindplaat bij de verdiepingsvloer'),
+            property('Vloerrand vanaf eerste tredeneus',part.floorEdgeStationMm,'mm'),
+            property('Lengte boven sparing',depth-part.floorOverlapMm,'mm'),
+            property('Overlap met vloer',part.floorOverlapMm,'mm'),
+            property('Uitgelijnd met de referentievloer',Boolean(floorJoint)),
+            ...metrics.filter(m=>['Diepte vloersponning bij overlap','Diepte stoelsponning bij console'].includes(m.label))
+              .map(m=>property(m.label,m.value,m.unit)),
+            property('Oplegging','De beide zijbanden dragen de plaat. De overlap beschrijft de positie ten opzichte van de vloerrand.')
+          ]);
+        }
+      }
       if (part.material === 'concrete' && ['flight','landing'].includes(part.kind)) {
         const name = part.kind === 'flight' ? 'Qto_StairFlightBaseQuantities' : 'Qto_SlabBaseQuantities';
         const volume = e(IFC.IFCQUANTITYVOLUME, label('GrossVolume'), null, null, typed(IFC.IFCVOLUMEMEASURE, part.volumeM3), null);

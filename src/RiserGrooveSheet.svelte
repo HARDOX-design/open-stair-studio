@@ -41,7 +41,11 @@
       {/each}
       <p>Frees de groeven vóór de buitencontour. Leg het aangegeven vlak boven. Stel X0 Y0 in op de linkeronderhoek van de rechthoekige plank van {mm(s.length)} × {mm(s.width)} mm en Z0 op het houtoppervlak.
         {s.nose?'De blauwe lijn geeft de neus aan.':'X volgt de X-as van het trapmodel.'}
-        Frees Ø {mm(model.cam.toolDiameter)} mm · ronde groefeinden.</p>
+        Frees Ø {mm(model.cam.toolDiameter)} mm{result.job?.machiningExtent?' · volledige stootbordcontour.':' · ronde groefeinden.'}</p>
+      {#if result.job?.machiningExtent}
+        {@const e=result.job.machiningExtent}
+        <p>Houd de klemmen vrij van het freesbereik. In G54 loopt dit van X {mm(e.minX)} tot {mm(e.maxX)} mm en Y {mm(e.minY)} tot {mm(e.maxY)} mm.</p>
+      {/if}
       {#if result.problem}<p class="issue" role="status">{result.problem}</p>{/if}
     </section>
   {:else}<p class="issue" role="status">{result.problem}</p>{/if}

@@ -4,11 +4,13 @@
 mod camera;
 mod model;
 mod pipeline;
+mod section_box;
 
 use camera::{Camera, ViewPreset};
 use glam::{Mat4, Vec3};
 use model::Bounds;
 use pipeline::{Pipeline, Uniforms, Vertex, DEPTH_FORMAT, SAMPLES};
+use section_box::SectionBox;
 use wasm_bindgen::prelude::*;
 use web_sys::HtmlCanvasElement;
 use wgpu::util::DeviceExt;
@@ -25,6 +27,8 @@ pub struct StairScene {
     mesh: Option<wgpu::Buffer>,
     triangle_vertices: u32,
     edge_vertices: u32,
+    section: Option<SectionBox>,
+    section_caps: Option<(wgpu::Buffer, u32, u32)>,
     camera: Camera,
     bounds: Bounds,
 }
@@ -77,7 +81,8 @@ impl StairScene {
             }
         });
         Ok(Self { surface, device, queue, config, pipeline, color, depth, camera: Camera::default(),
-            bounds: Bounds::default(), mesh: None, triangle_vertices: 0, edge_vertices: 0 })
+            bounds: Bounds::default(), mesh: None, triangle_vertices: 0, edge_vertices: 0,
+            section: None, section_caps: None })
     }
 
     pub fn resize(&mut self, width: u32, height: u32) {
@@ -104,6 +109,42 @@ impl StairScene {
         }));
         self.triangle_vertices = triangles;
         self.edge_vertices = count - triangles;
+        self.section_caps = None;
+        Ok(())
+    }
+
+    /// Bounds and pivot are in metres, turn in radians about world Z.
+    pub fn set_section_box(&mut self, bounds: &[f32], pivot: &[f32], turn: f32) -> Result<(), JsValue> {
+        let section = SectionBox::new(bounds, pivot, turn).ok_or("Ongeldige doorsnedebox")?;
+        if self.section != Some(section) {
+            self.section = Some(section);
+            self.section_caps = None;
+        }
+        Ok(())
+    }
+
+    pub fn clear_section_box(&mut self) {
+        self.section = None;
+        self.section_caps = None;
+    }
+
+    /// Sectioned material including pocket openings. Vertices have the same
+    /// 32-byte layout as the scene mesh: fill triangles followed by paired
+    /// boundary vertices, including the edges around any holes.
+    pub fn set_section_caps(&mut self, bytes: &[u8], triangle_vertices: u32) -> Result<(), JsValue> {
+        let stride = std::mem::size_of::<Vertex>();
+        let count = (bytes.len() / stride) as u32;
+        if bytes.len() % stride != 0 || triangle_vertices > count || triangle_vertices % 3 != 0
+            || (count - triangle_vertices) % 2 != 0
+        {
+            return Err("Ongeldige snijvlakgeometrie".into());
+        }
+        self.section_caps = (!bytes.is_empty()).then(|| (
+            self.device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
+                label: Some("Doorsnedevlakken"), contents: bytes, usage: wgpu::BufferUsages::VERTEX,
+            }),
+            triangle_vertices, count,
+        ));
         Ok(())
     }
 
@@ -120,6 +161,16 @@ impl StairScene {
     pub fn pan(&mut self, dx: f32, dy: f32, height: f32) { self.camera.pan(dx, dy, height); }
     pub fn zoom(&mut self, steps: f32, x: f32, y: f32) { self.camera.zoom_at(steps, (x, y), self.aspect()); }
     pub fn quarter(&mut self) { self.camera.yaw += std::f32::consts::FRAC_PI_2; }
+
+    pub fn set_orthographic(&mut self, enabled: bool) {
+        self.camera.ortho = enabled;
+    }
+
+    /// Column-major world (metres) to WebGPU clip coordinates, including
+    /// the actual canvas aspect ratio and active projection.
+    pub fn view_projection(&self) -> Vec<f32> {
+        self.camera.view_proj(self.aspect()).to_cols_array().to_vec()
+    }
 
     pub fn camera_state(&self) -> Vec<f32> {
         let c = &self.camera;
@@ -157,7 +208,7 @@ impl StairScene {
             model: Mat4::IDENTITY.to_cols_array_2d(),
             eye: [eye.x, eye.y, eye.z, 1.0],
             params: [u32::from(self.config.format.is_srgb()) as f32, 0.8, 0.0, 0.0],
-            clip: [[0.0, 0.0, 0.0, 1.0], [0.0; 4], [0.0; 4]], cap: [0.0; 4], plane: [[0.0; 4]; 2],
+            clip: SectionBox::uniforms(self.section.as_ref()), cap: [0.0; 4], plane: [[0.0; 4]; 2],
         };
         self.queue.write_buffer(&self.pipeline.uniforms, 0, bytemuck::bytes_of(&uniforms));
         let mut encoder = self.device.create_command_encoder(&Default::default());
@@ -178,10 +229,27 @@ impl StairScene {
                 pass.set_vertex_buffer(0, mesh.slice(..));
                 pass.set_pipeline(&self.pipeline.lit);
                 pass.draw(0..self.triangle_vertices, 0..1);
+                if let (Some(_), Some((caps, triangles, count))) = (&self.section, &self.section_caps) {
+                    pass.set_pipeline(&self.pipeline.section_caps);
+                    pass.set_vertex_buffer(0, caps.slice(..));
+                    pass.draw(0..*triangles, 0..1);
+                    if count > triangles {
+                        // Bind each line range at vertex zero. On WebGL2/ANGLE,
+                        // consecutive LineList draws from different buffers at
+                        // nonzero first vertices can produce a spurious triangle.
+                        pass.set_pipeline(&self.pipeline.section_lines);
+                        pass.set_vertex_buffer(0, caps.slice(u64::from(*triangles) * std::mem::size_of::<Vertex>() as u64..));
+                        pass.draw(0..count - triangles, 0..1);
+                    }
+                }
                 pass.set_pipeline(&self.pipeline.glass);
+                pass.set_vertex_buffer(0, mesh.slice(..));
                 pass.draw(0..self.triangle_vertices, 0..1);
-                pass.set_pipeline(&self.pipeline.lines);
-                pass.draw(self.triangle_vertices..self.triangle_vertices + self.edge_vertices, 0..1);
+                if self.edge_vertices > 0 {
+                    pass.set_pipeline(&self.pipeline.lines);
+                    pass.set_vertex_buffer(0, mesh.slice(u64::from(self.triangle_vertices) * std::mem::size_of::<Vertex>() as u64..));
+                    pass.draw(0..self.edge_vertices, 0..1);
+                }
             }
         }
         self.queue.submit(Some(encoder.finish()));

@@ -1,0 +1,47 @@
+[
+  {
+    "id": "scrigno-simplo-matic",
+    "title": "Simplo-Matic · gemotoriseerde stalen schaartrap",
+    "source": "Scrigno",
+    "url": "https://www.scrigno.com/wp-content/uploads/2024/12/CATALOGO-RETRATTILI-FR_ES.pdf#page=9",
+    "locator": "PDF-blad 9 · productblad 15 · rechter horizontale projectie a × b",
+    "categories": ["vlizotrap", "staal"],
+    "evidence": "Ingevouwen mechanisme in bovenaanzicht met de kast en sporten. Hetzelfde blad toont vier standaardopeningen van 700 × 900 tot 800 × 1300 mm en de materiaalopbouw van de stalen trap."
+  },
+  {
+    "id": "scrigno-simplo",
+    "title": "Simplo · handbediende stalen schaartrap",
+    "source": "Scrigno",
+    "url": "https://www.scrigno.com/wp-content/uploads/2024/12/CATALOGO-RETRATTILI-FR_ES.pdf#page=11",
+    "locator": "PDF-blad 11 · productblad 19 · rechter horizontale projectie a × b",
+    "categories": ["vlizotrap", "staal"],
+    "evidence": "Plattegrond van het ingevouwen pakket. De catalogus publiceert zes standaardopeningen en twee tredebreedten op dit ene blad."
+  },
+  {
+    "id": "scrigno-easy",
+    "title": "Easy · vouwtrap met stalen kokerbomen",
+    "source": "Scrigno",
+    "url": "https://www.scrigno.com/wp-content/uploads/2024/12/CATALOGO-RETRATTILI-FR_ES.pdf#page=13",
+    "locator": "PDF-blad 13 · productblad 23 · rechter horizontale projectie a × b",
+    "categories": ["vlizotrap", "staal"],
+    "evidence": "Bovenaanzicht van de gevouwen ladder met kast, tredepakket en langsbomen. Uitgewerkt voor openingen van 700 × 1000 en 700 × 1200 mm."
+  },
+  {
+    "id": "comec-echelle-2-plans",
+    "title": "Tweedelige zolderladder met luik",
+    "source": "Comec Industrie",
+    "url": "https://www.comec-industrie.fr/wp-content/uploads/sites/2/2024/07/04/comec-industrie-catalogue-2024-bd.pdf#page=122",
+    "locator": "PDF-blad 122 · catalogusblad 120 · Vue de dessus",
+    "categories": ["vlizotrap"],
+    "evidence": "Het onderste aanzicht toont de ladder en de luikrand in plattegrond. Het blad geeft de minimale doorgang op voor vier vloerdiktebanden."
+  },
+  {
+    "id": "comec-echelle-3-plans",
+    "title": "Driedelige aluminium zolderladder met luik",
+    "source": "Comec Industrie",
+    "url": "https://www.comec-industrie.fr/wp-content/uploads/sites/2/2024/07/04/comec-industrie-catalogue-2024-bd.pdf#page=123",
+    "locator": "PDF-blad 123 · catalogusblad 121 · Vue de dessus",
+    "categories": ["vlizotrap"],
+    "evidence": "De plattegrond toont de ladder bij het luik en de nodige zijruimte. De twee andere projecties geven de geopende en ingeschoven stand."
+  }
+]

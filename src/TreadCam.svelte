@@ -78,6 +78,7 @@
   $: parameters = { ...defaultTreadCam, ...model.treadCam };
   $: result = compile(part, parameters, metadata);
   $: job = result.job;
+  $: fullHead = job?.tongues.some(t=>t.fullContour);
   $: fit = job ? verifyTreadFit(part, workshop, model.cam, job) : null;
   $: setupIssues = (fit?.issues ?? []).map(issueText).filter(message =>
     !fit.connections.some(c => c.status === 'blocked' && message === c.beamId + ' · ' + c.message));
@@ -96,7 +97,7 @@
   <rect class="stock" x="0" y="0" width={job.stock.length} height={job.stock.width}/>
   <polygon class="board" points={points(job.contour)}/>
   {#each job.tongues as t}
-    <polygon class="lip" class:focused={t.pocketId === tongue?.pocketId} points={points(t.points)}><title>Insteeklip voor {t.beamId}</title></polygon>
+    <polygon class="lip" class:focused={t.pocketId === tongue?.pocketId} points={points(t.points)}><title>{t.fullContour?'Volledige tredekop':'Insteeklip'} voor {t.beamId}</title></polygon>
   {/each}
   <polyline class="nose" points={points(job.nose)}/>
   <polyline class="sweep" stroke-width={parameters.toolDiameter} points={points(job.path)}/>
@@ -119,7 +120,7 @@
       <p class="distribution">{winding.quarter==='lower'?'Onderkwart':'Bovenkwart'} · trede {winding.index} · correctie stootbordlijn vóór {mm(winding.frontOffsetMm)} mm, achter {mm(winding.backOffsetMm)} mm</p>
     {/if}
     {#if job.secondaryOperation}
-      <p class="nose-operation"><b>Vervolg op contourprogramma</b> · {job.secondaryOperation.instruction} Behoud de volle dikte van de insteeklippen.</p>
+      <p class="nose-operation"><b>Vervolg op contourprogramma</b> · {job.secondaryOperation.instruction} {fullHead?'Laat het neusprofiel doorlopen tot de uiteinden van de trede.':'Behoud de volle dikte van de insteeklippen.'}</p>
     {/if}
     <section class="drawing">
       <header class="drawing-header">
@@ -128,12 +129,12 @@
           <label for="tread-cam-detail">Weergave
             <select id="tread-cam-detail" value={tongue?.pocketId ?? ''} onchange={e => focusedPocket = e.currentTarget.value}>
               <option value="">Volledige trede</option>
-              {#each job.tongues as t, i}<option value={t.pocketId}>Lip {i+1} · {t.beamId}</option>{/each}
+              {#each job.tongues as t, i}<option value={t.pocketId}>{t.fullContour?'Kop':'Lip'} {i+1} · {t.beamId}</option>{/each}
             </select>
           </label>
         {/if}
       </header>
-      <div class="print-view">{tongue ? 'Detail insteeklip · ' + tongue.beamId : 'Gehele productiecontour'}</div>
+      <div class="print-view">{tongue ? (fullHead?'Detail tredekop · ':'Detail insteeklip · ') + tongue.beamId : 'Gehele productiecontour'}</div>
       <div class="plots" class:with-detail={shoulder}>
       <svg class="overview" viewBox={box} preserveAspectRatio="xMidYMid meet" role="img" aria-label={'Tredecontour en gereedschapsbaan ' + part.id}>
         <g transform="scale(1 -1)">
@@ -164,7 +165,7 @@
       {/if}
       </div>
       <div class="legend">
-        <span><i class="key-nose"></i>Voorrand</span>{#if job.tongues.length}<span><i class="key-lip"></i>Insteeklip</span>{/if}
+        <span><i class="key-nose"></i>Voorrand</span>{#if job.tongues.length}<span><i class="key-lip"></i>{fullHead?'Ingekroosde tredekop':'Insteeklip'}</span>{/if}
         <span><i class="key-path"></i>Freesbaan Ø{mm(parameters.toolDiameter)}</span>
         {#if job.reliefs.length}<span><i class="key-relief"></i>Schouderontlasting</span>{/if}
       </div>
@@ -182,7 +183,7 @@
       {/each}
       {#if fit.connections?.length}
         <table class="connections">
-          <thead><tr><th>Insteeklip / wang</th><th>Speling per rand¹</th><th>Ruimte achter lip</th><th>Passing</th></tr></thead>
+          <thead><tr><th>{fullHead?'Tredekop':'Insteeklip'} / wang</th><th>Speling per rand¹</th><th>Ruimte achter {fullHead?'kop':'lip'}</th><th>Passing</th></tr></thead>
           <tbody>{#each fit.connections as connection, i}
             <tr>
               <td><button class:current={tongue?.pocketId === connection.pocketId} aria-pressed={tongue?.pocketId === connection.pocketId} onclick={() => focusedPocket = focusedPocket === connection.pocketId ? '' : connection.pocketId}>Lip {i+1} · {connection.beamId}</button></td>

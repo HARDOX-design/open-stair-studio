@@ -2,6 +2,9 @@ import assert from 'node:assert/strict';
 import { tessellate } from '../src/ifc-tessellate.js';
 import { generateStairGeometry, starterProject } from '../src/stair.js';
 import { buildWorkshop } from '../src/workshop.js';
+import { devriesDistributedSettings } from '../src/two-quarter-settings.js';
+import { checkRiserBoardFit } from '../src/riser-board-fit.js';
+import { compileRiserBoardJob } from '../src/riser-board-cam.js';
 
 const subtract=(p,q)=>({x:p.x-q.x,y:p.y-q.y,z:p.z-q.z});
 const dot=(p,q)=>p.x*q.x+p.y*q.y+p.z*q.z;
@@ -66,3 +69,55 @@ for(const type of ['quarter_winder','half_winder']) for(const turnDirection of [
 }
 assert(shortened>0);
 console.log('Verdreven stootborden: '+count+' lippen in gesloten volumes, inclusief '+shortened+' plaatselijk verkorte verstekverbindingen.');
+
+// Measure the front of the actual board against the sawn lower tread,
+// independently of the part's declared rear-contact and pocket metadata.
+let rearContacts=0;
+for(const shape of [{type:'quarter_winder'},{type:'half_winder'},
+  {type:'two_quarter_winder',middleSteps:2},devriesDistributedSettings]){
+  for(const turnDirection of ['left','right']) for(const nosing of [-15,0,15]){
+    const model=structuredClone(starterProject);
+    Object.assign(model.stair,{wel:25},shape,{turnDirection,nosing,riserJoint:'rear-fixed',riserBoards:'closed'});
+    model.joinery.type='none'; // Independent riser joinery with plain tread ends.
+    const raw=generateStairGeometry(model.stair),shop=buildWorkshop(raw,model);
+    const boards=shop.detailParts.filter(p=>p.role==='riser');
+    assert.equal(boards.length,model.stair.risers);
+    assert.deepEqual(shop.riserJoinery.issues,[]);
+    for(const [i,board] of boards.entries()){
+      const label=[shape.twoQuarterLayout??shape.type,turnDirection,nosing,board.id].join(' / ');
+      const lower=raw.treads[i-1],upper=raw.treads[i],frame=board.riserFrame;
+      const coordinates=points=>points.map(p=>local(frame,{...p,z:frame.origin.z}));
+      const foot=coordinates(board.planPoints);
+      assert(near(Math.min(...foot.map(p=>p[0])),0),label);
+      assert(near(Math.max(...foot.map(p=>p[0])),model.stair.riserThickness),label+' · plankdikte');
+      assert(near(frame.origin.z,lower?lower.elevation-lower.thickness:0),label+' · onderkant');
+      const top=frame.origin.z+board.heightMm;
+      assert(near(top,upper?upper.elevation-upper.thickness:model.stair.floorHeight),label+' · schouder');
+      if(lower){
+        const outline=coordinates(lower.points);
+        assert(Math.max(...outline.map(p=>p[0]))<1e-5,label+' · ondertrede snijdt plank');
+        const side=points=>points.filter(p=>near(p[0],0)).map(p=>p[1]);
+        const back=side(outline),face=side(foot);
+        assert(back.length>=2 && face.length>=2,label+' · achteraansluiting');
+        assert(Math.min(...back)<=Math.min(...face)+1e-5 && Math.max(...back)>=Math.max(...face)-1e-5,
+          label+' · zichtzijde ligt buiten de achterrand');
+        rearContacts++;
+      }
+      const slots=board.joineryFeatures.filter(f=>f.hostKind==='tread');
+      assert.deepEqual(slots.map(f=>[f.hostId,f.face]),upper?[[upper.id,'underside']]:[],label);
+      for(const slot of slots){
+        assert(slot.worldContour.every(p=>near(p.z,top)),label);
+        assert(near(slot.depth,model.stair.riserGrooveDepth??8) && slot.tongueDepth<slot.depth,label);
+      }
+      const fit=checkRiserBoardFit(board,shop,model);
+      assert.deepEqual(fit.problems,[],label);
+      if(i===3 || i===boards.length-1){
+        const job=compileRiserBoardJob(board);
+        assert(near(job.stock.thickness,model.stair.riserThickness),label);
+        assert(!job.setups.some(setup=>setup.id==='voet'),label+' · onterechte voetbewerking');
+        if(upper) assert(job.setups.some(setup=>setup.id==='bovenkant'),label+' · ontbrekende bovenlip');
+      }
+    }
+  }
+}
+console.log(rearContacts+' achteraansluitingen van verdreven stootborden inclusief tweekwart met spillen en verplaatste neus nagemeten.');

@@ -23,9 +23,15 @@ De originele camera en shader zijn byte voor byte gecontroleerd tegen de gepinde
 | Zoomen naar de cursor | Muiswiel of twee vingers knijpen |
 | Gehele trap in beeld | Passend of F met focus op het model |
 | Isometrie herstellen | Home met focus op het model |
+| Aanzicht kiezen | Klik rechtsboven op een vlak, rand of hoek van de ViewCube. Sleep op de kubus om vrij te draaien. |
+| Projectie wisselen | Gebruik de lens bij de kubus voor perspectief of orthografische projectie. |
+| Plaatselijk doorsnijden | Klik linksboven op **Snijbox**. Sleep een van de zes vlakgrepen, of open **Snijvlakken instellen** en vul de minimum- en maximumpositie in millimeters in. |
+| Schuine plattegrondrichting | Sleep de draaigreep of voer bij **Draaiing om Z** een hoek in graden in. |
 | Draaien of zoomen met toetsen | Pijlen en +/− met focus op het model |
 
 De host tekent op aanvraag. Een tabwissel en een modelwijziging behouden de camera. Bij GPU-verlies opent de host de surface opnieuw met dezelfde camerapositie. Een probleem met beide backends wordt in de weergave gemeld; de gebruiker kan de sessie opnieuw openen.
+
+De snijbox werkt op het actieve 3D-model, ook op één geïsoleerd onderdeel. De zes vlakken snijden oppervlakken, glas en contourlijnen. De materiaaldoorsnede volgt de driehoeken van ieder onderdeel, inclusief freesgroeven en holle profielen. De box onthoudt zijn stand bij uit- en inschakelen en na een uitstap naar de plattegrond. **Herstel modelgrenzen** omvat het actieve model opnieuw. Projectbestanden en productie-exports bevatten de volledige trap.
 
 ## Bouwen en testen
 

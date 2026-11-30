@@ -1,3 +1,5 @@
+import { laminatedTimberName } from './timber-settings.js';
+
 // Model coordinates and board coordinates are both right-handed XY in millimetres.
 // Orient the stock along the nosing and keep the upper face towards the viewer.
 function boardCoordinates(points, [start, end], elevation) {
@@ -40,12 +42,18 @@ export function treadPart(tread) {
     quantity: 1, length, width, thickness: tread.thickness,
     area: tread.area, volume: tread.volume ?? tread.area * tread.thickness / 1e9,
     ...(tread.noseDetail?{noseDetail:tread.noseDetail}:{}),
+    ...(tread.fullContour && tread.tongues?.some(t=>t.planCurved)?{planFullHead:true}:{}),
+    ...(tread.postSupportSide?{postSupportSide:tread.postSupportSide}:{}),
     ...(tread.windingDistribution ? {windingDistribution:tread.windingDistribution} : {}),
     blankVolume: length * width * tread.thickness / 1e9,
     level: tread.level, elevation: tread.elevation, isWinder: tread.isWinder,
     goingAtWalkline: tread.goingAtWalkline, depthAtWalkline: tread.depthAtWalkline,
     narrowDepth: tread.narrowDepth, tongueCount: tread.tongues?.length, contour, nose, boardFrame,
-    tongues: (tread.tongues ?? []).map(tongue => ({ ...tongue, points: tongue.points.map(toBoard) }))
+    tongues: (tread.tongues ?? []).map(tongue => {
+      const {contactWorldContour,...connection}=tongue;
+      return {...connection,points:tongue.points.map(toBoard),...(contactWorldContour?{
+        headSection:contactWorldContour.map(p=>({...toBoard(p),z:p.z-tread.elevation}))}:{})};
+    })
   };
 }
 
@@ -96,6 +104,8 @@ export function makePartsCsvRows(geometry, material, cncStock) {
   const hasProfiles=geometry.parts.some(p=>p.noseDetail);
   const hasNewels=geometry.parts.some(p=>p.kind==='quarterNewel');
   const hasDistribution=geometry.parts.some(p=>p.windingDistribution);
+  const planCurved=(geometry.stringers??[]).some(b=>b.planLamination);
+  const laminated = new Map((geometry.stringers??[]).filter(b=>b.lamination||b.planLamination).map(b=>[b.id,b.planLamination??b.lamination]));
   const header = ['Merk', 'Onderdeel', 'Aantal', 'Ruwlengte mm', 'Ruwbreedte mm', 'Dikte mm',
     'Netto m3', 'Bruto m3', 'Materiaal', 'Tredenummer', 'Bovenkant mm',
     'Aantrede klimlijn mm', 'Tredevlak klimlijn mm', 'Kortste zijmaat langs wang mm', 'Contouroppervlak mm2'];
@@ -104,9 +114,10 @@ export function makePartsCsvRows(geometry, material, cncStock) {
   if (hasProfiles) header.push('Neusprofiel','Profielmaat mm','Lengte voorrand mm','Volumevermindering neus cm3');
   if (hasNewels) header.push('Spilaansluiting', 'Insteek in spil mm', 'Tredehuizen in spil');
   if (hasDistribution) header.push('Kwart', 'Trede in kwart', 'Correctie voorste stootbordlijn mm', 'Correctie achterste stootbordlijn mm');
+  if (laminated.size) header.push('Aantal lamellen','Netto lameldikte mm',planCurved?'Zaaglengten per lamel mm (vanaf tredekant)':'Zaaglengten per lamel mm (binnen naar buiten)');
   return [[...header, ...extraHeader], ...geometry.parts.map(p => [
     p.id, p.name, p.quantity, mm(p.length), mm(p.width), mm(p.thickness),
-    p.volume.toFixed(8), p.blankVolume.toFixed(8), material, p.level ?? '', mm(p.elevation),
+    p.volume.toFixed(8), p.blankVolume.toFixed(8), laminated.has(p.id) ? laminatedTimberName(material) : material, p.level ?? '', mm(p.elevation),
     mm(p.goingAtWalkline), mm(p.depthAtWalkline), mm(p.narrowDepth), mm(p.area),
     ...(geometry.housings ? [p.tongueCount ?? '', p.kind==='quarterNewel'?'':p.pocketCount ?? '', ['landing','quarterNewel'].includes(p.kind) ? '' : mm(geometry.housings.settings.depth)] : []),
     ...(geometry.riserJoinery ? [p.riserPockets?.length ?? '', mm(p.riserPockets?.[0]?.depth)] : []),
@@ -116,6 +127,10 @@ export function makePartsCsvRows(geometry, material, cncStock) {
       (p.newelJoints ?? []).map(j=>mm(j.depth)).join(' / '),p.kind==='quarterNewel'?p.pocketCount:''] : []),
     ...(hasDistribution ? (p.windingDistribution ? [p.windingDistribution.quarter==='lower'?'Onderkwart':'Bovenkwart',
       p.windingDistribution.index,mm(p.windingDistribution.frontOffsetMm),mm(p.windingDistribution.backOffsetMm)] : ['','','','']) : []),
+    ...(laminated.size ? (laminated.has(p.id) ? [laminated.get(p.id).layerCount,
+      laminated.get(p.id).layers[0].thicknessMm!==undefined && Math.abs(laminated.get(p.id).layers[0].thicknessMm-laminated.get(p.id).layerThicknessMm)>1e-6
+        ? laminated.get(p.id).layers.map(l=>mm(l.thicknessMm)).join(' / ') : mm(laminated.get(p.id).layerThicknessMm),
+      laminated.get(p.id).layers.map(layer=>layer.stockLengthMm).join(' / ')] : ['','','']) : []),
     ...stockFields(p.kind === 'tread' ? p : null)
   ])];
 }

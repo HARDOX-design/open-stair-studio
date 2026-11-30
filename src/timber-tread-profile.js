@@ -89,7 +89,10 @@ export function profileTimberTread(tread,stair) {
   const sign=dx*tread.direction.y-dy*tread.direction.x<0?-1:1;
   const locate=p=>({...p,d:sign*orient(a,b,p)/frontLengthMm});
   const along=p=>((p.x-a.x)*dx+(p.y-a.y)*dy)/frontLengthMm;
-  const tongues=tread.tongues??[];
+  // A full-width head carries the nosing through the end grain in the cheek.
+  // The curved heads already belong to the sawn board outline. Removing
+  // two vertices only describes a conventional four-corner straight lip.
+  const tongues=tread.fullContour?[]:(tread.tongues??[]).filter(t=>!t.planCurved);
   const tips=new Set(tongues.flatMap(t=>t.points.slice(1,3).map(key)));
   const body=tread.points.filter(p=>!tips.has(key(p))).map(locate);
   const section=noseSection(kind,size),top=tread.elevation,bottom=top-tread.thickness;

@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="nl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Open Stair Studio · Atlas van trapplattegronden</title>
+<style>
+:root{font-family:"Segoe UI",Arial,sans-serif;color:#182e36;background:#f5f3ee;font-size:16px}*{box-sizing:border-box}
+body{margin:0}main{max-width:1440px;margin:auto;padding:26px clamp(16px,4vw,66px) 48px}header{border-bottom:2px solid #184548;padding-bottom:18px}header small{font-weight:700;color:#25696a}h1,h2,p{margin:0}h1{font-size:clamp(30px,4vw,56px);letter-spacing:-.045em;line-height:1.1;margin:8px 0 12px}h2{font-size:24px;line-height:1.2}p{line-height:1.55}.intro{max-width:82ch}
+.filters{display:flex;flex-wrap:wrap;gap:12px;margin:20px 0 12px}.filters label{display:grid;gap:4px;font-weight:600;font-size:13px}.filters label:first-child{flex:1 1 270px}
+input,select,button{font:inherit}input,select{padding:9px 10px;background:white;border:1px solid #899c9c;border-radius:5px;color:inherit}button,a{touch-action:manipulation}button{cursor:pointer}button:disabled{opacity:.48;cursor:default}a{color:#00615e}a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #da7716;outline-offset:2px}
+.layout{display:grid;grid-template-columns:minmax(0, .94fr) minmax(0,1.16fr);gap:18px;align-items:start}.panel{background:white;border:1px solid #c5cfca;border-radius:8px;overflow:hidden}.result{width:100%;text-align:left;border:0;background:white;color:inherit;display:grid;gap:4px;padding:10px 14px;border-bottom:1px solid #dde4df}.result:hover,.result[aria-pressed=true]{background:#e5f1ea}.result[aria-pressed=true]{box-shadow:inset 4px 0 #137062}.result span,.muted{font-size:13px;color:#495c61}#records{max-height:62vh;min-height:120px;overflow:auto}.pager{min-height:50px;padding:8px 12px;display:flex;align-items:center;justify-content:space-between;gap:8px}.pager button,.link{border:1px solid #8ba09b;border-radius:4px;background:#fff;padding:6px 10px;color:#154c49;text-decoration:none}.count{margin:8px 0;color:#364d52}.detail{padding:clamp(14px,2.2vw,30px);display:grid;gap:12px;overflow-wrap:anywhere}.links{display:flex;gap:10px;flex-wrap:wrap}.link:first-child{background:#175c54;color:white}.source{font-size:14px;font-weight:600;color:#265c53}.plot{margin:0}.plot svg{border:1px solid #cdd9d3;border-radius:5px;width:100%;height:clamp(200px,35vh,410px);background:#f8faf7}.plot figcaption{color:#475853;font-size:13px;margin-top:6px}.facts{display:grid;grid-template-columns:minmax(90px,auto) 1fr;gap:4px 12px;margin:0;font-size:14px}.facts dt{color:#546660}.facts dd{margin:0}.notice{padding:12px}.foot{font-size:13px;margin-top:18px;color:#45585a}details{border-bottom:1px solid #b2c3bb;padding:10px 0}summary{cursor:pointer;font-weight:600}table{border-collapse:collapse;width:100%;max-width:850px;font-size:14px;margin:8px 0}th,td{text-align:right;padding:5px;border-bottom:1px solid #d8e0da}th:first-child,td:first-child{text-align:left}.tablewrap{overflow-x:auto}
+@media(max-width:800px){.layout{grid-template-columns:1fr}#records{max-height:240px}.filters label{flex:1 1 140px}.filters label:first-child{flex-basis:100%}}
+</style>
+<main><header><small>Open Stair Studio</small><h1>Atlas van trapplattegronden</h1>
+<p class="intro">Zoek per materiaal of trapvorm. Bij elk voorbeeld staat het oorspronkelijke blad, project of meetobject. Bij gebouw- en meetcontouren kun je de gepubliceerde omtrek hier bekijken.</p></header>
+<details id="coverage"><summary>Dekking per variant</summary><div class="tablewrap" id="coverage-table"></div><p class="muted">Het doel is 500 voorbeelden per variant. Een houten steektrap telt in beide categorieën. Maatbladvarianten delen een tekenprincipe. Contouren tonen de omvang van de trap, soms met de omringende ruimte.</p></details>
+<div class="filters"><label>Zoeken<input id="query" type="search" placeholder="Naam, bron, tekeningnummer of trapvorm"></label><label>Variant<select id="category"><option value="">Alle varianten</option></select></label><label>Bronsoort<select id="kind"><option value="">Alle bronsoorten</option></select></label></div>
+<p class="count" id="count" aria-live="polite">Atlas wordt geladen…</p><div class="layout"><section class="panel" aria-label="Resultaten"><div id="records"></div><nav class="pager" aria-label="Bladeren"><button id="prev">Vorige</button><span id="page"></span><button id="next">Volgende</button></nav></section>
+<article class="panel detail" id="detail" aria-label="Geselecteerd voorbeeld"></article></div>
+<p class="foot">Gebouwcontouren naar Swiss Dwellings v3.0.0, Archilyse AG, CC BY 4.0. Berlijnse meetcontouren naar Geoportal Berlin, Straßenbefahrung 2014. De maatvoering, bronselectie en softwaretoetsen staan in het <a href="README.md">onderzoeksverslag</a>.</p></main>
+<script type="text/plain" id="dataset">{{CATALOG_DATA}}</script>
+<script type="module">
+const categories={hout:'Hout',glas:'Glas',staal:'Staal',clt:'CLT',steektrap:'Steektrap',vlizotrap:'Vlizotrap',trappenhuis:'Trappenhuis',beton:'Beton'};
+const kinds={tekening:'Tekeningen',maatbladvariant:'Maatbladvarianten',modelprojectie:'Modelprojecties',meetcontour:'Meetcontouren',gebouwcontour:'Gebouwcontouren'};
+const kindName={tekening:'Tekening',maatbladvariant:'Maatbladvariant',modelprojectie:'Modelprojectie',meetcontour:'Meetcontour',gebouwcontour:'Gebouwcontour'};
+const names={floorHeight:'Verdiepingshoogte',going:'Aantrede',rise:'Optrede',riser:'Optrede',width:'Breedte',openingLength:'Sparinglengte',openingWidth:'Sparingbreedte',overallPlanLength:'Totale lengte in plan',overallPlanWidth:'Totale breedte in plan',standardTreadWidths:'Tredebreedten',run:'Uitloop',overallRun:'Totale uitloop',planRun:'Uitloop in plan',stairProjection:'Horizontale projectie',treadDepth:'Bladdiepte',treadWidth:'Tredebreedte',diameter:'Diameter',stairWidth:'Trapbreedte',outerWidth:'Buitenbreedte',outerDepth:'Buitendiepte',coreLength:'Kernlengte',coreThickness:'Kerndikte',flightWidth:'Vluchtbreedte',height:'Hoogte',treadThickness:'Trededikte',nosing:'Wel',noseRadius:'Neusradius',lowerFlightNosingSpan:'Neusmaat onderste vlucht',upperFlightNosingSpan:'Neusmaat bovenste vlucht',precastLayerThickness:'Dikte prefab laag',glassPanelWidth:'Breedte glaspaneel',alternativeGlassPanelWidth:'Alternatieve breedte glaspaneel',minimumGlassDepth:'Minimale glasdiepte',frameLength:'Kastlengte',frameWidth:'Kastbreedte',projectedTread:'Tredeprojectie',planWidth:'Breedte in plan'};
+const byId=id=>document.getElementById(id), fmt=n=>n.toLocaleString('nl-NL');
+const element=(tag,text)=>{const node=document.createElement(tag);if(text!==undefined)node.textContent=text;return node};
+const select=byId('category'),kind=byId('kind'),query=byId('query'),detail=byId('detail'),results=byId('records');
+const pagesize=30;let rows=[],filtered=[],selected='',page=0;
+function coverage(){
+ const table=element('table'),head=element('tr');for(const v of ['Variant',...Object.values(kinds),'Totaal'])head.append(element('th',v));table.append(head);
+ for(const [key,label] of Object.entries(categories)){const items=rows.filter(r=>r.categories.includes(key)),tr=element('tr');tr.append(element('th',label));for(const k of Object.keys(kinds))tr.append(element('td',fmt(items.filter(r=>r.countKind===k).length)));tr.append(element('td',fmt(items.length)));table.append(tr);select.add(new Option(label+' ('+fmt(items.length)+')',key))}
+ byId('coverage-table').append(table);for(const k of new Set(rows.map(r=>r.countKind)))kind.add(new Option(kinds[k]??k,k));
+}
+function plot(r){
+ const space=r.outlineMm??[], stairs=r.stairPolygonsMm??r.stairPolygonsNormalized??(Array.isArray(r.treads)?r.treads.filter(t=>t.outlineMm).map(t=>[t.outlineMm]):[]);if(!stairs.length)return;
+ const all=[...space,...stairs.flat()].flat();const xs=all.map(p=>p[0]),ys=all.map(p=>-p[1]);
+ const x=Math.min(...xs),y=Math.min(...ys),w=Math.max(...xs)-x,h=Math.max(...ys)-y,pad=Math.max(w,h)*.06;
+ const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');
+ svg.setAttribute('viewBox',[x-pad,y-pad,w+2*pad,h+2*pad].join(' '));svg.setAttribute('role','img');svg.setAttribute('aria-label','Bovenaanzicht '+r.title);
+ function path(rings,fill,stroke){const p=document.createElementNS(ns,'path');const d=rings.map(loop=>loop.map(([a,b],i)=>(i?'L':'M')+a+' '+(-b)).join(' ')+'Z').join(' ');p.setAttribute('d',d);p.setAttribute('fill-rule','evenodd');p.setAttribute('fill',fill);p.setAttribute('stroke',stroke);p.setAttribute('stroke-width','1.5');p.setAttribute('vector-effect','non-scaling-stroke');svg.append(p)}
+ if(space.length)path(space,'#dcece5','#376d66');for(const flight of stairs)path(flight,'#edbc75','#875d26');
+ const caption=r.countKind==='modelprojectie'?'Orthogonale projectie van het bronmodel. '+(r.stairPolygonsNormalized?'Schaal genormaliseerd. ':'')+(r.license??'')+' · '+r.source:(space.length?'De groene contour begrenst het trappenhuis. ':'')+'Oker markeert het trapvlak. De buitenmaten van het getoonde geheel zijn '+fmt(Math.round(w))+' × '+fmt(Math.round(h))+' mm.';
+ const fig=element('figure');fig.className='plot';fig.append(svg,element('figcaption',caption));return fig;
+}
+function show(r){
+ detail.replaceChildren();if(!r){detail.append(element('p','Er zijn geen voorbeelden die aan deze filters voldoen.'));return}
+ const tag=element('div',r.categories.map(c=>categories[c]).join(' · ')+' / '+(kindName[r.countKind]??r.countKind));tag.className='source';
+ detail.append(tag,element('h2',r.title),element('p',r.evidence));const fig=plot(r);if(fig)detail.append(fig);
+ const dl=element('dl');dl.className='facts';const fact=(a,b)=>dl.append(element('dt',a),element('dd',String(b)));
+ fact('Bron',r.source);fact('Vindplaats',r.locator);if(r.geometry)fact('Vorm',r.geometry);if(r.materialEvidence)fact('Materiaal in bron',r.materialEvidence);
+ for(const [key,value] of Object.entries(r.dimensionsMm??{})){if(typeof value==='number'||(Array.isArray(value)&&value.every(v=>typeof v==='number')))fact(names[key]??key,(Array.isArray(value)?value.map(fmt).join(' / '):fmt(value))+' mm')}
+ if(r.pitchDegrees!=null)fact('Hellingshoek',fmt(r.pitchDegrees)+'°');if(r.steps)fact('Treden in bron',r.steps);if(r.sourceAreaM2)fact('Oppervlakte',fmt(r.sourceAreaM2)+' m²');
+ if(r.cases)for(const c of r.cases)fact(c.shiftMm.some(Boolean)?'Referentie na verschuiving':'Referentie in bronligging',({'outside':'buiten de contour','precheck':'binnen de contour','grensgeval':'grensgeval binnen 0,25 mm'})[c.expected]);
+ if(r.treadMaterial)fact('Materiaal treden',r.treadMaterial);if(r.structuralMaterial)fact('Hoofddraagconstructie',r.structuralMaterial);
+ if(r.verification)fact('Broncontrole',r.verification);detail.append(dl);const links=element('div');links.className='links';const seen=new Set();
+ const drawing=r.assetUrl??r.imageUrl??r.drawingUrl;const photo=[drawing,r.url].find(url=>typeof url==='string'&&/^https?:\/\//i.test(url)&&/\.(png|jpe?g|webp)(\?|#|$)/i.test(url));
+ if(photo){const button=element('button','Toon bronafbeelding');button.className='link';button.onclick=()=>{const img=element('img');img.alt='Brontekening '+r.title;img.style.cssText='max-width:100%;max-height:480px;object-fit:contain';img.referrerPolicy='no-referrer';img.onerror=()=>img.replaceWith(element('p','De uitgever laat de afbeelding hier niet laden. Open de oorspronkelijke tekening via de bronlink.'));img.src=photo;button.replaceWith(img)};detail.append(button)}
+ for(const [url,label] of [[drawing,'Open tekening'],[r.url,r.countKind==='meetcontour'?'Open meetobject':'Open oorspronkelijke bron'],[r.materialSource??r.sourcePage??r.productUrl,'Broninformatie'],[r.sourceIfc,'Open bron-IFC'],[r.sourceArchiveUrl,'Bronmodel'],[r.licenseUrl,'Licentie']]){if(typeof url!=='string'||!/^https?:\/\//i.test(url)||seen.has(url))continue;seen.add(url);const a=element('a',label);a.href=url;a.target='_blank';a.rel='noopener noreferrer';a.className='link';links.append(a)}detail.append(links);
+}
+function render(){const start=page*pagesize,chunk=filtered.slice(start,start+pagesize);results.replaceChildren();if(!chunk.some(r=>r.id===selected))selected=chunk[0]?.id??'';
+ for(const r of chunk){const b=element('button');b.className='result';b.setAttribute('aria-pressed',r.id===selected);b.append(element('strong',r.title),element('span',r.source+' · '+(kindName[r.countKind]??r.countKind)));b.onclick=()=>{selected=r.id;render()};results.append(b)}
+ if(!chunk.length)results.append(element('p','Geen resultaten.'));byId('count').textContent=fmt(filtered.length)+' van '+fmt(rows.length)+' bronvoorbeelden';byId('page').textContent=filtered.length?fmt(start+1)+'–'+fmt(start+chunk.length):'0';byId('prev').disabled=!page;byId('next').disabled=start+pagesize>=filtered.length;show(chunk.find(r=>r.id===selected));
+}
+function filter(){const q=query.value.trim().toLowerCase().split(/\s+/).filter(Boolean);filtered=rows.filter(r=>(!select.value||r.categories.includes(select.value))&&(!kind.value||r.countKind===kind.value)&&q.every(s=>r.search.includes(s)));page=0;render();results.scrollTop=0}
+try{const bytes=Uint8Array.from(atob(byId('dataset').textContent.trim()),c=>c.charCodeAt(0));const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));rows=await new Response(stream).json();
+ const ordering={tekening:0,maatbladvariant:1,gebouwcontour:2,meetcontour:3};rows.sort((a,b)=>(ordering[a.countKind]??4)-(ordering[b.countKind]??4)||a.source.localeCompare(b.source,'nl')||a.title.localeCompare(b.title,'nl',{numeric:true}));
+ for(const r of rows)r.search=[r.title,r.id,r.source,r.locator,r.geometry,r.modelCode,r.treadMaterial,r.structuralMaterial,...r.categories].join(' ').toLowerCase();
+ coverage();const params=new URLSearchParams(location.hash.slice(1));const variant=params.get('variant');if(Object.hasOwn(categories,variant))select.value=variant;query.value=params.get('q')??'';filter();
+ select.onchange=kind.onchange=query.oninput=filter;for(const [id,step] of [['prev',-1],['next',1]])byId(id).onclick=()=>{page+=step;render();results.scrollTop=0};
+}catch(error){byId('count').textContent='De atlas kon niet worden geopend. Gebruik een recente versie van Edge, Chrome of Firefox. '+error.message}
+</script></html>

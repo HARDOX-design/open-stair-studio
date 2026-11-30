@@ -71,12 +71,12 @@
             <rect width={selected.length} height={selected.width} class="rough-board" />
             <polygon points={pointString(selected.contour)} class="tread-contour" />
             {#each selected.tongues ?? [] as tongue}
-              <polygon points={pointString(tongue.points)} class="tread-lip"><title>Insteeklip voor {tongue.beamId}</title></polygon>
+              <polygon points={pointString(tongue.points)} class="tread-lip"><title>{tongue.fullContour?'Volledige tredekop':'Insteeklip'} voor {tongue.beamId}</title></polygon>
             {/each}
             <polyline points={pointString(selected.nose)} class="front-edge" />
           </g>
         </svg>
-        <div class="key"><span><i class="blank"></i> Ruwe plank</span><span><i class="nose"></i> Voorrand</span>{#if selected.tongues?.length}<span><i class="lip"></i> Insteeklip</span>{/if}</div>
+        <div class="key"><span><i class="blank"></i> Ruwe plank</span><span><i class="nose"></i> Voorrand</span>{#if selected.tongues?.length}<span><i class="lip"></i> {selected.tongues[0].fullContour?'Ingekroosde tredekop':'Insteeklip'}</span>{/if}</div>
       </div>
       <dl>
         {#if selected.windingDistribution}
@@ -86,7 +86,7 @@
           <dd>{winding.frontOffsetMm.toLocaleString('nl-NL',{maximumFractionDigits:3})} / {winding.backOffsetMm.toLocaleString('nl-NL',{maximumFractionDigits:3})} mm</dd>
         {/if}
         {#if selected.tongueCount != null}
-          <dt>Insteeklippen in de contour</dt><dd>{selected.tongueCount} × {length(geometry.housings.settings.depth)} mm diep</dd>
+          <dt>{selected.tongues?.[0]?.fullContour?'Ingekroosde tredekoppen':'Insteeklippen in de contour'}</dt><dd>{selected.tongueCount} × {length(geometry.housings.settings.depth)} mm diep</dd>
         {/if}
         <dt>Ruwlengte langs voorrand</dt><dd>{length(selected.length)} mm</dd>
         <dt>Ruwbreedte</dt><dd>{length(selected.width)} mm</dd>

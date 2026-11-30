@@ -1,19 +1,27 @@
 import earcut from 'earcut';
-import { box, tube } from './solids.js';
+import { box, prism, tube } from './solids.js';
 import { glassDesignFields, floatingDesignFields, designGlass, designFloating } from './glass-design.js';
 
 const measure=(key,label,value,min,max,unit='mm',step=1)=>({key,label,default:value,min,max,unit,step,type:'number'});
 const choice=(key,label,value,options)=>({key,label,default:value,options,type:'select'});
-const layout=[measure('risers','Optredes inclusief aankomst',16,4,40,'st.'),
-  measure('width','Breedte trede en bordes',1000,550,1800),measure('going','Aantrede',260,180,380),
+const layout=(step=1)=>[measure('risers','Optredes inclusief aankomst',16,4,40,'st.'),
+  measure('width','Breedte trede en bordes',1000,550,1800,'mm',step),measure('going','Aantrede',260,180,380,'mm',step),
   measure('landingDepth','Diepte aankomstbordes',900,450,1600),measure('railHeight','Handregel boven de neuslijn',980,750,1350)];
-const glassFields=[...layout,measure('layers','Glasplaten per trede of bordes',3,2,5,'st.'),
+const automaticGlassDepth=p=>p.going-5;
+const isFloorPlate=p=>p.glassArrival==='floorPlate';
+const glassFields=[...layout(.01).flatMap(f=>f.key==='landingDepth'?[
+  choice('glassArrival','Aansluiting verdiepingsvloer','landing',[['landing','Aankomstbordes'],['floorPlate','Smalle glazen eindplaat']]),
+  {...f,visibleWhen:p=>!isFloorPlate(p)},
+  {...measure('glassEndDepth','Diepte eindplaat vanaf de neus',79.52,10,1600,'mm',.01),visibleWhen:isFloorPlate},
+  {...measure('glassFloorOverlap','Eindplaat boven de vloerrand',38.10,0,1500,'mm',.01),visibleWhen:isFloorPlate}
+]:[f]),{...measure('glassPlateDepth','Glasplaatdiepte treden',0,0,760,'mm',.01),
+  automatic:automaticGlassDepth},measure('layers','Glasplaten per trede of bordes',3,2,5,'st.'),
   measure('ply','Dikte per glasplaat',10,6,20),measure('film','Dikte lamineerfolie',1.52,.38,3.04,'mm',.01),
   choice('finish','Loopvlakafwerking','frit',[['frit','Keramische zeefdrukstroken aan de neus'],['plain','Helder, afwerking nader te bepalen']]),
   choice('carrier','Uitvoering trapbomen','glass',[['glass','Gelaagde glazen zaagtandwang'],['steel','Stalen zaagtandwang']]),
   measure('carrierDepth','Hoogte wang onder trede-einde',180,95,320),
   choice('guard','Glazen balustrade','both',[['both','Beide zijden'],['left','Links bij stijgen'],['right','Rechts bij stijgen'],['none','Zonder balustrade']]),...glassDesignFields];
-const floatingFields=[...layout,measure('thickness','Dikte houten trede',100,75,160),
+const floatingFields=[...layout(),measure('thickness','Dikte houten trede',100,75,160),
   measure('armHeight','Hoogte stalen koker',50,30,100),measure('armWidth','Breedte stalen koker',40,25,75),
   measure('armWall','Wanddikte stalen koker',4,2,10),measure('tipCover','Hout voorbij de blinde uitsparing',36,15,100),
   measure('wallGap','Voeg tussen wandplaat en trede',12,8,40),measure('anchorEmbed','Inbedding wandankers',110,40,240),
@@ -60,18 +68,25 @@ function begin(fields,input) {
       (f.step===1&&!Number.isInteger(value))) issues.push({level:'error',text:'Controleer '+f.label.toLowerCase()+'.'});
   }
   if(!Number.isFinite(p.height)||p.height<=0||p.height>10000) issues.push({level:'error',text:'Geef een vloerverschil tussen 0 en 10.000 mm op.'});
-  const rise=p.height/p.risers,run=(p.risers-1)*p.going,end=run+p.landingDepth;
+  const floorPlate=isFloorPlate(p), arrivalDepth=floorPlate?p.glassEndDepth:p.landingDepth;
+  const rise=p.height/p.risers,run=(p.risers-1)*p.going,end=run+arrivalDepth;
   const add=(id,label,kind,material,faces,properties)=>parts.push({id,label,kind,material,faces,...properties});
   const metric=(label,value,unit='mm')=>metrics.push({label,value,unit});
   const stations=Array.from({length:Number.isInteger(p.risers)&&p.risers>=4&&p.risers<=40?p.risers:0},(_,i)=>({i,
-    x:i*p.going,d:i===p.risers-1?p.landingDepth:p.going-5,z:(i+1)*rise,
-    prefix:i===p.risers-1?'bordes':'trede-'+mark(i),kind:i===p.risers-1?'landing':'tread',label:i===p.risers-1?'Aankomstbordes':'Trede '+mark(i)}));
+    x:i*p.going,d:i===p.risers-1?arrivalDepth:p.going-5,z:(i+1)*rise,
+    prefix:i===p.risers-1?(floorPlate?'eindplaat':'bordes'):'trede-'+mark(i),kind:i===p.risers-1?'landing':'tread',
+    label:i===p.risers-1?(floorPlate?'Eindplaat aan verdiepingsvloer':'Aankomstbordes'):'Trede '+mark(i)}));
   return {p,result,parts,issues,add,metric,stations,run,end,rise};
 }
 
 function addGuide(s) {
   const {p,run,end,rise,metric}=s;
-  metric('Optrede',rise);metric('Aantrede',p.going);metric('Loopbreedte',p.width);metric('Bordesdiepte',p.landingDepth);
+  metric('Optrede',rise);metric('Aantrede',p.going);metric('Loopbreedte',p.width);
+  if(isFloorPlate(p)){
+    metric('Diepte glazen eindplaat',p.glassEndDepth);metric('Eindplaat boven de vloerrand',p.glassFloorOverlap);
+    metric('Station sparingsrand vanaf instapneus',end-p.glassFloorOverlap);
+    s.result.guides.push({label:'Sparingsrand bij eindplaat',points:[P(end-p.glassFloorOverlap,0,p.height),P(end-p.glassFloorOverlap,p.width,p.height)]});
+  } else metric('Bordesdiepte',p.landingDepth);
   s.result.guides.push({label:'Klimlijn',points:[P(0,p.width/2,rise),P(run,p.width/2,p.height),P(end,p.width/2,p.height)]});
 }
 
@@ -81,7 +96,7 @@ function guardPanels(s,id,y,baseAt,footWidth=22) {
   const {p,add,run,end,stations}=s;
   const spans=[];
   for(let x=0;x<run;x+=3*p.going) spans.push([x,Math.min(run,x+3*p.going)]);
-  spans.push([run,end]);
+  spans.push([run,s.guardEnd??end]);
   spans.forEach(([start,finish],i)=>{
     const x0=start+3,x1=finish-3,z0=baseAt(x0),z1=baseAt(x1),key=id+'-'+mark(i);
     const paneAt=x=>Math.min(p.height,s.rise+x*s.rise/p.going)+p.railHeight-23;
@@ -102,8 +117,10 @@ function guardPanels(s,id,y,baseAt,footWidth=22) {
     add(key+'-regel','Handregel boven glas','railing','steel',bandXZ(start,finish,paneAt(start),paneAt(finish),23,y-19,y+19));
   });
   for(const t of stations) {
-    const x=t.x+t.d*.45,bottom=t.seatTop;
-    const w=24;
+    const supportStart=t.supportStart??t.x;
+    const supportedDepth=(t.guardSupportEnd??t.supportEnd??t.x+t.d)-supportStart;
+    const w=Math.min(24,supportedDepth-4);
+    const x=Math.max(supportStart+2+w/2,supportStart+supportedDepth*.45),bottom=t.seatTop;
     add(id+'-voet-'+mark(t.i),'Staander glasprofiel','member','steel',extrudeXZ([
       [x-w/2,bottom],[x+w/2,bottom],[x+w/2,baseAt(x+w/2)],[x-w/2,baseAt(x-w/2)]],y-footWidth/2,y+footWidth/2));
   }
@@ -112,20 +129,60 @@ function guardPanels(s,id,y,baseAt,footWidth=22) {
 function glassBuild(input={}) {
   const s=begin(glassFields,input),{p,parts,issues,add,metric,stations,run,end,rise}=s;
   const thickness=p.layers*p.ply+(p.layers-1)*p.film;
+  const depth=p.glassPlateDepth || automaticGlassDepth(p);
+  // Keep the nose stations fixed. Each rising saw cut clears the rear of
+  // the lower pane by at least 5 mm, including the cut for the upper landing.
+  const setback=Math.max(0,depth-automaticGlassDepth(p));
+  const supportDepth=depth-setback;
+  const floorPlate=isFloorPlate(p);
+  const carrierEnd=floorPlate?end-p.glassFloorOverlap:end;
+  const endBearing=carrierEnd-run-setback;
+  if(floorPlate && (endBearing<=4 || ((p.guard!=='none' || p.glassFloorOverlap>0) && endBearing<16)))
+    issues.push({level:'error',text:'De eindplaat heeft vóór de vloerrand onvoldoende ruimte voor de oplegband of de gekozen hekvoet. Vergroot de eindplaatdiepte of verklein de overlap met de vloer.'});
+  if(floorPlate && p.finish==='frit' && p.glassEndDepth<47)
+    issues.push({level:'error',text:'De drie zeefdrukstroken passen niet op deze eindplaat. Kies helder glas of een grotere eindplaatdiepte.'});
+  if(supportDepth<=4 || (p.guard!=='none' && .45*supportDepth<14) || (p.finish==='frit' && depth<47))
+    issues.push({level:'error',text:'De plaatdiepte biedt te weinig ruimte voor de oplegband en de gekozen neusmarkering of balustrade.'});
+  if(depth>=2*p.going)
+    issues.push({level:'error',text:'Bij deze zaagtandwang moet de glasplaat eindigen vóór de tweede volgende tredeneus.'});
   if(rise<=thickness+40) issues.push({level:'error',text:'De optrede biedt onvoldoende hoogte voor glas, oplegschoen en onderstoel.'});
   if(issues.length) return s.result;
+  for(const t of stations) {
+    if(t.kind==='tread') t.d=depth;
+    t.supportStart=t.x+setback;
+    t.supportEnd=t.kind==='landing'?carrierEnd:t.x+t.d;
+    t.padLength=t.supportEnd-t.supportStart-4;
+  }
+  const terminal=stations.at(-1);
+  const chairTail=floorPlate?Math.min(30,p.glassFloorOverlap):0;
+  const chairPockets=[];
+  if(floorPlate){
+    s.guardEnd=carrierEnd;
+    terminal.minWidth=p.glassFloorOverlap>0?p.width-.28:p.width;
+    terminal.guardSupportEnd=carrierEnd;
+    if(p.glassFloorOverlap>0){
+      terminal.floorClearance=4;
+      terminal.supportEnd=carrierEnd+chairTail;
+      terminal.padLength=terminal.supportEnd-terminal.supportStart-4;
+    }
+  }
   const layerWidth=12,carrierWidth=p.carrier==='glass'?4*layerWidth+3*1.52:36;
   const glassGuardSides=p.guard==='both'?[0,1]:p.guard==='left'?[1]:p.guard==='right'?[0]:[];
   const guardY=side=>side?p.width+24:-24;
   // Upper sawtooth face follows each bearing. The soffit meets the lower
   // floor shoe on a finite horizontal bearing area and flattens at the landing.
   const seat=z=>z-thickness-4-8-4;
-  const soffit=x=>Math.min(p.height,Math.max(0,x*rise/p.going))-thickness-16-p.carrierDepth;
-  const firstContact=(15+thickness+16+p.carrierDepth)*p.going/rise;
+  const soffit=x=>Math.min(p.height,Math.max(0,(x-setback)*rise/p.going))-thickness-16-p.carrierDepth;
+  const firstContact=setback+(15+thickness+16+p.carrierDepth)*p.going/rise;
+  const lastCut=run+setback;
+  const headLength=Math.min(140,(carrierEnd-lastCut)/(floorPlate?1:3));
+  const anchorFace=floorPlate?carrierEnd:end+40;
+  s.headBearingX=carrierEnd-headLength/2;
+  s.headEccentricity=anchorFace-s.headBearingX;
   const bottom=[ [0,15] ];
-  if(firstContact<run-1e-7) bottom.push([firstContact,15],[run,soffit(run)]);
-  bottom.push([end,Math.max(15,soffit(run))]);
-  const saw=stations.flatMap(t=>[[t.x,seat(t.z)],[t.x+(t.i===p.risers-1?p.landingDepth:p.going),seat(t.z)]]);
+  if(firstContact<lastCut-1e-7) bottom.push([firstContact,15],[lastCut,soffit(lastCut)]);
+  bottom.push([carrierEnd,Math.max(15,soffit(lastCut))]);
+  const saw=stations.flatMap((t,i)=>[[i===0?0:t.supportStart,seat(t.z)],[stations[i+1]?.supportStart??carrierEnd,seat(t.z)]]);
   const outline=[...bottom,...saw.toReversed()];
   for(const side of [0,1]) {
     const sideKey=side?'L':'R',y=side?p.width-22-carrierWidth:22;
@@ -147,24 +204,45 @@ function glassBuild(input={}) {
         {fastenerType:'ANCHORBOLT',diameterMm:12,lengthMm:111,embedMm:100});
       add('voetankerkop-'+sideKey+j,'Zeskantkop voetplaat '+sideKey,'fastener','steel',tube(P(x,u,11),P(x,u,17),9,6));
     });
-    const rearZ=Math.max(15,soffit(run)),len=Math.min(140,p.landingDepth/3);
-    add('kopoplegging-'+sideKey,'Aansluitconsole bordes '+sideKey,'plate','steel',box(end-len,y-10,rearZ-16,end+40,y+carrierWidth+10,rearZ-4));
-    add('kopblok-'+sideKey,'Elastomeer bordesoplegging '+sideKey,'plate','rubber',box(end-len,y,rearZ-4,end,y+carrierWidth,rearZ));
+    const rearZ=Math.max(15,soffit(lastCut)),len=headLength;
+    const arrivalLabel=floorPlate?'eindplaat':'bordes';
+    add('kopoplegging-'+sideKey,'Aansluitconsole '+arrivalLabel+' '+sideKey,'plate','steel',box(carrierEnd-len,y-10,rearZ-16,anchorFace,y+carrierWidth+10,rearZ-4));
+    add('kopblok-'+sideKey,'Elastomeer kopoplegging '+sideKey,'plate','rubber',box(carrierEnd-len,y,rearZ-4,carrierEnd,y+carrierWidth,rearZ));
     // The slotted/glazed assembly is carried at the floor edge by a steel
     // shelf. Rotate a perforated XZ plate into YZ at its rear, below the shelf.
-    const mountZ=rearZ-62,holes=[y-3,y+carrierWidth+3];
-    const mount=extrudeXZ(rect(y-18,mountZ-22,y+carrierWidth+18,rearZ-16),0,10,holes.map(u=>circle(u,mountZ,6.6)));
-    add('kopflens-'+sideKey,'Geperforeerde kopflens bordes '+sideKey,'plate','steel',
-      mount.map(f=>f.map(v=>P(end+40-v.y,v.x,v.z))));
+    const topFlange=p.height-thickness-(chairTail>0?12:32);
+    const mountZ=floorPlate?p.height-thickness-62:rearZ-62;
+    const holes=floorPlate?[y-24,y+carrierWidth+24]:[y-3,y+carrierWidth+3];
+    // The floor-plate console has two ears beside the cheek. The shelf
+    // bears on the lower crosspiece; the anchor row sits in the slab edge.
+    const flange=floorPlate?[
+      [y-38,rearZ-48],[y+carrierWidth+38,rearZ-48],[y+carrierWidth+38,topFlange],
+      [y+carrierWidth+10,topFlange],[y+carrierWidth+10,rearZ-16],
+      [y-10,rearZ-16],[y-10,topFlange],[y-38,topFlange]
+    ]:rect(y-18,mountZ-22,y+carrierWidth+18,rearZ-16);
+    const mount=extrudeXZ(flange,0,10,holes.map(u=>circle(u,mountZ,6.6)));
+    add('kopflens-'+sideKey,'Geperforeerde kopflens '+arrivalLabel+' '+sideKey,'plate','steel',
+      mount.map(f=>f.map(v=>P(anchorFace-v.y,v.x,v.z))));
     holes.forEach((u,j)=>{
-      add('kopanker-'+sideKey+j,'Vloerrandanker bordes '+sideKey,'fastener','steel',tube(P(end+30,u,mountZ),P(end+140,u,mountZ),6,12),
+      add('kopanker-'+sideKey+j,'Vloerrandanker '+arrivalLabel+' '+sideKey,'fastener','steel',tube(P(anchorFace-10,u,mountZ),P(anchorFace+100,u,mountZ),6,12),
         {fastenerType:'ANCHORBOLT',diameterMm:12,lengthMm:110,embedMm:100});
-      add('ankerkop-'+sideKey+j,'Zeskantkop bordes '+sideKey,'fastener','steel',tube(P(end+24,u,mountZ),P(end+30,u,mountZ),9,6));
+      add('ankerkop-'+sideKey+j,'Zeskantkop '+arrivalLabel+' '+sideKey,'fastener','steel',tube(P(anchorFace-16,u,mountZ),P(anchorFace-10,u,mountZ),9,6));
     });
     for(const t of stations) {
-      const suffix=t.prefix+'-'+sideKey,z=seat(t.z),x0=t.x+2,x1=t.x+t.d-2;
-      add(suffix+'-onderband','Isolatie op wang '+sideKey,'plate','rubber',box(x0,y,z,x1,y+carrierWidth,z+4));
-      const out=guardY(side),y0=glassGuardSides.includes(side)?Math.min(y,out-11):y,y1=glassGuardSides.includes(side)?Math.max(y+carrierWidth,out+11):y+carrierWidth;
+      const suffix=t.prefix+'-'+sideKey,z=seat(t.z),x0=t.supportStart+2,x1=t.supportEnd-2;
+      const extended=t===terminal && chairTail>0;
+      add(suffix+'-onderband','Isolatie op wang '+sideKey,'plate','rubber',box(x0,y,z,extended?carrierEnd-2:x1,y+carrierWidth,z+4));
+      const out=guardY(side);
+      let y0=glassGuardSides.includes(side)?Math.min(y,out-11):y,y1=glassGuardSides.includes(side)?Math.max(y+carrierWidth,out+11):y+carrierWidth;
+      if(extended){
+        y0=Math.min(y0,y-38);y1=Math.max(y1,y+carrierWidth+38);
+        // The heel of the seat is carried by two flange ears. Its welds meet
+        // the underside of the seat and the front faces of both ears.
+        const x=anchorFace-10, zSeat=z+4, weld=[[x-3,zSeat],[x,zSeat-3],[x,zSeat]];
+        [[y-38,y-10],[y+carrierWidth+10,y+carrierWidth+38]].forEach(([a,b],i)=>
+          add(suffix+'-oorlas-'+(i+1),'Hoeklas eindplaatstoel op consoleoor '+sideKey,'member','steel',extrudeXZ(weld,a,b)));
+        if(x1>carrierEnd) chairPockets.push({endX:x1+2,minY:y0-2,maxY:y1+2,depth:thickness+16});
+      }
       add(suffix+'-stoel','Oplegstoel '+sideKey,'plate','steel',box(x0,y0,z+4,x1,y1,z+12));
       add(suffix+'-glasband','Oplegband onder glas '+sideKey,'plate','rubber',box(x0,y,z+12,x1,y+carrierWidth,z+16));
       t.seatTop=z+12;
@@ -172,10 +250,18 @@ function glassBuild(input={}) {
   }
   for(const t of stations) {
     let z=t.z-thickness;
+    const terminalPlate=floorPlate && t===terminal;
+    const contour=terminalPlate && p.glassFloorOverlap>0 ? [
+      [run,0],[carrierEnd-.60,0],[carrierEnd,.14],[end,.14],
+      [end,p.width-.14],[carrierEnd,p.width-.14],[carrierEnd-.60,p.width],[run,p.width]
+    ].map(([x,y])=>({x,y})) : null;
+    const layerFaces=height=>contour?prism(contour,z,z+height):box(t.x,0,z,t.x+t.d,p.width,z+height);
+    const panelSize=thickness=>({panelSize:{depth:t.d,width:p.width,thickness},...(terminalPlate?{
+      panelRole:'floorPlate',floorEdgeStationMm:carrierEnd,floorOverlapMm:p.glassFloorOverlap}: {})});
     for(let j=0;j<p.layers;j++) {
-      add(t.prefix+'-glas-'+(j+1),t.label+' · glaslaag '+(j+1),j===p.layers-1?t.kind:'plate','glass',box(t.x,0,z,t.x+t.d,p.width,z+p.ply));
+      add(t.prefix+'-glas-'+(j+1),t.label+' · glaslaag '+(j+1),j===p.layers-1 && !terminalPlate?t.kind:'plate','glass',layerFaces(p.ply),panelSize(p.ply));
       z+=p.ply;
-      if(j<p.layers-1) {add(t.prefix+'-folie-'+(j+1),t.label+' · lamineerfolie '+(j+1),'plate','interlayer',box(t.x,0,z,t.x+t.d,p.width,z+p.film));z+=p.film;}
+      if(j<p.layers-1) {add(t.prefix+'-folie-'+(j+1),t.label+' · lamineerfolie '+(j+1),'plate','interlayer',layerFaces(p.film),panelSize(p.film));z+=p.film;}
     }
     if(p.finish==='frit') for(let j=0;j<3;j++) {
       const x=t.x+18+12*j;
@@ -184,9 +270,16 @@ function glassBuild(input={}) {
   }
   const baseAt=x=>Math.min(p.height,rise+x*rise/p.going)-thickness+22;
   glassGuardSides.forEach(side=>guardPanels(s,'hek-'+(side?'L':'R'),guardY(side),baseAt));
-  addGuide(s);metric('Totaaldikte tredeglas',thickness);metric('Breedte per oplegband',carrierWidth);
+  addGuide(s);metric('Glasplaatdiepte treden',depth);metric('Totaaldikte tredeglas',thickness);metric('Breedte per oplegband',carrierWidth);
+  if(floorPlate) {
+    s.result.floorPlateInterface={floorX:carrierEnd, endX:end, width:p.width, recessDepth:thickness+4, anchorDepth:thickness+62, chairPockets};
+    metric('Eindplaat vóór de sparingsrand',p.glassEndDepth-p.glassFloorOverlap);
+    metric('Bandlengte onder de eindplaat',terminal.padLength);metric('Diepte vloersponning bij overlap',p.glassFloorOverlap?thickness+4:0);
+    metric('Diepte stoelsponning bij console',chairPockets.length?thickness+16:0);
+    metric('Hart kopanker onder vloerpeil',thickness+62);
+  }
   metric('Vrije overspanning tussen oplegbanden',p.width-2*(22+carrierWidth));
-  s.result.structural=designGlass(s,carrierWidth,Math.min(180,firstContact),Math.min(140,p.landingDepth/3));
+  s.result.structural=designGlass(s,carrierWidth,Math.min(180,firstContact),headLength);
   issues.push({level:'info',text:'Bepaal glasopbouw, tussenlaag, restdraagvermogen, stroefheid, oplegdruk en bevestiging met de constructeur en glasleverancier.'});
   return s.result;
 }

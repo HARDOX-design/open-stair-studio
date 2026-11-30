@@ -24,6 +24,9 @@ export class StairScene {
         wasm.__wbindgen_free(ret[0], ret[1] * 4, 4);
         return v1;
     }
+    clear_section_box() {
+        wasm.stairscene_clear_section_box(this.__wbg_ptr);
+    }
     /**
      * @param {number} red
      * @param {number} green
@@ -100,12 +103,60 @@ export class StairScene {
         }
     }
     /**
+     * @param {boolean} enabled
+     */
+    set_orthographic(enabled) {
+        wasm.stairscene_set_orthographic(this.__wbg_ptr, enabled);
+    }
+    /**
+     * Bounds and pivot are in metres, turn in radians about world Z.
+     * @param {Float32Array} bounds
+     * @param {Float32Array} pivot
+     * @param {number} turn
+     */
+    set_section_box(bounds, pivot, turn) {
+        const ptr0 = passArrayF32ToWasm0(bounds, wasm.__wbindgen_malloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ptr1 = passArrayF32ToWasm0(pivot, wasm.__wbindgen_malloc);
+        const len1 = WASM_VECTOR_LEN;
+        const ret = wasm.stairscene_set_section_box(this.__wbg_ptr, ptr0, len0, ptr1, len1, turn);
+        if (ret[1]) {
+            throw takeFromExternrefTable0(ret[0]);
+        }
+    }
+    /**
+     * Sectioned material including pocket openings. Vertices have the same
+     * 32-byte layout as the scene mesh: fill triangles followed by paired
+     * boundary vertices, including the edges around any holes.
+     * @param {Uint8Array} bytes
+     * @param {number} triangle_vertices
+     */
+    set_section_caps(bytes, triangle_vertices) {
+        const ptr0 = passArray8ToWasm0(bytes, wasm.__wbindgen_malloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.stairscene_set_section_caps(this.__wbg_ptr, ptr0, len0, triangle_vertices);
+        if (ret[1]) {
+            throw takeFromExternrefTable0(ret[0]);
+        }
+    }
+    /**
      * Use the suite's isometric elevation and look from the foot of the first flight.
      * @param {number} dx
      * @param {number} dy
      */
     stair_iso(dx, dy) {
         wasm.stairscene_stair_iso(this.__wbg_ptr, dx, dy);
+    }
+    /**
+     * Column-major world (metres) to WebGPU clip coordinates, including
+     * the actual canvas aspect ratio and active projection.
+     * @returns {Float32Array}
+     */
+    view_projection() {
+        const ret = wasm.stairscene_view_projection(this.__wbg_ptr);
+        var v1 = getArrayF32FromWasm0(ret[0], ret[1]).slice();
+        wasm.__wbindgen_free(ret[0], ret[1] * 4, 4);
+        return v1;
     }
     /**
      * @param {number} steps

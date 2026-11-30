@@ -1,4 +1,6 @@
 import { pocketedFace } from './viewport-pockets.js';
+import { rearFixedRisers } from './timber-riser.js';
+import { touchesNewel } from './quarter-newels.js';
 
 const EPS = 1e-6;
 const up = {x:0,y:0,z:1};
@@ -121,6 +123,7 @@ function overlap(a,b) {
 
 export function buildWinderRiserJoinery(geometry,stair,housings,parts,grooveDepth,clearance) {
   const pockets=[],issues=[],treads=geometry.treads;
+  const rearFixed=rearFixedRisers(stair);
   const supports=new Map(treads.map((t,i)=>[t.id+'-SB',{upper:t,lower:treads[i-1]}]));
   supports.set(stair.mark+'-V1-UIT-SB',{lower:treads.at(-1)});
   const prepared=parts.map(part=>{
@@ -178,12 +181,16 @@ export function buildWinderRiserJoinery(geometry,stair,housings,parts,grooveDept
       register(host,above?'underside':'top',grooveDepth,{x:0,y:0,z:above?1:-1},groove,tongue,above?1:0);
     }
     horizontal(upper,true);
-    horizontal(lower,false);
+    if(!rearFixed) horizontal(lower,false);
+    else if(lower) notes.push('Onderzijde koud tegen de achterrand van '+lower.id+'.');
     if(!upper) notes.push('Beide zijden sluiten koud aan bij de wangkop. Boven sluit het bord aan op de bouwkundige vloer.');
     else for(const side of ['left','right']){
       const jobs=(housings?.beams??[]).filter(job=>job.side===side && job.profile!=='cut');
       let best;
       const depth=housings.settings.depth;
+      // Keep side mortises in the clear riser height, above any tread
+      // housings meeting the same skew or mitred stringer segment.
+      const sideBase=rearFixed && lower ? Math.max(base,lower.elevation) : base;
       // A riser can straddle a mitre. Prefer the full requested depth; if
       // neither piece contains that cut, shorten the lip and its matching
       // pocket together. The part sheet reports the actual local depth.
@@ -194,7 +201,7 @@ export function buildWinderRiserJoinery(geometry,stair,housings,parts,grooveDept
         for(const job of jobs){
           if(!(depth>0 && depth<job.thickness)) continue;
           for(let i=0;i<plan.length;i++){
-            const slot=sideSlot(plan[i],plan[(i+1)%plan.length],2+i,job,part,frame,base,top,cutDepth,clearance);
+            const slot=sideSlot(plan[i],plan[(i+1)%plan.length],2+i,job,part,frame,sideBase,top,cutDepth,clearance);
             if(slot && (!best || slot.score>best.score+EPS)) best=slot;
           }
         }
@@ -204,7 +211,15 @@ export function buildWinderRiserJoinery(geometry,stair,housings,parts,grooveDept
         register(best.job,'inside',best.depth,best.inward,best.groove,best.tongue,best.index,best.job);
         if(best.depth<depth) notes.push('Wegens het wangverstek is de lokale groefdiepte in '+best.job.id+' '+Number(best.depth.toFixed(2))+' mm.');
       }
-      else if(jobs.length) error('riser-side-stock','Onvoldoende hout voor de stootbordlip in de '+(side==='left'?'linker':'rechter')+'wang.');
+      else if(jobs.length) {
+        const name=side==='left'?'linker':'rechter';
+        const inside=side===(stair.turnDirection==='right'?'right':'left');
+        const post=inside && geometry.newels?.find(p=>touchesNewel(plan,p) && p.upperZ>=top-EPS && p.lowerZ<=base+EPS);
+        if(rearFixed && post) notes.push('De '+name+'kop sluit koud aan op spil '+post.id+'.');
+        else if(rearFixed && depth>0 && jobs.some(job=>depth<job.thickness))
+          notes.push('De '+name+'kop heeft een koude aansluiting. Bij deze zaaghoek past geen zijlip in het beschikbare wanghout.');
+        else error('riser-side-stock','Onvoldoende hout voor de stootbordlip in de '+name+'wang.');
+      }
     }
     const faces=part.faces.flatMap((face,index)=>{
       const f=features.find(item=>item.bodyFaceIndex===index);

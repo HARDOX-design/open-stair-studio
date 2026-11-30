@@ -14,22 +14,42 @@
 <script>
   import { onMount } from 'svelte';
   import { buildViewportMesh } from './viewport-mesh.js';
+  import { sectionCaps } from './section-caps.js';
+  import ViewCube from './ViewCube.svelte';
+  import SectionBox from './SectionBox.svelte';
 
   export let geometry;
   export let system = 'timber';
   export let cameraState = null;
   export let zoomPercent = 100;
+  export let sectionBox = null;
+  export let sectionEnabled = false;
   let host, canvas, scene, mesh;
   let backend = '', message = '3D-weergave laden…', frame = 0, epoch = 0;
   let meshReady = false, baseDistance = 1, recoveries = 0, mounted = false;
   let width = 0, height = 0;
   let background = [241, 242, 243];
   let dragging = false;
+  let orthographic = false, viewProjection = null;
+  let sectionDirty = false;
   const pointers = new Map();
   const lossEvent = 'stair-gpu-loss-' + Math.random().toString(36).slice(2);
 
   $: mesh = buildViewportMesh(geometry, system);
   $: if (scene && mesh) upload(scene, mesh);
+  $: queueSection(scene, mesh, sectionBox, sectionEnabled);
+
+  function queueSection(renderer, model, box, enabled) {
+    if (!renderer || !model) return;
+    if (enabled && box) {
+      renderer.set_section_box([...box.min, ...box.max], box.pivot, box.turn);
+      sectionDirty = true;
+    } else {
+      renderer.clear_section_box();
+      sectionDirty = false;
+    }
+    refresh();
+  }
 
   function upload(renderer, model) {
     renderer.set_mesh(model.bytes, model.triangles, model.bounds);
@@ -39,6 +59,8 @@
       baseDistance = renderer.camera_state()[3];
       if (cameraState) {
         renderer.restore(cameraState.values);
+        orthographic = !!cameraState.orthographic;
+        renderer.set_orthographic(orthographic);
         baseDistance = cameraState.baseDistance;
       }
       meshReady = true;
@@ -49,12 +71,18 @@
   function refresh() {
     if (!scene || !meshReady) return;
     const values = Array.from(scene.camera_state());
-    cameraState = { values, baseDistance };
+    cameraState = { values, baseDistance, orthographic };
+    viewProjection = scene.view_projection();
     zoomPercent = Math.max(1, Math.round(100 * baseDistance / values[3]));
     if (!frame) frame = requestAnimationFrame(() => {
       frame = 0;
       if (!scene || !width || !height) return;
       try {
+        if (sectionDirty && sectionEnabled && sectionBox) {
+          const {bytes, triangleVertices} = sectionCaps(mesh, sectionBox);
+          scene.set_section_caps(bytes, triangleVertices);
+          sectionDirty = false;
+        }
         scene.draw(...background);
       } catch (error) {
         console.warn('Open BIM Suite viewport', error);
@@ -163,8 +191,35 @@
   export function home() {
     if (scene && meshReady) { scene.stair_iso(mesh.direction.x, mesh.direction.y); fit(); }
   }
+  function orient(yaw, pitch) {
+    if (!scene || !meshReady) return;
+    const values = scene.camera_state();
+    values[4] = yaw;
+    values[5] = pitch;
+    scene.restore(values);
+    refresh();
+  }
+  function cubeOrbit(dx, dy) {
+    scene?.orbit(dx, dy);
+    refresh();
+  }
+  function toggleProjection() {
+    orthographic = !orthographic;
+    scene?.set_orthographic(orthographic);
+    refresh();
+  }
   export function zoomBy(factor) {
     if (scene && factor > 0) { scene.zoom(-Math.log(factor) / Math.log(0.85), 0, 0); refresh(); }
+  }
+  export function showCutFace(normal) {
+    if(!scene || !meshReady) return;
+    fit();
+    const values=scene.camera_state();
+    // A slight oblique angle shows the walls and the bottom of each cut.
+    values[4]=normal?Math.atan2(normal.y,normal.x)+0.15:-Math.PI/3;
+    values[5]=normal?0.08:-Math.PI/3;
+    scene.restore(values);
+    refresh();
   }
 
   function position(event) { return { x: event.clientX, y: event.clientY }; }
@@ -270,6 +325,10 @@
       {#if !message.endsWith('…')}<button on:click={() => { recoveries = 0; open(); }}>Opnieuw openen</button>{/if}
     </div>
   {:else}
+    <ViewCube yaw={cameraState?.values[4] ?? 0} pitch={cameraState?.values[5] ?? 0}
+      {orthographic} onorient={orient} onorbit={cubeOrbit} onhome={home} ontoggleprojection={toggleProjection} />
+    <SectionBox bounds={mesh.bounds} box={sectionBox} enabled={sectionEnabled} {viewProjection}
+      onchange={box => sectionBox = box} onenabled={enabled => sectionEnabled = enabled} />
     <div class="hint">Slepen · draaien <span>Shift + slepen · schuiven</span> Wiel · zoomen</div>
   {/if}
 </div>

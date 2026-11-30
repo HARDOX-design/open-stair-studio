@@ -1,6 +1,7 @@
 import { concrete } from './components/concrete.js';
 import { steelStair, escapeStair } from './components/steel-stair.js';
 import { glassStair, cantileverStair } from './components/glass-stair.js';
+import { glassPlateCacheRevision } from './components/glass-plate-analysis.js';
 import { portableStair, ladder } from './components/access-stairs.js';
 import { checkEscapeCapacity } from './escape-capacity.js';
 import { spiral } from './components/spiral.js';
@@ -75,6 +76,14 @@ export function readWell(raw) {
       const plans=readLiftPlans(item.liftPlans);
       if(Object.keys(plans).length) instance.liftPlans=plans;
     }
+    if (item.glassEdgeEvidence!==undefined) {
+      const evidence=item.glassEdgeEvidence;
+      if(def.id!=='glass' || !evidence || typeof evidence!=='object' || Array.isArray(evidence) ||
+          Object.entries(evidence).some(([group,stamp])=>!['tread','arrival'].includes(group) ||
+            typeof stamp!=='string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(stamp)))
+        throw new Error('Ongeldige koppeling tussen het glasrapport en de berekende plaat.');
+      instance.glassEdgeEvidence={...evidence};
+    }
     if(item.connectionGround!==undefined)instance.connectionGround=readConnectionGround(item.connectionGround);
     return instance;
   });
@@ -85,6 +94,7 @@ export function newInstance(type, well, storey = 0, previous) {
   const def = typeOf(type);
   const params = previous ? {...previous.params} : Object.fromEntries(def.fields.map(f => [f.key, f.default]));
   if (!previous && ['glass','cantilever','portable'].includes(type)) params.guard='none';
+  if (!previous && type==='glass') params.glassPlateMethod='internal';
   if (!previous && type==='steel') params.railSide='none';
   if (!previous && type==='spiral') params.guard='none';
   if (!previous && type==='concrete') params.guards='none';
@@ -120,15 +130,67 @@ export function pointTransform(instance, well) {
   return ({x,y,z}) => ({x:instance.x+c*x-s*y, y:instance.y+s*x+c*y, z:z+datum});
 }
 
+// A rectangular shaft has four straight slab edges. A rebate belongs to one
+// of those edges only when the end plate's floor datum is actually coincident.
+function glassFloorJoint(detail, toWorld, well) {
+  const a=toWorld({x:detail.floorX,y:0,z:0}), b=toWorld({x:detail.floorX,y:detail.width,z:0});
+  const forward=toWorld({x:detail.floorX+1,y:0,z:0});
+  const close=(a,b)=>Math.abs(a-b)<.01;
+  const minY=Math.min(a.y,b.y),maxY=Math.max(a.y,b.y),minX=Math.min(a.x,b.x),maxX=Math.max(a.x,b.x);
+  let edge;
+  if(close(a.x,b.x) && minY>=-.01 && maxY<=well.width+.01) {
+    if(close(a.x,well.length) && forward.x>a.x) edge='xmax';
+    if(close(a.x,0) && forward.x<a.x) edge='xmin';
+  }
+  if(close(a.y,b.y) && minX>=-.01 && maxX<=well.length+.01) {
+    if(close(a.y,well.width) && forward.y>a.y) edge='ymax';
+    if(close(a.y,0) && forward.y<a.y) edge='ymin';
+  }
+  if(!edge) return null;
+  const recesses=[];
+  if(detail.endX>detail.floorX){
+    for(const cut of [{endX:detail.endX+2,minY:-2,maxY:detail.width+2,depth:detail.recessDepth},...detail.chairPockets]){
+      const corners=[detail.floorX,cut.endX].flatMap(x=>[cut.minY,cut.maxY].map(y=>toWorld({x,y,z:0})));
+      recesses.push({xmin:Math.min(...corners.map(p=>p.x)),xmax:Math.max(...corners.map(p=>p.x)),
+        ymin:Math.min(...corners.map(p=>p.y)),ymax:Math.max(...corners.map(p=>p.y)),depth:cut.depth});
+    }
+  }
+  return {edge,recesses};
+}
+
 export function assembleComponent(instance, well) {
-  const local = typeOf(instance.type).build({...instance.params,liftPlans:instance.liftPlans,height:heightOn(well,instance.storey)});
+  const local = typeOf(instance.type).build({...instance.params,liftPlans:instance.liftPlans,height:heightOn(well,instance.storey),
+    glassEdgeTreadStamp:instance.glassEdgeEvidence?.tread,glassEdgeArrivalStamp:instance.glassEdgeEvidence?.arrival});
   const toWorld = pointTransform(instance,well);
   const parts = local.parts.map(p => ({...p,instanceId:instance.id,faces:p.faces.map(f => f.map(toWorld))}));
   const bounds = boundsOf(parts);
   const issues = [...local.issues];
   if (instance.type==='loft' && instance.params.slabThickness !== well.slabThickness)
     issues.push({level:'warning',text:'Het lokale vloerpakket bij de luikkast wijkt af van de referentievloer van het trappenhuis. Controleer de aansluiting op het plafond.'});
-  if (bounds && (bounds.xmin < -0.01 || bounds.ymin < -0.01 || bounds.xmax > well.length+.01 || bounds.ymax > well.width+.01))
+  const detail=local.floorPlateInterface, floorJoint=detail?glassFloorJoint(detail,toWorld,well):null;
+  const structural=applyConnectionGround(local.structural,instance.connectionGround,local.parts);
+  if(detail) {
+    const reasons=[];
+    const recessDepth=detail.endX>detail.floorX?Math.max(detail.recessDepth,...detail.chairPockets.map(p=>p.depth)):0;
+    if(!floorJoint) reasons.push('De sparingslijn van de eindplaat valt niet samen met een rechte rand van de referentievloer. Controleer plaatsing, draaiing en schachtmaat.');
+    if(well.slabThickness<=recessDepth) reasons.push('De sponning voor glas of stoelen doorbreekt de referentievloer. Controleer de vloerdikte.');
+    if(well.slabThickness<detail.anchorDepth+6) reasons.push('De kopankers van de eindplaat vallen deels onder de referentievloer. Controleer vloerdikte en ankerhoogte.');
+    for(const reason of reasons) issues.push({level:'warning',text:reason});
+    for(const check of structural.checks.filter(c=>c.id.endsWith('-vloervrijloop'))){
+      check.inputs=[...(check.inputs??[]),
+        {label:'Sparingslijn op rand referentievloer',value:floorJoint?'Ja':'Nee',unit:''},
+        {label:'Dikte referentievloer',value:well.slabThickness,unit:'mm'},
+        {label:'Diepste gemodelleerde sponning',value:recessDepth,unit:'mm'},
+        {label:'Onderkant kopanker onder vloerpeil',value:detail.anchorDepth+6,unit:'mm'}];
+      if(reasons.length) {
+        check.status='open';
+        check.note+=' '+reasons.join(' ');
+      }
+    }
+    structural.status=structural.checks.some(c=>c.status==='fail')?'fail':structural.checks.some(c=>c.status==='open')?'open':'pass';
+  }
+  if (bounds && ((bounds.xmin < -.01 && floorJoint?.edge!=='xmin') || (bounds.ymin < -.01 && floorJoint?.edge!=='ymin')
+      || (bounds.xmax > well.length+.01 && floorJoint?.edge!=='xmax') || (bounds.ymax > well.width+.01 && floorJoint?.edge!=='ymax')))
     issues.push({level:'warning',text:'De omhullende ligt buiten de vrije schacht. Controleer de aansluiting van luikkast, bordes en leuning op de vloer.'});
   let escape;
   if(instance.type==='escape'){
@@ -139,13 +201,14 @@ export function assembleComponent(instance, well) {
       stair:{width:clear??0,stringerThickness:0,going:p.going,floorHeight:heightOn(well,instance.storey)}},
       {dimensions:{family:{winder:false}},treads:parts.filter(p=>p.kind==='tread')});
   }
-  return {instance, parts, bounds, escape, structural:applyConnectionGround(local.structural,instance.connectionGround,local.parts), metrics:local.metrics, issues, sweepZone:local.sweepZone, precast:local.precast,
+  return {instance, parts, bounds, escape, floorJoint, structural, metrics:local.metrics, issues, sweepZone:local.sweepZone, precast:local.precast,
     guides:(local.guides??[]).map(g => ({...g,points:g.points.map(toWorld)}))};
 }
 
 const geometryCache=new WeakMap();
-function cachedAssembly(instance,well) {
-  const key=[heightOn(well,instance.storey),elevationOf(well,instance.storey),well.length,well.width,well.slabThickness].join('/');
+function cachedAssembly(instance,well,plateRevision=glassPlateCacheRevision()) {
+  const key=[heightOn(well,instance.storey),elevationOf(well,instance.storey),well.length,well.width,well.slabThickness,
+    instance.params.glassPlateMethod==='internal'?plateRevision:0].join('/');
   const cached=geometryCache.get(instance);
   if(cached?.key===key) return cached.value;
   const value=assembleComponent(instance,well);
@@ -155,8 +218,8 @@ function cachedAssembly(instance,well) {
 }
 const intersects = (a,b) => a && b && a.xmax>b.xmin+.01 && b.xmax>a.xmin+.01 && a.ymax>b.ymin+.01 && b.ymax>a.ymin+.01 && a.zmax>b.zmin+.01 && b.zmax>a.zmin+.01;
 
-export function assembleWell(well) {
-  const result=well.instances.map(i=>{const a=cachedAssembly(i,well);return {...a,issues:[...a.issues]};});
+export function assembleWell(well,plateRevision=glassPlateCacheRevision()) {
+  const result=well.instances.map(i=>{const a=cachedAssembly(i,well,plateRevision);return {...a,issues:[...a.issues]};});
   for (let i=0;i<result.length;i++) for (let j=i+1;j<result.length;j++) {
     const a=result[i], b=result[j];
     if(!intersects(a.bounds,b.bounds)) continue;
@@ -174,13 +237,27 @@ export function assembleWell(well) {
   return result;
 }
 
+function subtractRecess(block, recess, top) {
+  const [x,y,z,u,v,w]=block;
+  const left=Math.max(x,recess.xmin),right=Math.min(u,recess.xmax),front=Math.max(y,recess.ymin),back=Math.min(v,recess.ymax);
+  const bottom=Math.max(z,top-recess.depth);
+  if(right-left<.001 || back-front<.001 || w<=bottom) return [block];
+  return [[x,y,z,left,v,w],[right,y,z,u,v,w],[left,y,z,right,front,w],[left,back,z,right,v,w],
+    [left,front,z,right,back,bottom]].filter(([a,b,c,d,e,f])=>d-a>.001 && e-b>.001 && f-c>.001);
+}
+
 export function floorParts(well, levels) {
   const parts=[], w=well.length, h=well.width, rim=240;
   for (const level of [...new Set(levels)].sort((a,b)=>a-b)) {
     const top=elevationOf(well,level);
+    const recesses=(well.instances??[]).filter(i=>i.storey+1===level && i.type==='glass' && i.params.glassArrival==='floorPlate')
+      .flatMap(i=>cachedAssembly(i,well).floorJoint?.recesses??[]);
     const strips = [[-rim,-rim,w+rim,0],[-rim,h,w+rim,h+rim],[-rim,0,0,h],[w,0,w+rim,h]];
-    strips.forEach(([x,y,x1,y1],i) => parts.push({id:`vloer-${level}-${i}`,label:'Referentievloer',kind:'plate',material:'context',
-      faces:box(x,y,top-well.slabThickness,x1,y1,top)}));
+    strips.forEach(([x,y,x1,y1],i)=>{
+      let blocks=[[x,y,top-well.slabThickness,x1,y1,top]];
+      for(const recess of recesses) blocks=blocks.flatMap(block=>subtractRecess(block,recess,top));
+      blocks.forEach((b,k)=>parts.push({id:`vloer-${level}-${i}`+(k?'-'+k:''),label:'Referentievloer',kind:'plate',material:'context',faces:box(...b)}));
+    });
   }
   return parts;
 }

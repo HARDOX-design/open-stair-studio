@@ -1,0 +1,18 @@
+{
+  "app": "Open Stair Studio",
+  "project": { "name": "Gebogen eiken bomen aan het kwartbordes", "number": "OSS-LAM", "revision": "A" },
+  "units": "mm",
+  "stair": {
+    "mark": "HT-02", "name": "Kwartslag met gelamineerde bomen", "type": "quarter_turn", "turnDirection": "left",
+    "floorHeight": 2880, "risers": 18, "width": 900, "going": 250,
+    "treadThickness": 40, "nosing": 25, "wel": 25, "noseProfile": "round", "noseSize": 8,
+    "landingRiser": 8, "landingLength": 1000, "landingThickness": 65,
+    "landingFrame": "perimeter", "landingStringerJoint": "frame",
+    "landingCurveSide": "both", "landingCurveRadius": 900, "landingCurveTail": 60, "landingLamellaThickness": 6,
+    "stringerDepth": 460, "stringerFootExtension": 40, "stringerTopFinish": "floor-flush", "stringerUpstand": 30,
+    "riserBoards": "closed", "riserPosition": "auto", "riserJoint": "full-contour",
+    "riserThickness": 18, "riserGrooveDepth": 8
+  },
+  "joinery": { "type": "full-contour", "depth": 12, "clearance": 0.4 },
+  "treadCam": { "fluteLength": 60 }
+}

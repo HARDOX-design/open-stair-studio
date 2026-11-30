@@ -37,11 +37,11 @@ function hull(points) {
 function readStock(part) {
   if(!part || part.role!=='riser' || !part.riserFrame || !part.faces?.length)
     throw new Error('Deze opspanningen vragen een verticaal stootbord met vastgelegde plankassen.');
-  const f=part.riserFrame,t=part.thicknessMm,h=part.heightMm;
+  const f=part.riserFrame,t=part.thicknessMm,h=part.fullContour?part.finishedHeightMm:part.heightMm;
   const localPlan=part.planPoints?.map(p=>coord(f,{...p,z:f.origin.z})) ??
     rect(box(0,t,0,part.lengthMm));
   const prisms=[{plan:localPlan,z0:0,z1:h}];
-  for(const feature of part.joineryFeatures??[]){
+  for(const feature of part.fullContour?[]:part.joineryFeatures??[]){
     const vertices=feature.tongueWorldContour.flatMap(p=>[p,plus(p,feature.inward,feature.tongueDepth)]).map(p=>coord(f,p));
     const [z0,z1]=range(vertices,'z');
     const plan=hull(vertices);
@@ -234,7 +234,7 @@ export function compileRiserBoardJob(part,parameters=defaultRiserCam,metadata={}
   const error=issues.find(i=>i.level==='error' && (!i.riserId || i.riserId===part?.id));
   if(error || part?.fabricationIssue) throw new Error(error?.message??part.fabricationIssue);
   const cam=toolsFor(parameters,defaultRiserCam);
-  const geometry=readStock(part),body=geometry.prisms[0],h=part.heightMm;
+  const geometry=readStock(part),body=geometry.prisms[0],h=body.z1;
   const specs=[{id:'bovenkant',label:'Bovenkant',axis:vertical,root:pt(0,0,h)},
     {id:'voet',label:'Voet',axis:pt(0,0,-1),root:pt(0,0)}];
   const plan=body.plan;

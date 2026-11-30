@@ -40,8 +40,23 @@ function stringerEnds({ frame: { origin, axis, sideAxis, down }, thickness, widt
 }
 
 export function buildViewportMesh(geometry, system = 'timber') {
-  const surfaces = [], edges = [];
+  const surfaces = [], edges = [], parts = [];
   const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
+
+  // Sections are filled per physical part so a housing stays open and two
+  // touching boards keep their own cut outline. Store ranges into the GPU mesh.
+  function endPart(start) {
+    const end = surfaces.length;
+    if (start === end) return;
+    const bounds = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity];
+    for (let i = start; i < end; i++) {
+      const {x, y, z} = surfaces[i].p;
+      bounds[0] = Math.min(bounds[0], x); bounds[3] = Math.max(bounds[3], x);
+      bounds[1] = Math.min(bounds[1], y); bounds[4] = Math.max(bounds[4], y);
+      bounds[2] = Math.min(bounds[2], z); bounds[5] = Math.max(bounds[5], z);
+    }
+    parts.push({start, end, bounds: bounds.map(v => v / 1000), color: surfaces[start].color});
+  }
 
   function face(points, color, seams) {
     const normal = faceNormal(points);
@@ -70,20 +85,24 @@ export function buildViewportMesh(geometry, system = 'timber') {
   }
 
   function prism(top, bottom, color) {
+    const start = surfaces.length;
     face(top, color);
     face([...bottom].reverse(), color);
     for (let i = 0; i < top.length; i++) {
       const next = (i + 1) % top.length;
       face([bottom[i], bottom[next], top[next], top[i]], color);
     }
+    endPart(start);
   }
 
   function mesh(faces,color,edgeInk=outline) {
+    const start = surfaces.length;
     const seams = new Map();
     for (const polygon of faces) face(polygon,color,seams);
     for (const edge of seams.values()) if (edge.visible) {
       edges.push({p:edge.a,normal:edge.normal,color:edgeInk},{p:edge.b,normal:edge.normal,color:edgeInk});
     }
+    endPart(start);
   }
   for (const post of geometry.newels ?? []) mesh(post.meshFaces, stringerColor);
   for (const part of geometry.componentParts ?? []) {
@@ -92,6 +111,8 @@ export function buildViewportMesh(geometry, system = 'timber') {
   }
   for (const board of [...(geometry.treads ?? []), ...(geometry.landings ?? [])]) {
     const color = geometry.landings.includes(board) ? timber : treadColors[system] ?? timber;
+    const finished=geometry.finishedTimber?.get(board.id);
+    if(finished){mesh(finished.faces,color);continue;}
     const pockets = geometry.riserJoinery?.pockets.filter(p => p.hostId === board.id);
     if (pockets?.length) {
       const top = board.points.map(p => ({...p,z:board.elevation}));
@@ -119,6 +140,8 @@ export function buildViewportMesh(geometry, system = 'timber') {
     prism(top, bottom, color);
   }
   for (const stringer of geometry.stringers ?? []) {
+    const finished=geometry.finishedTimber?.get(stringer.id);
+    if(finished){mesh(finished.faces,stringerColor);continue;}
     const stock = geometry.riserJoinery && geometry.housings?.beams.find(b=>b.id===stringer.id);
     if (stock?.pockets.length && stringer.meshFaces && !stock.issues.some(i=>i.level==='error')) {
       const inner = stock.outline.map(p=>pointOnHousingFrame(stock.frame,p));
@@ -127,7 +150,10 @@ export function buildViewportMesh(geometry, system = 'timber') {
       continue;
     }
     if (stringer.meshFaces) {
+      if(stringer.lamination || stringer.planLamination) {mesh(stringer.meshFaces,stringerColor);continue;}
+      const start = surfaces.length;
       for (const polygon of stringer.meshFaces) face(polygon, stringerColor);
+      endPart(start);
     } else {
       const [top, bottom] = stringerEnds(stringer);
       prism(top, bottom, stringerColor);
@@ -144,5 +170,5 @@ export function buildViewportMesh(geometry, system = 'timber') {
   });
   const bounds = vertices.length ? [...min, ...max].map(v => v / 1000) : [0, 0, 0, 0, 0, 0];
   const direction = geometry.viewDirection ?? geometry.treads?.[0]?.direction ?? { x: 1, y: 0 };
-  return { bytes, triangles: surfaces.length, bounds, direction };
+  return { bytes, triangles: surfaces.length, bounds, direction, parts };
 }

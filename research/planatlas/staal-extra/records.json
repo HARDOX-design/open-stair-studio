@@ -1,0 +1,664 @@
+[
+  {
+    "id": "ikegami-is-004",
+    "title": "Stalen trap · Ikegami IS-004",
+    "source": "Ikegami Tekko / eersteklas architectenbureau",
+    "url": "https://ikete.com/ikete/wp-content/uploads/2021/02/rasenn3.pdf#page=1",
+    "locator": "IS-004, PDF-blad 1, links, ronde trap en aansluiting",
+    "sourcePage": "https://ikete.com/sekouzu/",
+    "categories": [
+      "staal"
+    ],
+    "countKind": "tekening",
+    "evidence": "De staalbouwer publiceert dit onder zijn werkplaatstekeningen voor stalen trappen (鉄骨階段). Het aangeduide deel van het blad toont in horizontale projectie de treden van de vlucht.",
+    "sourceTitle": "IS-004螺旋階段（鉄骨階段4）sizeA1",
+    "sha256": "b162b6755157d38b6913196aea8d4880fcd4b5c0d879ad920ea2374287fb1679"
+  },
+  {
+    "id": "ikegami-is-006",
+    "title": "Stalen trap · Ikegami IS-006",
+    "source": "Ikegami Tekko / eersteklas architectenbureau",
+    "url": "https://ikete.com/ikete/wp-content/uploads/2021/02/rasenn5.pdf#page=1",
+    "locator": "IS-006, PDF-blad 1, linksboven, radiale treden en bordes",
+    "sourcePage": "https://ikete.com/sekouzu/",
+    "categories": [
+      "staal"
+    ],
+    "countKind": "tekening",
+    "evidence": "De staalbouwer publiceert dit onder zijn werkplaatstekeningen voor stalen trappen (鉄骨階段). Het aangeduide deel van het blad toont in horizontale projectie de treden van de vlucht.",
+    "sourceTitle": "IS-006屋外螺旋階段（鉄骨階段6）sizeA1",
+    "sha256": "b7ad13aabd6129ca1f3ef44c35c28e77e0711a0746bb988c04f27fc346aa9156"
+  },
+  {
+    "id": "ikegami-is-008",
+    "title": "Stalen trap · Ikegami IS-008",
+    "source": "Ikegami Tekko / eersteklas architectenbureau",
+    "url": "https://ikete.com/ikete/wp-content/uploads/2021/02/kaidann3.pdf#page=1",
+    "locator": "IS-008, PDF-blad 1, links, afzonderlijke verdiepingstekeningen",
+    "sourcePage": "https://ikete.com/sekouzu/",
+    "categories": [
+      "staal"
+    ],
+    "countKind": "tekening",
+    "evidence": "De staalbouwer publiceert dit onder zijn werkplaatstekeningen voor stalen trappen (鉄骨階段). Het aangeduide deel van het blad toont in horizontale projectie de treden van de vlucht.",
+    "sourceTitle": "IS-008屋外避難階段（鉄骨階段8）sizeA1",
+    "sha256": "5633c75a4237b8f4658342150ae4ebd92f7be87a41f3a7fc4a9de8410383cb7c"
+  },
+  {
+    "id": "ikegami-is-009",
+    "title": "Stalen trap · Ikegami IS-009",
+    "source": "Ikegami Tekko / eersteklas architectenbureau",
+    "url": "https://ikete.com/ikete/wp-content/uploads/2021/02/kaidann4.pdf#page=1",
+    "locator": "IS-009, PDF-blad 1, linksboven, trap en bordes",
+    "sourcePage": "https://ikete.com/sekouzu/",
+    "categories": [
+      "staal"
+    ],
+    "countKind": "tekening",
+    "evidence": "De staalbouwer publiceert dit onder zijn werkplaatstekeningen voor stalen trappen (鉄骨階段). Het aangeduide deel van het blad toont in horizontale projectie de treden van de vlucht.",
+    "sourceTitle": "IS-009外部階段（鉄骨階段9）sizeA1",
+    "sha256": "1beb0f3d9316ed2b27b8567e5996fd02c3972d0156c0ca863683771b13d2d72b"
+  },
+  {
+    "id": "ikegami-is-010",
+    "title": "Stalen trap · Ikegami IS-010",
+    "source": "Ikegami Tekko / eersteklas architectenbureau",
+    "url": "https://ikete.com/ikete/wp-content/uploads/2021/02/kaidann6.pdf#page=1",
+    "locator": "IS-010, PDF-blad 1, boven, twee vluchten en centraal bordes",
+    "sourcePage": "https://ikete.com/sekouzu/",
+    "categories": [
+      "staal"
+    ],
+    "countKind": "tekening",
+    "evidence": "De staalbouwer publiceert dit onder zijn werkplaatstekeningen voor stalen trappen (鉄骨階段). Het aangeduide deel van het blad toont in horizontale projectie de treden van de vlucht.",
+    "sourceTitle": "IS-010外部階段（鉄骨階段10）sizeA2",
+    "sha256": "f12f3fa9cb6d96868d619b454a5fa26541eb6b96b4ff076f7a7921d85bbbb12e"
+  },
+  {
+    "id": "ikegami-is-011",
+    "title": "Stalen trap · Ikegami IS-011",
+    "source": "Ikegami Tekko / eersteklas architectenbureau",
+    "url": "https://ikete.com/ikete/wp-content/uploads/2021/02/kaidann7.pdf#page=1",
+    "locator": "IS-011, PDF-blad 1, linksonder, teruglopende vluchten",
+    "sourcePage": "https://ikete.com/sekouzu/",
+    "categories": [
+      "staal"
+    ],
+    "countKind": "tekening",
+    "evidence": "De staalbouwer publiceert dit onder zijn werkplaatstekeningen voor stalen trappen (鉄骨階段). Het aangeduide deel van het blad toont in horizontale projectie de treden van de vlucht.",
+    "sourceTitle": "IS-011室内階段（鉄骨階段11）sizeA1",
+    "sha256": "206b19475baab0bc10b9e00ed6fc1a85150bed2f0719812de151ea70886ee2f7"
+  },
+  {
+    "id": "ikegami-is-014",
+    "title": "Stalen trap · Ikegami IS-014",
+    "source": "Ikegami Tekko / eersteklas architectenbureau",
+    "url": "https://ikete.com/ikete/wp-content/uploads/2021/02/gaibukaidann.pdf#page=1",
+    "locator": "IS-014, PDF-blad 1, linksboven",
+    "sourcePage": "https://ikete.com/sekouzu/",
+    "categories": [
+      "staal"
+    ],
+    "countKind": "tekening",
+    "evidence": "De staalbouwer publiceert dit onder zijn werkplaatstekeningen voor stalen trappen (鉄骨階段). Het aangeduide deel van het blad toont in horizontale projectie de treden van de vlucht.",
+    "sourceTitle": "IS-014鉄骨屋外階段（鉄骨階段14）sizeA1",
+    "sha256": "2001a5e66ac568ffa493e90bac7b9e21be4b6b039d4ac0a2f493564e0660c01a"
+  },
+  {
+    "id": "ikegami-is-015",
+    "title": "Stalen trap · Ikegami IS-015",
+    "source": "Ikegami Tekko / eersteklas architectenbureau",
+    "url": "https://ikete.com/ikete/wp-content/uploads/2021/02/kaidann10.pdf#page=1",
+    "locator": "IS-015, PDF-blad 1, linksonder, trap met bordes",
+    "sourcePage": "https://ikete.com/sekouzu/",
+    "categories": [
+      "staal"
+    ],
+    "countKind": "tekening",
+    "evidence": "De staalbouwer publiceert dit onder zijn werkplaatstekeningen voor stalen trappen (鉄骨階段). Het aangeduide deel van het blad toont in horizontale projectie de treden van de vlucht.",
+    "sourceTitle": "IS-015鉄骨室内階段（鉄骨階段15）sizeA1",
+    "sha256": "b0edb6433cc268d01a21c3485bf2043834febbb7bd844cb5dcc4faa5b68d8dba"
+  },
+  {
+    "id": "ikegami-is-016",
+    "title": "Stalen trap · Ikegami IS-016",
+    "source": "Ikegami Tekko / eersteklas architectenbureau",
+    "url": "https://ikete.com/ikete/wp-content/uploads/2021/02/kaidann11.pdf#page=1",
+    "locator": "IS-016, PDF-blad 1, onder, twee verdiepingsaanzichten",
+    "sourcePage": "https://ikete.com/sekouzu/",
+    "categories": [
+      "staal"
+    ],
+    "countKind": "tekening",
+    "evidence": "De staalbouwer publiceert dit onder zijn werkplaatstekeningen voor stalen trappen (鉄骨階段). Het aangeduide deel van het blad toont in horizontale projectie de treden van de vlucht.",
+    "sourceTitle": "IS-016住宅屋外階段（鉄骨階段16）sizeA1",
+    "sha256": "500dd332fd3bc351cb130b4464446a087d9c26011b731e6c54394f2bcc8ab0c7"
+  },
+  {
+    "id": "ikegami-is-017",
+    "title": "Stalen trap · Ikegami IS-017",
+    "source": "Ikegami Tekko / eersteklas architectenbureau",
+    "url": "https://ikete.com/ikete/wp-content/uploads/2021/02/kaidann12.pdf#page=1",
+    "locator": "IS-017, PDF-blad 1, linksboven, vlucht voor het bestaande gebouw",
+    "sourcePage": "https://ikete.com/sekouzu/",
+    "categories": [
+      "staal",
+      "steektrap"
+    ],
+    "countKind": "tekening",
+    "evidence": "De staalbouwer publiceert dit onder zijn werkplaatstekeningen voor stalen trappen (鉄骨階段). Het aangeduide deel van het blad toont in horizontale projectie de treden van de vlucht.",
+    "sourceTitle": "IS-017アパート階段（鉄骨階段17）sizeA1",
+    "sha256": "238e10e9b6acd19989c6975f0d5341a325e85d0600929621032144e1ee21d213"
+  },
+  {
+    "id": "ikegami-is-018",
+    "title": "Stalen trap · Ikegami IS-018",
+    "source": "Ikegami Tekko / eersteklas architectenbureau",
+    "url": "https://ikete.com/ikete/wp-content/uploads/2021/02/kaidann13.pdf#page=1",
+    "locator": "IS-018, PDF-blad 1, rechts, opeenvolgende bouwlagen",
+    "sourcePage": "https://ikete.com/sekouzu/",
+    "categories": [
+      "staal"
+    ],
+    "countKind": "tekening",
+    "evidence": "De staalbouwer publiceert dit onder zijn werkplaatstekeningen voor stalen trappen (鉄骨階段). Het aangeduide deel van het blad toont in horizontale projectie de treden van de vlucht.",
+    "sourceTitle": "IS-018鉄骨屋外階段（鉄骨階段18）sizeA1",
+    "sha256": "e2e3eedb7dec4d842cacd6ac11d1f21a83bb2438689b1a514c1ce537fb8bc985"
+  },
+  {
+    "id": "ikegami-is-019",
+    "title": "Stalen trap · Ikegami IS-019",
+    "source": "Ikegami Tekko / eersteklas architectenbureau",
+    "url": "https://ikete.com/ikete/wp-content/uploads/2021/02/kaidann14.pdf#page=1",
+    "locator": "IS-019, PDF-blad 1, links, gekromde vluchten rond de kern",
+    "sourcePage": "https://ikete.com/sekouzu/",
+    "categories": [
+      "staal"
+    ],
+    "countKind": "tekening",
+    "evidence": "De staalbouwer publiceert dit onder zijn werkplaatstekeningen voor stalen trappen (鉄骨階段). Het aangeduide deel van het blad toont in horizontale projectie de treden van de vlucht.",
+    "sourceTitle": "IS-019鉄骨屋外階段（鉄骨階段19）sizeA2",
+    "sha256": "9d1a2bdbbd9550c201d256005857e001a4767f47e11f80b4b41864585872b69f"
+  },
+  {
+    "id": "ikegami-is-024",
+    "title": "Stalen trap · Ikegami IS-024",
+    "source": "Ikegami Tekko / eersteklas architectenbureau",
+    "url": "https://ikete.com/ikete/wp-content/uploads/2021/02/kaidann19.pdf#page=1",
+    "locator": "IS-024, PDF-blad 1, linksonder, rechte vlucht",
+    "sourcePage": "https://ikete.com/sekouzu/",
+    "categories": [
+      "staal",
+      "steektrap"
+    ],
+    "countKind": "tekening",
+    "evidence": "De staalbouwer publiceert dit onder zijn werkplaatstekeningen voor stalen trappen (鉄骨階段). Het aangeduide deel van het blad toont in horizontale projectie de treden van de vlucht.",
+    "sourceTitle": "IS-024内部鉄骨階段（鉄骨階段24）sizeA2",
+    "sha256": "d803592243f48f85c9100f2e5820ba19a9ab8e4bbb458bc0a8e1e0d0450eb418"
+  },
+  {
+    "id": "ikegami-is-025",
+    "title": "Stalen trap · Ikegami IS-025",
+    "source": "Ikegami Tekko / eersteklas architectenbureau",
+    "url": "https://ikete.com/ikete/wp-content/uploads/2021/02/kaidann20.pdf#page=1",
+    "locator": "IS-025, PDF-blad 1, linksonder",
+    "sourcePage": "https://ikete.com/sekouzu/",
+    "categories": [
+      "staal",
+      "steektrap"
+    ],
+    "countKind": "tekening",
+    "evidence": "De staalbouwer publiceert dit onder zijn werkplaatstekeningen voor stalen trappen (鉄骨階段). Het aangeduide deel van het blad toont in horizontale projectie de treden van de vlucht.",
+    "sourceTitle": "IS-025外部鉄骨階段（鉄骨階段25）sizeA2",
+    "sha256": "75e45824d5d402f9bf2bd9bd8538f85ec307c0e8480734c8481d9e2c9ab0a331"
+  },
+  {
+    "id": "ikegami-is-026",
+    "title": "Stalen trap · Ikegami IS-026",
+    "source": "Ikegami Tekko / eersteklas architectenbureau",
+    "url": "https://ikete.com/ikete/wp-content/uploads/2021/02/kaidann22.pdf#page=1",
+    "locator": "IS-026, PDF-blad 1, onder midden, vlucht en aangrenzende constructie",
+    "sourcePage": "https://ikete.com/sekouzu/",
+    "categories": [
+      "staal"
+    ],
+    "countKind": "tekening",
+    "evidence": "De staalbouwer publiceert dit onder zijn werkplaatstekeningen voor stalen trappen (鉄骨階段). Het aangeduide deel van het blad toont in horizontale projectie de treden van de vlucht.",
+    "sourceTitle": "IS-026室内鉄骨階段（鉄骨階段26）sizeA2",
+    "sha256": "98451b2e28cb3cc364ee36fe9489c27fb5dcfff3c475426f304c47f66338dfb7"
+  },
+  {
+    "id": "ikegami-is-027",
+    "title": "Stalen trap · Ikegami IS-027",
+    "source": "Ikegami Tekko / eersteklas architectenbureau",
+    "url": "https://ikete.com/ikete/wp-content/uploads/2021/02/kaidann23.pdf#page=1",
+    "locator": "IS-027, PDF-blad 1, linksboven",
+    "sourcePage": "https://ikete.com/sekouzu/",
+    "categories": [
+      "staal",
+      "steektrap"
+    ],
+    "countKind": "tekening",
+    "evidence": "De staalbouwer publiceert dit onder zijn werkplaatstekeningen voor stalen trappen (鉄骨階段). Het aangeduide deel van het blad toont in horizontale projectie de treden van de vlucht.",
+    "sourceTitle": "IS-027室内鉄骨階段（鉄骨階段27）sizeA2",
+    "sha256": "c71220131ee9973e257acf5eaa46e572be49ebf7a1778975fc163fd393009f40"
+  },
+  {
+    "id": "ikegami-is-028",
+    "title": "Stalen trap · Ikegami IS-028",
+    "source": "Ikegami Tekko / eersteklas architectenbureau",
+    "url": "https://ikete.com/ikete/wp-content/uploads/2021/02/kaidann24.pdf#page=1",
+    "locator": "IS-028, PDF-blad 1, boven, gemaatvoerde vlucht met uitstap",
+    "sourcePage": "https://ikete.com/sekouzu/",
+    "categories": [
+      "staal"
+    ],
+    "countKind": "tekening",
+    "evidence": "De staalbouwer publiceert dit onder zijn werkplaatstekeningen voor stalen trappen (鉄骨階段). Het aangeduide deel van het blad toont in horizontale projectie de treden van de vlucht.",
+    "sourceTitle": "IS-028外部鉄骨階段（鉄骨階段28）sizeA2",
+    "sha256": "f2bcf9420b2b2b0421674d11003150c8142b744844b21da9f64f4dc76f8fd4b1"
+  },
+  {
+    "id": "ikegami-is-029",
+    "title": "Stalen trap · Ikegami IS-029",
+    "source": "Ikegami Tekko / eersteklas architectenbureau",
+    "url": "https://ikete.com/ikete/wp-content/uploads/2021/02/kaidann25.pdf#page=1",
+    "locator": "IS-029, PDF-blad 1, boven, twee niveaus van de spiltrap",
+    "sourcePage": "https://ikete.com/sekouzu/",
+    "categories": [
+      "staal"
+    ],
+    "countKind": "tekening",
+    "evidence": "De staalbouwer publiceert dit onder zijn werkplaatstekeningen voor stalen trappen (鉄骨階段). Het aangeduide deel van het blad toont in horizontale projectie de treden van de vlucht.",
+    "sourceTitle": "IS-029屋内螺旋階段（鉄骨階段29）sizeA2",
+    "sha256": "7c190308744313008c632a9fbfda6f1aaf3c081bc3bf223c84b07eac72688219"
+  },
+  {
+    "id": "ikegami-is-030",
+    "title": "Stalen trap · Ikegami IS-030",
+    "source": "Ikegami Tekko / eersteklas architectenbureau",
+    "url": "https://ikete.com/ikete/wp-content/uploads/2021/02/kaidann26.pdf#page=1",
+    "locator": "IS-030, PDF-blad 1, onder, trap met scheve rand",
+    "sourcePage": "https://ikete.com/sekouzu/",
+    "categories": [
+      "staal",
+      "steektrap"
+    ],
+    "countKind": "tekening",
+    "evidence": "De staalbouwer publiceert dit onder zijn werkplaatstekeningen voor stalen trappen (鉄骨階段). Het aangeduide deel van het blad toont in horizontale projectie de treden van de vlucht.",
+    "sourceTitle": "IS-030外部鉄骨階段（鉄骨階段30）sizeA2",
+    "sha256": "9753beceb069bc0cbb748a33667aa7203a0fe7b8a93bce5fcea248c0ea900c56"
+  },
+  {
+    "id": "ikegami-is-032",
+    "title": "Stalen trap · Ikegami IS-032",
+    "source": "Ikegami Tekko / eersteklas architectenbureau",
+    "url": "https://ikete.com/ikete/wp-content/uploads/2021/02/kaidann28.pdf#page=1",
+    "locator": "IS-032, PDF-blad 1, linksboven, draai en bordes",
+    "sourcePage": "https://ikete.com/sekouzu/",
+    "categories": [
+      "staal"
+    ],
+    "countKind": "tekening",
+    "evidence": "De staalbouwer publiceert dit onder zijn werkplaatstekeningen voor stalen trappen (鉄骨階段). Het aangeduide deel van het blad toont in horizontale projectie de treden van de vlucht.",
+    "sourceTitle": "IS-032内部鉄骨階段（鉄骨階段32）sizeA2",
+    "sha256": "c72b401cb1c13175e2f37950b520f24852bfd1adfc4edd90ee17d4808f4ed5f1"
+  },
+  {
+    "id": "ikegami-is-033",
+    "title": "Stalen trap · Ikegami IS-033",
+    "source": "Ikegami Tekko / eersteklas architectenbureau",
+    "url": "https://ikete.com/ikete/wp-content/uploads/2021/02/kaidann29.pdf#page=1",
+    "locator": "IS-033, PDF-blad 1, linksonder, vlucht langs gebouw",
+    "sourcePage": "https://ikete.com/sekouzu/",
+    "categories": [
+      "staal",
+      "steektrap"
+    ],
+    "countKind": "tekening",
+    "evidence": "De staalbouwer publiceert dit onder zijn werkplaatstekeningen voor stalen trappen (鉄骨階段). Het aangeduide deel van het blad toont in horizontale projectie de treden van de vlucht.",
+    "sourceTitle": "IS-033外部鉄骨階段（鉄骨階段33）sizeA2",
+    "sha256": "d4d86c5ac26a042cdcea7b4d7ed011333909c0ccbd90e1c0eb56252c919512eb"
+  },
+  {
+    "id": "ikegami-is-035",
+    "title": "Stalen trap · Ikegami IS-035",
+    "source": "Ikegami Tekko / eersteklas architectenbureau",
+    "url": "https://ikete.com/ikete/wp-content/uploads/2021/02/kaidann31.pdf#page=1",
+    "locator": "IS-035, PDF-blad 1, boven, opeenvolgende bouwlagen",
+    "sourcePage": "https://ikete.com/sekouzu/",
+    "categories": [
+      "staal"
+    ],
+    "countKind": "tekening",
+    "evidence": "De staalbouwer publiceert dit onder zijn werkplaatstekeningen voor stalen trappen (鉄骨階段). Het aangeduide deel van het blad toont in horizontale projectie de treden van de vlucht.",
+    "sourceTitle": "IS-035外部鉄骨階段平（鉄骨階段35）sizeA2",
+    "sha256": "444659ab3676f0e417d40e84a0996a4c91a9c5eac0e566f9b08f43f4a120081f"
+  },
+  {
+    "id": "ikegami-is-036",
+    "title": "Stalen trap · Ikegami IS-036",
+    "source": "Ikegami Tekko / eersteklas architectenbureau",
+    "url": "https://ikete.com/ikete/wp-content/uploads/2021/02/kaidann32.pdf#page=1",
+    "locator": "IS-036, PDF-blad 1, linksonder, rechte vlucht",
+    "sourcePage": "https://ikete.com/sekouzu/",
+    "categories": [
+      "staal",
+      "steektrap"
+    ],
+    "countKind": "tekening",
+    "evidence": "De staalbouwer publiceert dit onder zijn werkplaatstekeningen voor stalen trappen (鉄骨階段). Het aangeduide deel van het blad toont in horizontale projectie de treden van de vlucht.",
+    "sourceTitle": "IS-036外部鉄骨階段（鉄骨階段36）sizeA2",
+    "sha256": "b3583e412695cdb08568979cd2802b7af2aad11db67a820a18223b5e5a8b06bd"
+  },
+  {
+    "id": "ikegami-is-039",
+    "title": "Stalen trap · Ikegami IS-039",
+    "source": "Ikegami Tekko / eersteklas architectenbureau",
+    "url": "https://ikete.com/ikete/wp-content/uploads/2021/02/kaidann36.pdf#page=1",
+    "locator": "IS-039, PDF-blad 1, links en midden, twee gekoppelde vluchten",
+    "sourcePage": "https://ikete.com/sekouzu/",
+    "categories": [
+      "staal"
+    ],
+    "countKind": "tekening",
+    "evidence": "De staalbouwer publiceert dit onder zijn werkplaatstekeningen voor stalen trappen (鉄骨階段). Het aangeduide deel van het blad toont in horizontale projectie de treden van de vlucht.",
+    "sourceTitle": "IS-039同上階段平面（鉄骨階段39）sizeA2",
+    "sha256": "fddfe28e682fd192e8b6354ded1947500b82c4fcd8867373ddd89f01862c61df"
+  },
+  {
+    "id": "ikegami-is-040",
+    "title": "Stalen trap · Ikegami IS-040",
+    "source": "Ikegami Tekko / eersteklas architectenbureau",
+    "url": "https://ikete.com/ikete/wp-content/uploads/2021/02/kaidann37.pdf#page=1",
+    "locator": "IS-040, PDF-blad 1, rechtsboven, rechte vlucht bij het gebouw",
+    "sourcePage": "https://ikete.com/sekouzu/",
+    "categories": [
+      "staal",
+      "steektrap"
+    ],
+    "countKind": "tekening",
+    "evidence": "De staalbouwer publiceert dit onder zijn werkplaatstekeningen voor stalen trappen (鉄骨階段). Het aangeduide deel van het blad toont in horizontale projectie de treden van de vlucht.",
+    "sourceTitle": "IS-040外部鉄骨階段（鉄骨階段40）sizeA2",
+    "sha256": "f56e5166b0b321c15ac60cd1b37033e10d110d86d2cdb81e86f41719edcae310"
+  },
+  {
+    "id": "ikegami-is-041",
+    "title": "Stalen trap · Ikegami IS-041",
+    "source": "Ikegami Tekko / eersteklas architectenbureau",
+    "url": "https://ikete.com/ikete/wp-content/uploads/2021/02/kaidann38.pdf#page=1",
+    "locator": "IS-041, PDF-blad 1, linksboven",
+    "sourcePage": "https://ikete.com/sekouzu/",
+    "categories": [
+      "staal"
+    ],
+    "countKind": "tekening",
+    "evidence": "De staalbouwer publiceert dit onder zijn werkplaatstekeningen voor stalen trappen (鉄骨階段). Het aangeduide deel van het blad toont in horizontale projectie de treden van de vlucht.",
+    "sourceTitle": "IS-041室内鉄骨階段（鉄骨階段41）sizeA2",
+    "sha256": "2e06a311dc272a0f6903e1732e0bdcbf56c5fa2ff1913cea34fc5d0ed32c1a2d"
+  },
+  {
+    "id": "ikegami-is-042",
+    "title": "Stalen trap · Ikegami IS-042",
+    "source": "Ikegami Tekko / eersteklas architectenbureau",
+    "url": "https://ikete.com/ikete/wp-content/uploads/2021/03/kaidann.pdf#page=1",
+    "locator": "IS-042, PDF-blad 1, linksonder",
+    "sourcePage": "https://ikete.com/sekouzu/",
+    "categories": [
+      "staal",
+      "steektrap"
+    ],
+    "countKind": "tekening",
+    "evidence": "De staalbouwer publiceert dit onder zijn werkplaatstekeningen voor stalen trappen (鉄骨階段). Het aangeduide deel van het blad toont in horizontale projectie de treden van de vlucht.",
+    "sourceTitle": "IS-042室内鉄骨階段（鉄骨階段42）sizeA2",
+    "sha256": "74b15b76576573e73f24ff0a52af55ebb241e4647ef47a9de63b92b5399877da"
+  },
+  {
+    "id": "ikegami-is-043",
+    "title": "Stalen trap · Ikegami IS-043",
+    "source": "Ikegami Tekko / eersteklas architectenbureau",
+    "url": "https://ikete.com/ikete/wp-content/uploads/2021/03/rasenn3.pdf#page=1",
+    "locator": "IS-043, PDF-blad 1, boven, drie doorsnedeniveaus rond de spil",
+    "sourcePage": "https://ikete.com/sekouzu/",
+    "categories": [
+      "staal"
+    ],
+    "countKind": "tekening",
+    "evidence": "De staalbouwer publiceert dit onder zijn werkplaatstekeningen voor stalen trappen (鉄骨階段). Het aangeduide deel van het blad toont in horizontale projectie de treden van de vlucht.",
+    "sourceTitle": "IS-043アパート屋上螺旋（鉄骨階段43）sizeA2",
+    "sha256": "fddfdf2505f3e72261f2573e8045b0c9e0cb3362442c32fcbbe851158da920ad"
+  },
+  {
+    "id": "ikegami-is-044",
+    "title": "Stalen trap · Ikegami IS-044",
+    "source": "Ikegami Tekko / eersteklas architectenbureau",
+    "url": "https://ikete.com/ikete/wp-content/uploads/2021/03/kaidann3.pdf#page=1",
+    "locator": "IS-044, PDF-blad 1, linksboven, kwartslag met bordes",
+    "sourcePage": "https://ikete.com/sekouzu/",
+    "categories": [
+      "staal"
+    ],
+    "countKind": "tekening",
+    "evidence": "De staalbouwer publiceert dit onder zijn werkplaatstekeningen voor stalen trappen (鉄骨階段). Het aangeduide deel van het blad toont in horizontale projectie de treden van de vlucht.",
+    "sourceTitle": "IS-044外部鉄骨階段（鉄骨階段44）sizeA2",
+    "sha256": "a9e1e60c28a374cd34219ee9e96de54a48f3ba1a04a23ae05f88c21eeed9bb09"
+  },
+  {
+    "id": "ikegami-is-045",
+    "title": "Stalen trap · Ikegami IS-045",
+    "source": "Ikegami Tekko / eersteklas architectenbureau",
+    "url": "https://ikete.com/ikete/wp-content/uploads/2021/03/rasenn3-1.pdf#page=1",
+    "locator": "IS-045, PDF-blad 1, boven, radiale steken op twee niveaus",
+    "sourcePage": "https://ikete.com/sekouzu/",
+    "categories": [
+      "staal"
+    ],
+    "countKind": "tekening",
+    "evidence": "De staalbouwer publiceert dit onder zijn werkplaatstekeningen voor stalen trappen (鉄骨階段). Het aangeduide deel van het blad toont in horizontale projectie de treden van de vlucht.",
+    "sourceTitle": "IS-045螺旋階段（鉄骨階段45）sizeA2",
+    "sha256": "35085c06a4f37b247fcb9b770244f05ca761d296cf7f2f1acaed52fe98bfc035"
+  },
+  {
+    "id": "ikegami-is-046",
+    "title": "Stalen trap · Ikegami IS-046",
+    "source": "Ikegami Tekko / eersteklas architectenbureau",
+    "url": "https://ikete.com/ikete/wp-content/uploads/2021/03/kaidann3-1.pdf#page=1",
+    "locator": "IS-046, PDF-blad 1, boven, vluchten met tussenbordes",
+    "sourcePage": "https://ikete.com/sekouzu/",
+    "categories": [
+      "staal"
+    ],
+    "countKind": "tekening",
+    "evidence": "De staalbouwer publiceert dit onder zijn werkplaatstekeningen voor stalen trappen (鉄骨階段). Het aangeduide deel van het blad toont in horizontale projectie de treden van de vlucht.",
+    "sourceTitle": "IS-046鉄骨階段（鉄骨階段46）sizeA2",
+    "sha256": "a02732d30c0faae320a9a09ef0999e6dc941d45f4960580df9ab8cf7a58890bb"
+  },
+  {
+    "id": "ikegami-is-047",
+    "title": "Stalen trap · Ikegami IS-047",
+    "source": "Ikegami Tekko / eersteklas architectenbureau",
+    "url": "https://ikete.com/ikete/wp-content/uploads/2021/04/%E3%83%90%E3%82%A4%E3%83%B3%E3%83%80%E3%83%BC1.pdf#page=1",
+    "locator": "IS-047, PDF-blad 1, linksboven",
+    "sourcePage": "https://ikete.com/sekouzu/",
+    "categories": [
+      "staal"
+    ],
+    "countKind": "tekening",
+    "evidence": "De staalbouwer publiceert dit onder zijn werkplaatstekeningen voor stalen trappen (鉄骨階段). Het aangeduide deel van het blad toont in horizontale projectie de treden van de vlucht.",
+    "sourceTitle": "IS-047室内鉄骨階段（アクリル手摺）（鉄骨階段47）sizeA2",
+    "sha256": "3315655314177d26074da6955a16ff7638e87e388f6b93f872e97379c5a105c8"
+  },
+  {
+    "id": "ikegami-is-049",
+    "title": "Stalen trap · Ikegami IS-049",
+    "source": "Ikegami Tekko / eersteklas architectenbureau",
+    "url": "https://ikete.com/ikete/wp-content/uploads/2023/01/S.pdf#page=1",
+    "locator": "IS-049, PDF-blad 1, linksboven",
+    "sourcePage": "https://ikete.com/sekouzu/",
+    "categories": [
+      "staal",
+      "steektrap"
+    ],
+    "countKind": "tekening",
+    "evidence": "De staalbouwer publiceert dit onder zijn werkplaatstekeningen voor stalen trappen (鉄骨階段). Het aangeduide deel van het blad toont in horizontale projectie de treden van de vlucht.",
+    "sourceTitle": "IS-049鉄骨階段（現場溶接）（鉄骨階段49）sizeA2",
+    "sha256": "cb7d5ce6e8fc6ea435cc4eddcca4812643f2c88d924c88fb5c3951dda20d7e1c"
+  },
+  {
+    "id": "ikegami-is-051",
+    "title": "Stalen trap · Ikegami IS-051",
+    "source": "Ikegami Tekko / eersteklas architectenbureau",
+    "url": "https://ikete.com/ikete/wp-content/uploads/2023/01/%E3%81%8D%E3%81%9F.pdf#page=1",
+    "locator": "IS-051, PDF-blad 1, boven, spiltrap en rechthoekig bordes",
+    "sourcePage": "https://ikete.com/sekouzu/",
+    "categories": [
+      "staal"
+    ],
+    "countKind": "tekening",
+    "evidence": "De staalbouwer publiceert dit onder zijn werkplaatstekeningen voor stalen trappen (鉄骨階段). Het aangeduide deel van het blad toont in horizontale projectie de treden van de vlucht.",
+    "sourceTitle": "IS-051現場組み立て螺旋階段(ブログR5.1.23)（鉄骨階段51）sizeA2",
+    "sha256": "fcac19316b557a0701882685dca15caa763a2fe387de865ed9bef8f95b731f3e"
+  },
+  {
+    "id": "ikegami-is-052",
+    "title": "Stalen trap · Ikegami IS-052",
+    "source": "Ikegami Tekko / eersteklas architectenbureau",
+    "url": "https://ikete.com/ikete/wp-content/uploads/2023/01/%E3%81%9F.pdf#page=2",
+    "locator": "IS-052, PDF-blad 2, boven, genummerde radiale treden en uitstapbordes",
+    "sourcePage": "https://ikete.com/sekouzu/",
+    "categories": [
+      "staal"
+    ],
+    "countKind": "tekening",
+    "evidence": "De staalbouwer publiceert dit onder zijn werkplaatstekeningen voor stalen trappen (鉄骨階段). Het aangeduide deel van het blad toont in horizontale projectie de treden van de vlucht.",
+    "sourceTitle": "IS-052外部螺旋階段（ブログR5.1.24)（鉄骨階段52）sizeA2",
+    "sha256": "66945b62a9171ca13e6445427d723413e547d56bde171766b884d56ba2facded"
+  },
+  {
+    "id": "ikegami-is-053",
+    "title": "Stalen trap · Ikegami IS-053",
+    "source": "Ikegami Tekko / eersteklas architectenbureau",
+    "url": "https://ikete.com/ikete/wp-content/uploads/2023/01/%E3%81%82%E3%81%8D1.pdf#page=1",
+    "locator": "IS-053, PDF-blad 1, links, getekende traptreden en bordes",
+    "sourcePage": "https://ikete.com/sekouzu/",
+    "categories": [
+      "staal"
+    ],
+    "countKind": "tekening",
+    "evidence": "De staalbouwer publiceert dit onder zijn werkplaatstekeningen voor stalen trappen (鉄骨階段). Het aangeduide deel van het blad toont in horizontale projectie de treden van de vlucht.",
+    "sourceTitle": "IS-053イマズマ型階段(ブログR5.1.25)（鉄骨階段53）sizeA2",
+    "sha256": "7b9649ebf3a12512d4e60653045bf260c7935fc85cc324003206ee858efbce17"
+  },
+  {
+    "id": "ikegami-is-054",
+    "title": "Stalen trap · Ikegami IS-054",
+    "source": "Ikegami Tekko / eersteklas architectenbureau",
+    "url": "https://ikete.com/ikete/wp-content/uploads/2023/01/BIDO.pdf#page=1",
+    "locator": "IS-054, PDF-blad 1, linksboven, schuin ten opzichte van de assen",
+    "sourcePage": "https://ikete.com/sekouzu/",
+    "categories": [
+      "staal",
+      "steektrap"
+    ],
+    "countKind": "tekening",
+    "evidence": "De staalbouwer publiceert dit onder zijn werkplaatstekeningen voor stalen trappen (鉄骨階段). Het aangeduide deel van het blad toont in horizontale projectie de treden van de vlucht.",
+    "sourceTitle": "IS-054店舗住宅内部階段(ブログR5.1.26)（鉄骨階段54）sizeA2",
+    "sha256": "f27204de8f0851e14ae7d684787e22019af924a363475770198043bfaa8ab9a6"
+  },
+  {
+    "id": "ikegami-is-055",
+    "title": "Stalen trap · Ikegami IS-055",
+    "source": "Ikegami Tekko / eersteklas architectenbureau",
+    "url": "https://ikete.com/ikete/wp-content/uploads/2023/02/%E3%82%8D%E3%81%8F.pdf#page=1",
+    "locator": "IS-055, PDF-blad 1, links, plattegrond met tredeposities",
+    "sourcePage": "https://ikete.com/sekouzu/",
+    "categories": [
+      "staal",
+      "steektrap"
+    ],
+    "countKind": "tekening",
+    "evidence": "De staalbouwer publiceert dit onder zijn werkplaatstekeningen voor stalen trappen (鉄骨階段). Het aangeduide deel van het blad toont in horizontale projectie de treden van de vlucht.",
+    "sourceTitle": "IS-055住宅室内階段（ブログ有R5.2.9)（階段工事55）sizeA2",
+    "sha256": "3fd24c537b804876c906007123897e44e3e5338add01fee563ab9c86d1e83c69"
+  },
+  {
+    "id": "ikegami-is-056",
+    "title": "Stalen trap · Ikegami IS-056",
+    "source": "Ikegami Tekko / eersteklas architectenbureau",
+    "url": "https://ikete.com/ikete/wp-content/uploads/2023/02/%E3%81%AF%E3%82%891.pdf#page=1",
+    "locator": "IS-056, PDF-blad 1, rechtsonder, bordes en vlucht",
+    "sourcePage": "https://ikete.com/sekouzu/",
+    "categories": [
+      "staal",
+      "steektrap"
+    ],
+    "countKind": "tekening",
+    "evidence": "De staalbouwer publiceert dit onder zijn werkplaatstekeningen voor stalen trappen (鉄骨階段). Het aangeduide deel van het blad toont in horizontale projectie de treden van de vlucht.",
+    "sourceTitle": "IS-056外部階段ささら桁（ブログＲ5.2.10）（階段工事56）sizeA2",
+    "sha256": "295070cc5823ca95df1a861eb9e0a37f750877e52887d2938aa56fa3d5b3062c"
+  },
+  {
+    "id": "ikegami-is-057",
+    "title": "Stalen trap · Ikegami IS-057",
+    "source": "Ikegami Tekko / eersteklas architectenbureau",
+    "url": "https://ikete.com/ikete/wp-content/uploads/2023/02/EKO.pdf#page=1",
+    "locator": "IS-057, PDF-blad 1, linksonder, rechte loop",
+    "sourcePage": "https://ikete.com/sekouzu/",
+    "categories": [
+      "staal",
+      "steektrap"
+    ],
+    "countKind": "tekening",
+    "evidence": "De staalbouwer publiceert dit onder zijn werkplaatstekeningen voor stalen trappen (鉄骨階段). Het aangeduide deel van het blad toont in horizontale projectie de treden van de vlucht.",
+    "sourceTitle": "IS-057事務所階段黒皮仕上（ブログR5.2.10)（階段工事57）sizeA2",
+    "sha256": "1dc91202c4a9846cdc019f592618458cd28f368b616162a437077995e4dd87bf"
+  },
+  {
+    "id": "ikegami-is-058",
+    "title": "Stalen trap · Ikegami IS-058",
+    "source": "Ikegami Tekko / eersteklas architectenbureau",
+    "url": "https://ikete.com/ikete/wp-content/uploads/2023/02/%E3%81%93%E3%81%97.pdf#page=1",
+    "locator": "IS-058, PDF-blad 1, onder, vlucht en uitstap",
+    "sourcePage": "https://ikete.com/sekouzu/",
+    "categories": [
+      "staal",
+      "steektrap"
+    ],
+    "countKind": "tekening",
+    "evidence": "De staalbouwer publiceert dit onder zijn werkplaatstekeningen voor stalen trappen (鉄骨階段). Het aangeduide deel van het blad toont in horizontale projectie de treden van de vlucht.",
+    "sourceTitle": "IS-058事務所外部階段（WORKSに掲載）（階段工事58）sizeA2",
+    "sha256": "9ac799d19bcad2a102aade749d466811e648c26987475fbbd39d6b23dcd3d5e9"
+  },
+  {
+    "id": "ikegami-is-059",
+    "title": "Stalen trap · Ikegami IS-059",
+    "source": "Ikegami Tekko / eersteklas architectenbureau",
+    "url": "https://ikete.com/ikete/wp-content/uploads/2023/02/%E3%81%BB%E3%82%93.pdf#page=1",
+    "locator": "IS-059, PDF-blad 1, linksonder, treden en buitenaansluiting",
+    "sourcePage": "https://ikete.com/sekouzu/",
+    "categories": [
+      "staal",
+      "steektrap"
+    ],
+    "countKind": "tekening",
+    "evidence": "De staalbouwer publiceert dit onder zijn werkplaatstekeningen voor stalen trappen (鉄骨階段). Het aangeduide deel van het blad toont in horizontale projectie de treden van de vlucht.",
+    "sourceTitle": "IS-059外部鉄骨階段（溶融亜鉛メッキ処理）（ブログＲ5.2.13）（階段工事59）sizeA2",
+    "sha256": "8a6a0c6c917db9132ea62c0ff9fbb9dc47b129878130a6ee55973982ef34f620"
+  },
+  {
+    "id": "ikegami-is-060",
+    "title": "Stalen trap · Ikegami IS-060",
+    "source": "Ikegami Tekko / eersteklas architectenbureau",
+    "url": "https://ikete.com/ikete/wp-content/uploads/2023/02/SHIA.pdf#page=1",
+    "locator": "IS-060, PDF-blad 1, links, twee faseniveaus van één vlucht",
+    "sourcePage": "https://ikete.com/sekouzu/",
+    "categories": [
+      "staal",
+      "steektrap"
+    ],
+    "countKind": "tekening",
+    "evidence": "De staalbouwer publiceert dit onder zijn werkplaatstekeningen voor stalen trappen (鉄骨階段). Het aangeduide deel van het blad toont in horizontale projectie de treden van de vlucht.",
+    "sourceTitle": "IS-060住宅室内階段（ブログR5.2.17)（階段工事60）sizeA2",
+    "sha256": "b63b4c8546910384839aae343bd874fc011c1d231cb630924bdd6ef47fa92817"
+  }
+]

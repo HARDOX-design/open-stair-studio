@@ -1,6 +1,6 @@
 <script>
   import {
-    camRanges, compileHousingJob, defaultCam, housingFileStem,
+    camRanges, compileHousingJob, defaultCam, housingFileStem, laminatedHousingDatum,
     validateCamField, writeHousingDxf, writeLinuxCnc
   } from './housing-cam.js';
   import {writeCutStringerDxf} from './cut-stringer.js';
@@ -36,7 +36,7 @@
     catch (error) { return { problem:error.message }; }
   }
   function toolView(op, diameter) {
-    const all = [...op.loop.points, ...op.relief];
+    const all = [...op.loop.points,...op.ring,...op.relief];
     const xs = all.map(p=>p.x), ys = all.map(p=>p.y);
     const minX=Math.min(...xs), maxX=Math.max(...xs), minY=Math.min(...ys), maxY=Math.max(...ys);
     const pad = Math.max(3,diameter);
@@ -64,16 +64,19 @@
       const job = {
         format:'OpenStairStudio.HousingCAM', version:1, units:'mm', ...metadata,
         controller:'LinuxCNC', fixture:'G54', beam:setup.id, side:setup.side, face:'inside',
-        datum:'Lower-left of blank envelope. Positive X uphill from the low to the high stair end. Inside face at Z0, cutter above +Z.',
+        datum:setup.laminated ? laminatedHousingDatum.en : 'Lower-left of blank envelope. Positive X uphill from the low to the high stair end. Inside face at Z0, cutter above +Z.',
         scope:{type:scope,pocketId:onlyPocketId || null,stockPocketCount:setup.pockets.length},
         programStructure:result.job.subroutines ? 'LinuxCNC numbered O-subroutine per XY path, called at each Z level' : 'Explicit XY path at each Z level',
         ncBlocks:result.job.blocks,
-        modelFrame:setup.frame, stock:{length:setup.length,width:setup.width,thickness:setup.thickness},
+        modelFrame:setup.frame, stock:{length:setup.length,width:setup.width,thickness:setup.thickness,
+          ...(setup.laminated?{basis:'net stringer profile envelope'}:{})},
+        ...(result.job.machiningExtent?{machiningExtent:result.job.machiningExtent}:{}),
         outline:setup.outline, parameters,
+        ...(setup.endTreatment ? {endTreatment:setup.endTreatment} : {}),
         operations:result.job.operations.map(op=>({
           id:op.id, type:'pocket', ...(op.riserId?{riser:op.riserId}:{tread:op.treadId}), contour:op.loop.points,
           depth:op.depth, zLevels:op.levels, offsetContour:op.ring, cornerReliefCentres:op.relief,
-          rasterToolCentres:op.raster
+          rasterToolCentres:op.raster,...(op.finish?{finishToolCentres:op.finish}:{})
         }))
       };
       downloadFile(stem+'.cam.json',JSON.stringify(job,null,2),'application/json');
@@ -89,7 +92,11 @@
       <select id="cam-beam" value={setup.id} onchange={e=>selectedBeamId=e.currentTarget.value}>
         {#each setups as beam}<option value={beam.id}>{beam.id} · {beam.side === 'left' ? 'links' : 'rechts'} · {beam.profile==='cut'?'keepboomcontour':beam.pockets.length+' huizen'}</option>{/each}
       </select>
-      <dl><dt>Boven</dt><dd>Binnenzijde van de wang</dd><dt>Nulpunt G54</dt><dd>X0 Y0 linksonder in de omhullende ruwe plank, Z0 op het binnenvlak. Positieve X volgt de nerf in de stijgrichting van het lage naar het hoge trapuiteinde. Positieve Z wijst naar de spil.</dd></dl>
+      <dl><dt>Boven</dt><dd>Binnenzijde van de wang</dd><dt>Nulpunt G54</dt><dd>{setup.laminated ? laminatedHousingDatum.nl : 'X0 Y0 linksonder in de omhullende ruwe plank, Z0 op het binnenvlak. Positieve X volgt de nerf in de stijgrichting van het lage naar het hoge trapuiteinde. Positieve Z wijst naar de spil.'}</dd></dl>
+      {#if result.job?.machiningExtent}
+        {@const bounds=result.job.machiningExtent}
+        <p>{setup.laminated ? 'Frees de huizen in de uitgeharde wang vóór de buitencontour, in hetzelfde G54.' : 'Frees vóór het zagen van de wangcontour.'} Houd de klemmen vrij van het gereedschap tussen X {bounds.minX.toFixed(2)} en {bounds.maxX.toFixed(2)} mm en tussen Y {bounds.minY.toFixed(2)} en {bounds.maxY.toFixed(2)} mm in G54.</p>
+      {/if}
     </div>
     <div class="controls">
       {#each fields as [key,label,unit,step]}
@@ -130,7 +137,8 @@
             <polyline points={pts(activeOp.raster)} class="raster"/>
             <polygon points={pts(activeOp.ring)} class="raster"/>
             {#each activeOp.relief as p, i}
-              <line x1={activeOp.ring[i].x} y1={activeOp.ring[i].y} x2={p.x} y2={p.y} class="raster"/>
+              {@const root=activeOp.reliefRoots?.[i]??activeOp.ring[i]}
+              <line x1={root.x} y1={root.y} x2={p.x} y2={p.y} class="raster"/>
               <circle cx={p.x} cy={p.y} r={parameters.toolDiameter/2} class="relief"/>
             {/each}
           </g>

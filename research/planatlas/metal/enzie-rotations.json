@@ -1,0 +1,1751 @@
+[
+  {
+    "id": "enzie-uni-1300-2640",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/UNI_STANDARD_Series_Datasheets.pdf#page=2",
+    "locator": "Blad 2, Setting out examples, kolom 2640 mm",
+    "risers": 12,
+    "treadsPerTurn": 12,
+    "rotationDegrees": 330,
+    "dimensionsMm": {
+      "diameter": 1300,
+      "floorHeight": 2640
+    },
+    "series": "UNI Standard"
+  },
+  {
+    "id": "enzie-uni-1300-2860",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/UNI_STANDARD_Series_Datasheets.pdf#page=2",
+    "locator": "Blad 2, Setting out examples, kolom 2860 mm",
+    "risers": 13,
+    "treadsPerTurn": 12,
+    "rotationDegrees": 360,
+    "dimensionsMm": {
+      "diameter": 1300,
+      "floorHeight": 2860
+    },
+    "series": "UNI Standard"
+  },
+  {
+    "id": "enzie-uni-1300-3080",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/UNI_STANDARD_Series_Datasheets.pdf#page=2",
+    "locator": "Blad 2, Setting out examples, kolom 3080 mm",
+    "risers": 14,
+    "treadsPerTurn": 12,
+    "rotationDegrees": 390,
+    "dimensionsMm": {
+      "diameter": 1300,
+      "floorHeight": 3080
+    },
+    "series": "UNI Standard"
+  },
+  {
+    "id": "enzie-uni-1300-3300",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/UNI_STANDARD_Series_Datasheets.pdf#page=2",
+    "locator": "Blad 2, Setting out examples, kolom 3300 mm",
+    "risers": 15,
+    "treadsPerTurn": 12,
+    "rotationDegrees": 420,
+    "dimensionsMm": {
+      "diameter": 1300,
+      "floorHeight": 3300
+    },
+    "series": "UNI Standard"
+  },
+  {
+    "id": "enzie-uni-1300-3520",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/UNI_STANDARD_Series_Datasheets.pdf#page=2",
+    "locator": "Blad 2, Setting out examples, kolom 3520 mm",
+    "risers": 16,
+    "treadsPerTurn": 12,
+    "rotationDegrees": 450,
+    "dimensionsMm": {
+      "diameter": 1300,
+      "floorHeight": 3520
+    },
+    "series": "UNI Standard"
+  },
+  {
+    "id": "enzie-uni-1300-3740",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/UNI_STANDARD_Series_Datasheets.pdf#page=2",
+    "locator": "Blad 2, Setting out examples, kolom 3740 mm",
+    "risers": 17,
+    "treadsPerTurn": 12,
+    "rotationDegrees": 480,
+    "dimensionsMm": {
+      "diameter": 1300,
+      "floorHeight": 3740
+    },
+    "series": "UNI Standard"
+  },
+  {
+    "id": "enzie-uni-1300-3960",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/UNI_STANDARD_Series_Datasheets.pdf#page=2",
+    "locator": "Blad 2, Setting out examples, kolom 3960 mm",
+    "risers": 18,
+    "treadsPerTurn": 12,
+    "rotationDegrees": 510,
+    "dimensionsMm": {
+      "diameter": 1300,
+      "floorHeight": 3960
+    },
+    "series": "UNI Standard"
+  },
+  {
+    "id": "enzie-uni-1300-4180",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/UNI_STANDARD_Series_Datasheets.pdf#page=2",
+    "locator": "Blad 2, Setting out examples, kolom 4180 mm",
+    "risers": 19,
+    "treadsPerTurn": 12,
+    "rotationDegrees": 540,
+    "dimensionsMm": {
+      "diameter": 1300,
+      "floorHeight": 4180
+    },
+    "series": "UNI Standard"
+  },
+  {
+    "id": "enzie-uni-1300-4400",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/UNI_STANDARD_Series_Datasheets.pdf#page=2",
+    "locator": "Blad 2, Setting out examples, kolom 4400 mm",
+    "risers": 20,
+    "treadsPerTurn": 12,
+    "rotationDegrees": 570,
+    "dimensionsMm": {
+      "diameter": 1300,
+      "floorHeight": 4400
+    },
+    "series": "UNI Standard"
+  },
+  {
+    "id": "enzie-uni-1300-4620",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/UNI_STANDARD_Series_Datasheets.pdf#page=2",
+    "locator": "Blad 2, Setting out examples, kolom 4620 mm",
+    "risers": 21,
+    "treadsPerTurn": 12,
+    "rotationDegrees": 600,
+    "dimensionsMm": {
+      "diameter": 1300,
+      "floorHeight": 4620
+    },
+    "series": "UNI Standard"
+  },
+  {
+    "id": "enzie-uni-1300-4840",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/UNI_STANDARD_Series_Datasheets.pdf#page=2",
+    "locator": "Blad 2, Setting out examples, kolom 4840 mm",
+    "risers": 22,
+    "treadsPerTurn": 12,
+    "rotationDegrees": 630,
+    "dimensionsMm": {
+      "diameter": 1300,
+      "floorHeight": 4840
+    },
+    "series": "UNI Standard"
+  },
+  {
+    "id": "enzie-uni-1500-2640",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/UNI_STANDARD_Series_Datasheets.pdf#page=4",
+    "locator": "Blad 4, Setting out examples, kolom 2640 mm",
+    "risers": 12,
+    "treadsPerTurn": 14,
+    "rotationDegrees": 282,
+    "dimensionsMm": {
+      "diameter": 1500,
+      "floorHeight": 2640
+    },
+    "series": "UNI Standard"
+  },
+  {
+    "id": "enzie-uni-1500-2860",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/UNI_STANDARD_Series_Datasheets.pdf#page=4",
+    "locator": "Blad 4, Setting out examples, kolom 2860 mm",
+    "risers": 13,
+    "treadsPerTurn": 14,
+    "rotationDegrees": 308,
+    "dimensionsMm": {
+      "diameter": 1500,
+      "floorHeight": 2860
+    },
+    "series": "UNI Standard"
+  },
+  {
+    "id": "enzie-uni-1500-3080",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/UNI_STANDARD_Series_Datasheets.pdf#page=4",
+    "locator": "Blad 4, Setting out examples, kolom 3080 mm",
+    "risers": 14,
+    "treadsPerTurn": 14,
+    "rotationDegrees": 334,
+    "dimensionsMm": {
+      "diameter": 1500,
+      "floorHeight": 3080
+    },
+    "series": "UNI Standard"
+  },
+  {
+    "id": "enzie-uni-1500-3300",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/UNI_STANDARD_Series_Datasheets.pdf#page=4",
+    "locator": "Blad 4, Setting out examples, kolom 3300 mm",
+    "risers": 15,
+    "treadsPerTurn": 14,
+    "rotationDegrees": 360,
+    "dimensionsMm": {
+      "diameter": 1500,
+      "floorHeight": 3300
+    },
+    "series": "UNI Standard"
+  },
+  {
+    "id": "enzie-uni-1500-3520",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/UNI_STANDARD_Series_Datasheets.pdf#page=4",
+    "locator": "Blad 4, Setting out examples, kolom 3520 mm",
+    "risers": 16,
+    "treadsPerTurn": 14,
+    "rotationDegrees": 385,
+    "dimensionsMm": {
+      "diameter": 1500,
+      "floorHeight": 3520
+    },
+    "series": "UNI Standard"
+  },
+  {
+    "id": "enzie-uni-1500-3740",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/UNI_STANDARD_Series_Datasheets.pdf#page=4",
+    "locator": "Blad 4, Setting out examples, kolom 3740 mm",
+    "risers": 17,
+    "treadsPerTurn": 14,
+    "rotationDegrees": 411,
+    "dimensionsMm": {
+      "diameter": 1500,
+      "floorHeight": 3740
+    },
+    "series": "UNI Standard"
+  },
+  {
+    "id": "enzie-uni-1500-3960",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/UNI_STANDARD_Series_Datasheets.pdf#page=4",
+    "locator": "Blad 4, Setting out examples, kolom 3960 mm",
+    "risers": 18,
+    "treadsPerTurn": 14,
+    "rotationDegrees": 437,
+    "dimensionsMm": {
+      "diameter": 1500,
+      "floorHeight": 3960
+    },
+    "series": "UNI Standard"
+  },
+  {
+    "id": "enzie-uni-1500-4180",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/UNI_STANDARD_Series_Datasheets.pdf#page=4",
+    "locator": "Blad 4, Setting out examples, kolom 4180 mm",
+    "risers": 19,
+    "treadsPerTurn": 14,
+    "rotationDegrees": 463,
+    "dimensionsMm": {
+      "diameter": 1500,
+      "floorHeight": 4180
+    },
+    "series": "UNI Standard"
+  },
+  {
+    "id": "enzie-uni-1500-4400",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/UNI_STANDARD_Series_Datasheets.pdf#page=4",
+    "locator": "Blad 4, Setting out examples, kolom 4400 mm",
+    "risers": 20,
+    "treadsPerTurn": 14,
+    "rotationDegrees": 488,
+    "dimensionsMm": {
+      "diameter": 1500,
+      "floorHeight": 4400
+    },
+    "series": "UNI Standard"
+  },
+  {
+    "id": "enzie-uni-1500-4620",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/UNI_STANDARD_Series_Datasheets.pdf#page=4",
+    "locator": "Blad 4, Setting out examples, kolom 4620 mm",
+    "risers": 21,
+    "treadsPerTurn": 14,
+    "rotationDegrees": 514,
+    "dimensionsMm": {
+      "diameter": 1500,
+      "floorHeight": 4620
+    },
+    "series": "UNI Standard"
+  },
+  {
+    "id": "enzie-uni-1500-4840",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/UNI_STANDARD_Series_Datasheets.pdf#page=4",
+    "locator": "Blad 4, Setting out examples, kolom 4840 mm",
+    "risers": 22,
+    "treadsPerTurn": 14,
+    "rotationDegrees": 540,
+    "dimensionsMm": {
+      "diameter": 1500,
+      "floorHeight": 4840
+    },
+    "series": "UNI Standard"
+  },
+  {
+    "id": "enzie-uni-1880-2280",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/UNI_STANDARD_Series_Datasheets.pdf#page=8",
+    "locator": "Blad 8, Setting out examples, kolom 2280 mm",
+    "risers": 12,
+    "treadsPerTurn": 16,
+    "rotationDegrees": 247,
+    "dimensionsMm": {
+      "diameter": 1880,
+      "floorHeight": 2280
+    },
+    "series": "UNI Standard"
+  },
+  {
+    "id": "enzie-uni-1880-2470",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/UNI_STANDARD_Series_Datasheets.pdf#page=8",
+    "locator": "Blad 8, Setting out examples, kolom 2470 mm",
+    "risers": 13,
+    "treadsPerTurn": 16,
+    "rotationDegrees": 270,
+    "dimensionsMm": {
+      "diameter": 1880,
+      "floorHeight": 2470
+    },
+    "series": "UNI Standard"
+  },
+  {
+    "id": "enzie-uni-1880-2660",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/UNI_STANDARD_Series_Datasheets.pdf#page=8",
+    "locator": "Blad 8, Setting out examples, kolom 2660 mm",
+    "risers": 14,
+    "treadsPerTurn": 16,
+    "rotationDegrees": 292,
+    "dimensionsMm": {
+      "diameter": 1880,
+      "floorHeight": 2660
+    },
+    "series": "UNI Standard"
+  },
+  {
+    "id": "enzie-uni-1880-2850",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/UNI_STANDARD_Series_Datasheets.pdf#page=8",
+    "locator": "Blad 8, Setting out examples, kolom 2850 mm",
+    "risers": 15,
+    "treadsPerTurn": 16,
+    "rotationDegrees": 315,
+    "dimensionsMm": {
+      "diameter": 1880,
+      "floorHeight": 2850
+    },
+    "series": "UNI Standard"
+  },
+  {
+    "id": "enzie-uni-1880-3040",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/UNI_STANDARD_Series_Datasheets.pdf#page=8",
+    "locator": "Blad 8, Setting out examples, kolom 3040 mm",
+    "risers": 16,
+    "treadsPerTurn": 16,
+    "rotationDegrees": 337,
+    "dimensionsMm": {
+      "diameter": 1880,
+      "floorHeight": 3040
+    },
+    "series": "UNI Standard"
+  },
+  {
+    "id": "enzie-uni-1880-3230",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/UNI_STANDARD_Series_Datasheets.pdf#page=8",
+    "locator": "Blad 8, Setting out examples, kolom 3230 mm",
+    "risers": 17,
+    "treadsPerTurn": 16,
+    "rotationDegrees": 360,
+    "dimensionsMm": {
+      "diameter": 1880,
+      "floorHeight": 3230
+    },
+    "series": "UNI Standard"
+  },
+  {
+    "id": "enzie-uni-1880-3420",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/UNI_STANDARD_Series_Datasheets.pdf#page=8",
+    "locator": "Blad 8, Setting out examples, kolom 3420 mm",
+    "risers": 18,
+    "treadsPerTurn": 16,
+    "rotationDegrees": 382,
+    "dimensionsMm": {
+      "diameter": 1880,
+      "floorHeight": 3420
+    },
+    "series": "UNI Standard"
+  },
+  {
+    "id": "enzie-uni-1880-3610",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/UNI_STANDARD_Series_Datasheets.pdf#page=8",
+    "locator": "Blad 8, Setting out examples, kolom 3610 mm",
+    "risers": 19,
+    "treadsPerTurn": 16,
+    "rotationDegrees": 405,
+    "dimensionsMm": {
+      "diameter": 1880,
+      "floorHeight": 3610
+    },
+    "series": "UNI Standard"
+  },
+  {
+    "id": "enzie-uni-1880-3800",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/UNI_STANDARD_Series_Datasheets.pdf#page=8",
+    "locator": "Blad 8, Setting out examples, kolom 3800 mm",
+    "risers": 20,
+    "treadsPerTurn": 16,
+    "rotationDegrees": 427,
+    "dimensionsMm": {
+      "diameter": 1880,
+      "floorHeight": 3800
+    },
+    "series": "UNI Standard"
+  },
+  {
+    "id": "enzie-uni-1880-3990",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/UNI_STANDARD_Series_Datasheets.pdf#page=8",
+    "locator": "Blad 8, Setting out examples, kolom 3990 mm",
+    "risers": 21,
+    "treadsPerTurn": 16,
+    "rotationDegrees": 450,
+    "dimensionsMm": {
+      "diameter": 1880,
+      "floorHeight": 3990
+    },
+    "series": "UNI Standard"
+  },
+  {
+    "id": "enzie-uni-1880-4180",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/UNI_STANDARD_Series_Datasheets.pdf#page=8",
+    "locator": "Blad 8, Setting out examples, kolom 4180 mm",
+    "risers": 22,
+    "treadsPerTurn": 16,
+    "rotationDegrees": 472,
+    "dimensionsMm": {
+      "diameter": 1880,
+      "floorHeight": 4180
+    },
+    "series": "UNI Standard"
+  },
+  {
+    "id": "enzie-hybrid-13-2860",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/Hybrid-1500-2700-compressed.pdf#page=2",
+    "locator": "Blad 2, 13 treden per draai, 2860 mm",
+    "series": "Hybrid",
+    "risers": 13,
+    "treadsPerTurn": 13,
+    "rotationDegrees": 360,
+    "dimensionsMm": {
+      "floorHeight": 2860
+    }
+  },
+  {
+    "id": "enzie-hybrid-13-2640",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/Hybrid-1500-2700-compressed.pdf#page=2",
+    "locator": "Blad 2, 13 treden per draai, 2640 mm",
+    "series": "Hybrid",
+    "risers": 12,
+    "treadsPerTurn": 13,
+    "rotationDegrees": 332,
+    "dimensionsMm": {
+      "floorHeight": 2640
+    }
+  },
+  {
+    "id": "enzie-hybrid-13-3080",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/Hybrid-1500-2700-compressed.pdf#page=2",
+    "locator": "Blad 2, 13 treden per draai, 3080 mm",
+    "series": "Hybrid",
+    "risers": 14,
+    "treadsPerTurn": 13,
+    "rotationDegrees": 387,
+    "dimensionsMm": {
+      "floorHeight": 3080
+    }
+  },
+  {
+    "id": "enzie-hybrid-13-3300",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/Hybrid-1500-2700-compressed.pdf#page=2",
+    "locator": "Blad 2, 13 treden per draai, 3300 mm",
+    "series": "Hybrid",
+    "risers": 15,
+    "treadsPerTurn": 13,
+    "rotationDegrees": 415,
+    "dimensionsMm": {
+      "floorHeight": 3300
+    }
+  },
+  {
+    "id": "enzie-hybrid-13-3520",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/Hybrid-1500-2700-compressed.pdf#page=2",
+    "locator": "Blad 2, 13 treden per draai, 3520 mm",
+    "series": "Hybrid",
+    "risers": 16,
+    "treadsPerTurn": 13,
+    "rotationDegrees": 443,
+    "dimensionsMm": {
+      "floorHeight": 3520
+    }
+  },
+  {
+    "id": "enzie-hybrid-13-3740",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/Hybrid-1500-2700-compressed.pdf#page=2",
+    "locator": "Blad 2, 13 treden per draai, 3740 mm",
+    "series": "Hybrid",
+    "risers": 17,
+    "treadsPerTurn": 13,
+    "rotationDegrees": 470,
+    "dimensionsMm": {
+      "floorHeight": 3740
+    }
+  },
+  {
+    "id": "enzie-hybrid-13-3960",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/Hybrid-1500-2700-compressed.pdf#page=2",
+    "locator": "Blad 2, 13 treden per draai, 3960 mm",
+    "series": "Hybrid",
+    "risers": 18,
+    "treadsPerTurn": 13,
+    "rotationDegrees": 498,
+    "dimensionsMm": {
+      "floorHeight": 3960
+    }
+  },
+  {
+    "id": "enzie-hybrid-13-4180",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/Hybrid-1500-2700-compressed.pdf#page=2",
+    "locator": "Blad 2, 13 treden per draai, 4180 mm",
+    "series": "Hybrid",
+    "risers": 19,
+    "treadsPerTurn": 13,
+    "rotationDegrees": 526,
+    "dimensionsMm": {
+      "floorHeight": 4180
+    }
+  },
+  {
+    "id": "enzie-hybrid-13-4400",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/Hybrid-1500-2700-compressed.pdf#page=2",
+    "locator": "Blad 2, 13 treden per draai, 4400 mm",
+    "series": "Hybrid",
+    "risers": 20,
+    "treadsPerTurn": 13,
+    "rotationDegrees": 553,
+    "dimensionsMm": {
+      "floorHeight": 4400
+    }
+  },
+  {
+    "id": "enzie-hybrid-13-4620",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/Hybrid-1500-2700-compressed.pdf#page=2",
+    "locator": "Blad 2, 13 treden per draai, 4620 mm",
+    "series": "Hybrid",
+    "risers": 21,
+    "treadsPerTurn": 13,
+    "rotationDegrees": 581,
+    "dimensionsMm": {
+      "floorHeight": 4620
+    }
+  },
+  {
+    "id": "enzie-hybrid-13-4840",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/Hybrid-1500-2700-compressed.pdf#page=2",
+    "locator": "Blad 2, 13 treden per draai, 4840 mm",
+    "series": "Hybrid",
+    "risers": 22,
+    "treadsPerTurn": 13,
+    "rotationDegrees": 608,
+    "dimensionsMm": {
+      "floorHeight": 4840
+    }
+  },
+  {
+    "id": "enzie-hybrid-14-2860",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/Hybrid-1500-2700-compressed.pdf#page=2",
+    "locator": "Blad 2, 14 treden per draai, 2860 mm",
+    "series": "Hybrid",
+    "risers": 13,
+    "treadsPerTurn": 14,
+    "rotationDegrees": 308,
+    "dimensionsMm": {
+      "floorHeight": 2860
+    }
+  },
+  {
+    "id": "enzie-hybrid-14-2640",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/Hybrid-1500-2700-compressed.pdf#page=2",
+    "locator": "Blad 2, 14 treden per draai, 2640 mm",
+    "series": "Hybrid",
+    "risers": 12,
+    "treadsPerTurn": 14,
+    "rotationDegrees": 282,
+    "dimensionsMm": {
+      "floorHeight": 2640
+    }
+  },
+  {
+    "id": "enzie-hybrid-14-3080",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/Hybrid-1500-2700-compressed.pdf#page=2",
+    "locator": "Blad 2, 14 treden per draai, 3080 mm",
+    "series": "Hybrid",
+    "risers": 14,
+    "treadsPerTurn": 14,
+    "rotationDegrees": 334,
+    "dimensionsMm": {
+      "floorHeight": 3080
+    }
+  },
+  {
+    "id": "enzie-hybrid-14-3300",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/Hybrid-1500-2700-compressed.pdf#page=2",
+    "locator": "Blad 2, 14 treden per draai, 3300 mm",
+    "series": "Hybrid",
+    "risers": 15,
+    "treadsPerTurn": 14,
+    "rotationDegrees": 360,
+    "dimensionsMm": {
+      "floorHeight": 3300
+    }
+  },
+  {
+    "id": "enzie-hybrid-14-3520",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/Hybrid-1500-2700-compressed.pdf#page=2",
+    "locator": "Blad 2, 14 treden per draai, 3520 mm",
+    "series": "Hybrid",
+    "risers": 16,
+    "treadsPerTurn": 14,
+    "rotationDegrees": 385,
+    "dimensionsMm": {
+      "floorHeight": 3520
+    }
+  },
+  {
+    "id": "enzie-hybrid-14-3740",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/Hybrid-1500-2700-compressed.pdf#page=2",
+    "locator": "Blad 2, 14 treden per draai, 3740 mm",
+    "series": "Hybrid",
+    "risers": 17,
+    "treadsPerTurn": 14,
+    "rotationDegrees": 411,
+    "dimensionsMm": {
+      "floorHeight": 3740
+    }
+  },
+  {
+    "id": "enzie-hybrid-14-3960",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/Hybrid-1500-2700-compressed.pdf#page=2",
+    "locator": "Blad 2, 14 treden per draai, 3960 mm",
+    "series": "Hybrid",
+    "risers": 18,
+    "treadsPerTurn": 14,
+    "rotationDegrees": 437,
+    "dimensionsMm": {
+      "floorHeight": 3960
+    }
+  },
+  {
+    "id": "enzie-hybrid-14-4180",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/Hybrid-1500-2700-compressed.pdf#page=2",
+    "locator": "Blad 2, 14 treden per draai, 4180 mm",
+    "series": "Hybrid",
+    "risers": 19,
+    "treadsPerTurn": 14,
+    "rotationDegrees": 463,
+    "dimensionsMm": {
+      "floorHeight": 4180
+    }
+  },
+  {
+    "id": "enzie-hybrid-14-4400",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/Hybrid-1500-2700-compressed.pdf#page=2",
+    "locator": "Blad 2, 14 treden per draai, 4400 mm",
+    "series": "Hybrid",
+    "risers": 20,
+    "treadsPerTurn": 14,
+    "rotationDegrees": 488,
+    "dimensionsMm": {
+      "floorHeight": 4400
+    }
+  },
+  {
+    "id": "enzie-hybrid-14-4620",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/Hybrid-1500-2700-compressed.pdf#page=2",
+    "locator": "Blad 2, 14 treden per draai, 4620 mm",
+    "series": "Hybrid",
+    "risers": 21,
+    "treadsPerTurn": 14,
+    "rotationDegrees": 514,
+    "dimensionsMm": {
+      "floorHeight": 4620
+    }
+  },
+  {
+    "id": "enzie-hybrid-14-4840",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/Hybrid-1500-2700-compressed.pdf#page=2",
+    "locator": "Blad 2, 14 treden per draai, 4840 mm",
+    "series": "Hybrid",
+    "risers": 22,
+    "treadsPerTurn": 14,
+    "rotationDegrees": 540,
+    "dimensionsMm": {
+      "floorHeight": 4840
+    }
+  },
+  {
+    "id": "enzie-hybrid-15-2470",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/Hybrid-1500-2700-compressed.pdf#page=2",
+    "locator": "Blad 2, 15 treden per draai, 2470 mm",
+    "series": "Hybrid",
+    "risers": 13,
+    "treadsPerTurn": 15,
+    "rotationDegrees": 288,
+    "dimensionsMm": {
+      "floorHeight": 2470
+    }
+  },
+  {
+    "id": "enzie-hybrid-15-2280",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/Hybrid-1500-2700-compressed.pdf#page=2",
+    "locator": "Blad 2, 15 treden per draai, 2280 mm",
+    "series": "Hybrid",
+    "risers": 12,
+    "treadsPerTurn": 15,
+    "rotationDegrees": 264,
+    "dimensionsMm": {
+      "floorHeight": 2280
+    }
+  },
+  {
+    "id": "enzie-hybrid-15-2660",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/Hybrid-1500-2700-compressed.pdf#page=2",
+    "locator": "Blad 2, 15 treden per draai, 2660 mm",
+    "series": "Hybrid",
+    "risers": 14,
+    "treadsPerTurn": 15,
+    "rotationDegrees": 312,
+    "dimensionsMm": {
+      "floorHeight": 2660
+    }
+  },
+  {
+    "id": "enzie-hybrid-15-2850",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/Hybrid-1500-2700-compressed.pdf#page=2",
+    "locator": "Blad 2, 15 treden per draai, 2850 mm",
+    "series": "Hybrid",
+    "risers": 15,
+    "treadsPerTurn": 15,
+    "rotationDegrees": 336,
+    "dimensionsMm": {
+      "floorHeight": 2850
+    }
+  },
+  {
+    "id": "enzie-hybrid-15-3040",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/Hybrid-1500-2700-compressed.pdf#page=2",
+    "locator": "Blad 2, 15 treden per draai, 3040 mm",
+    "series": "Hybrid",
+    "risers": 16,
+    "treadsPerTurn": 15,
+    "rotationDegrees": 360,
+    "dimensionsMm": {
+      "floorHeight": 3040
+    }
+  },
+  {
+    "id": "enzie-hybrid-15-3230",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/Hybrid-1500-2700-compressed.pdf#page=2",
+    "locator": "Blad 2, 15 treden per draai, 3230 mm",
+    "series": "Hybrid",
+    "risers": 17,
+    "treadsPerTurn": 15,
+    "rotationDegrees": 384,
+    "dimensionsMm": {
+      "floorHeight": 3230
+    }
+  },
+  {
+    "id": "enzie-hybrid-15-3420",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/Hybrid-1500-2700-compressed.pdf#page=2",
+    "locator": "Blad 2, 15 treden per draai, 3420 mm",
+    "series": "Hybrid",
+    "risers": 18,
+    "treadsPerTurn": 15,
+    "rotationDegrees": 408,
+    "dimensionsMm": {
+      "floorHeight": 3420
+    }
+  },
+  {
+    "id": "enzie-hybrid-15-3610",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/Hybrid-1500-2700-compressed.pdf#page=2",
+    "locator": "Blad 2, 15 treden per draai, 3610 mm",
+    "series": "Hybrid",
+    "risers": 19,
+    "treadsPerTurn": 15,
+    "rotationDegrees": 432,
+    "dimensionsMm": {
+      "floorHeight": 3610
+    }
+  },
+  {
+    "id": "enzie-hybrid-15-3800",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/Hybrid-1500-2700-compressed.pdf#page=2",
+    "locator": "Blad 2, 15 treden per draai, 3800 mm",
+    "series": "Hybrid",
+    "risers": 20,
+    "treadsPerTurn": 15,
+    "rotationDegrees": 456,
+    "dimensionsMm": {
+      "floorHeight": 3800
+    }
+  },
+  {
+    "id": "enzie-hybrid-15-3990",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/Hybrid-1500-2700-compressed.pdf#page=2",
+    "locator": "Blad 2, 15 treden per draai, 3990 mm",
+    "series": "Hybrid",
+    "risers": 21,
+    "treadsPerTurn": 15,
+    "rotationDegrees": 480,
+    "dimensionsMm": {
+      "floorHeight": 3990
+    }
+  },
+  {
+    "id": "enzie-hybrid-15-4180",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/Hybrid-1500-2700-compressed.pdf#page=2",
+    "locator": "Blad 2, 15 treden per draai, 4180 mm",
+    "series": "Hybrid",
+    "risers": 22,
+    "treadsPerTurn": 15,
+    "rotationDegrees": 404,
+    "dimensionsMm": {
+      "floorHeight": 4180
+    }
+  },
+  {
+    "id": "enzie-hybrid-12-2860",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/Hybrid-1500-2700-compressed.pdf#page=2",
+    "locator": "Blad 2, 12 treden per draai, 2860 mm",
+    "series": "Hybrid",
+    "risers": 13,
+    "treadsPerTurn": 12,
+    "rotationDegrees": 360,
+    "dimensionsMm": {
+      "floorHeight": 2860
+    }
+  },
+  {
+    "id": "enzie-hybrid-12-2640",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/Hybrid-1500-2700-compressed.pdf#page=2",
+    "locator": "Blad 2, 12 treden per draai, 2640 mm",
+    "series": "Hybrid",
+    "risers": 12,
+    "treadsPerTurn": 12,
+    "rotationDegrees": 330,
+    "dimensionsMm": {
+      "floorHeight": 2640
+    }
+  },
+  {
+    "id": "enzie-hybrid-12-3080",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/Hybrid-1500-2700-compressed.pdf#page=2",
+    "locator": "Blad 2, 12 treden per draai, 3080 mm",
+    "series": "Hybrid",
+    "risers": 14,
+    "treadsPerTurn": 12,
+    "rotationDegrees": 390,
+    "dimensionsMm": {
+      "floorHeight": 3080
+    }
+  },
+  {
+    "id": "enzie-hybrid-12-3300",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/Hybrid-1500-2700-compressed.pdf#page=2",
+    "locator": "Blad 2, 12 treden per draai, 3300 mm",
+    "series": "Hybrid",
+    "risers": 15,
+    "treadsPerTurn": 12,
+    "rotationDegrees": 420,
+    "dimensionsMm": {
+      "floorHeight": 3300
+    }
+  },
+  {
+    "id": "enzie-hybrid-12-3520",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/Hybrid-1500-2700-compressed.pdf#page=2",
+    "locator": "Blad 2, 12 treden per draai, 3520 mm",
+    "series": "Hybrid",
+    "risers": 16,
+    "treadsPerTurn": 12,
+    "rotationDegrees": 450,
+    "dimensionsMm": {
+      "floorHeight": 3520
+    }
+  },
+  {
+    "id": "enzie-hybrid-12-3740",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/Hybrid-1500-2700-compressed.pdf#page=2",
+    "locator": "Blad 2, 12 treden per draai, 3740 mm",
+    "series": "Hybrid",
+    "risers": 17,
+    "treadsPerTurn": 12,
+    "rotationDegrees": 480,
+    "dimensionsMm": {
+      "floorHeight": 3740
+    }
+  },
+  {
+    "id": "enzie-hybrid-12-3960",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/Hybrid-1500-2700-compressed.pdf#page=2",
+    "locator": "Blad 2, 12 treden per draai, 3960 mm",
+    "series": "Hybrid",
+    "risers": 18,
+    "treadsPerTurn": 12,
+    "rotationDegrees": 510,
+    "dimensionsMm": {
+      "floorHeight": 3960
+    }
+  },
+  {
+    "id": "enzie-hybrid-12-4180",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/Hybrid-1500-2700-compressed.pdf#page=2",
+    "locator": "Blad 2, 12 treden per draai, 4180 mm",
+    "series": "Hybrid",
+    "risers": 19,
+    "treadsPerTurn": 12,
+    "rotationDegrees": 540,
+    "dimensionsMm": {
+      "floorHeight": 4180
+    }
+  },
+  {
+    "id": "enzie-hybrid-12-4400",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/Hybrid-1500-2700-compressed.pdf#page=2",
+    "locator": "Blad 2, 12 treden per draai, 4400 mm",
+    "series": "Hybrid",
+    "risers": 20,
+    "treadsPerTurn": 12,
+    "rotationDegrees": 570,
+    "dimensionsMm": {
+      "floorHeight": 4400
+    }
+  },
+  {
+    "id": "enzie-hybrid-12-4620",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/Hybrid-1500-2700-compressed.pdf#page=2",
+    "locator": "Blad 2, 12 treden per draai, 4620 mm",
+    "series": "Hybrid",
+    "risers": 21,
+    "treadsPerTurn": 12,
+    "rotationDegrees": 600,
+    "dimensionsMm": {
+      "floorHeight": 4620
+    }
+  },
+  {
+    "id": "enzie-hybrid-12-4840",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/Hybrid-1500-2700-compressed.pdf#page=2",
+    "locator": "Blad 2, 12 treden per draai, 4840 mm",
+    "series": "Hybrid",
+    "risers": 22,
+    "treadsPerTurn": 12,
+    "rotationDegrees": 630,
+    "dimensionsMm": {
+      "floorHeight": 4840
+    }
+  },
+  {
+    "id": "enzie-hybrid-16-2470",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/Hybrid-1500-2700-compressed.pdf#page=2",
+    "locator": "Blad 2, 16 treden per draai, 2470 mm",
+    "series": "Hybrid",
+    "risers": 13,
+    "treadsPerTurn": 16,
+    "rotationDegrees": 270,
+    "dimensionsMm": {
+      "floorHeight": 2470
+    }
+  },
+  {
+    "id": "enzie-hybrid-16-2280",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/Hybrid-1500-2700-compressed.pdf#page=2",
+    "locator": "Blad 2, 16 treden per draai, 2280 mm",
+    "series": "Hybrid",
+    "risers": 12,
+    "treadsPerTurn": 16,
+    "rotationDegrees": 247,
+    "dimensionsMm": {
+      "floorHeight": 2280
+    }
+  },
+  {
+    "id": "enzie-hybrid-16-2660",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/Hybrid-1500-2700-compressed.pdf#page=2",
+    "locator": "Blad 2, 16 treden per draai, 2660 mm",
+    "series": "Hybrid",
+    "risers": 14,
+    "treadsPerTurn": 16,
+    "rotationDegrees": 292,
+    "dimensionsMm": {
+      "floorHeight": 2660
+    }
+  },
+  {
+    "id": "enzie-hybrid-16-2850",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/Hybrid-1500-2700-compressed.pdf#page=2",
+    "locator": "Blad 2, 16 treden per draai, 2850 mm",
+    "series": "Hybrid",
+    "risers": 15,
+    "treadsPerTurn": 16,
+    "rotationDegrees": 315,
+    "dimensionsMm": {
+      "floorHeight": 2850
+    }
+  },
+  {
+    "id": "enzie-hybrid-16-3040",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/Hybrid-1500-2700-compressed.pdf#page=2",
+    "locator": "Blad 2, 16 treden per draai, 3040 mm",
+    "series": "Hybrid",
+    "risers": 16,
+    "treadsPerTurn": 16,
+    "rotationDegrees": 337,
+    "dimensionsMm": {
+      "floorHeight": 3040
+    }
+  },
+  {
+    "id": "enzie-hybrid-16-3230",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/Hybrid-1500-2700-compressed.pdf#page=2",
+    "locator": "Blad 2, 16 treden per draai, 3230 mm",
+    "series": "Hybrid",
+    "risers": 17,
+    "treadsPerTurn": 16,
+    "rotationDegrees": 360,
+    "dimensionsMm": {
+      "floorHeight": 3230
+    }
+  },
+  {
+    "id": "enzie-hybrid-16-3420",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/Hybrid-1500-2700-compressed.pdf#page=2",
+    "locator": "Blad 2, 16 treden per draai, 3420 mm",
+    "series": "Hybrid",
+    "risers": 18,
+    "treadsPerTurn": 16,
+    "rotationDegrees": 382,
+    "dimensionsMm": {
+      "floorHeight": 3420
+    }
+  },
+  {
+    "id": "enzie-hybrid-16-3610",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/Hybrid-1500-2700-compressed.pdf#page=2",
+    "locator": "Blad 2, 16 treden per draai, 3610 mm",
+    "series": "Hybrid",
+    "risers": 19,
+    "treadsPerTurn": 16,
+    "rotationDegrees": 405,
+    "dimensionsMm": {
+      "floorHeight": 3610
+    }
+  },
+  {
+    "id": "enzie-hybrid-16-3800",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/Hybrid-1500-2700-compressed.pdf#page=2",
+    "locator": "Blad 2, 16 treden per draai, 3800 mm",
+    "series": "Hybrid",
+    "risers": 20,
+    "treadsPerTurn": 16,
+    "rotationDegrees": 427,
+    "dimensionsMm": {
+      "floorHeight": 3800
+    }
+  },
+  {
+    "id": "enzie-hybrid-16-3990",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/Hybrid-1500-2700-compressed.pdf#page=2",
+    "locator": "Blad 2, 16 treden per draai, 3990 mm",
+    "series": "Hybrid",
+    "risers": 21,
+    "treadsPerTurn": 16,
+    "rotationDegrees": 450,
+    "dimensionsMm": {
+      "floorHeight": 3990
+    }
+  },
+  {
+    "id": "enzie-hybrid-16-4180",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/Hybrid-1500-2700-compressed.pdf#page=2",
+    "locator": "Blad 2, 16 treden per draai, 4180 mm",
+    "series": "Hybrid",
+    "risers": 22,
+    "treadsPerTurn": 16,
+    "rotationDegrees": 472,
+    "dimensionsMm": {
+      "floorHeight": 4180
+    }
+  },
+  {
+    "id": "enzie-hybrid-17-2470",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/Hybrid-1500-2700-compressed.pdf#page=3",
+    "locator": "Blad 3, 17 treden per draai, 2470 mm",
+    "series": "Hybrid",
+    "risers": 13,
+    "treadsPerTurn": 17,
+    "rotationDegrees": 254,
+    "dimensionsMm": {
+      "floorHeight": 2470
+    }
+  },
+  {
+    "id": "enzie-hybrid-17-2280",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/Hybrid-1500-2700-compressed.pdf#page=3",
+    "locator": "Blad 3, 17 treden per draai, 2280 mm",
+    "series": "Hybrid",
+    "risers": 12,
+    "treadsPerTurn": 17,
+    "rotationDegrees": 233,
+    "dimensionsMm": {
+      "floorHeight": 2280
+    }
+  },
+  {
+    "id": "enzie-hybrid-17-2660",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/Hybrid-1500-2700-compressed.pdf#page=3",
+    "locator": "Blad 3, 17 treden per draai, 2660 mm",
+    "series": "Hybrid",
+    "risers": 14,
+    "treadsPerTurn": 17,
+    "rotationDegrees": 275,
+    "dimensionsMm": {
+      "floorHeight": 2660
+    }
+  },
+  {
+    "id": "enzie-hybrid-17-2850",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/Hybrid-1500-2700-compressed.pdf#page=3",
+    "locator": "Blad 3, 17 treden per draai, 2850 mm",
+    "series": "Hybrid",
+    "risers": 15,
+    "treadsPerTurn": 17,
+    "rotationDegrees": 296,
+    "dimensionsMm": {
+      "floorHeight": 2850
+    }
+  },
+  {
+    "id": "enzie-hybrid-17-3040",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/Hybrid-1500-2700-compressed.pdf#page=3",
+    "locator": "Blad 3, 17 treden per draai, 3040 mm",
+    "series": "Hybrid",
+    "risers": 16,
+    "treadsPerTurn": 17,
+    "rotationDegrees": 317,
+    "dimensionsMm": {
+      "floorHeight": 3040
+    }
+  },
+  {
+    "id": "enzie-hybrid-17-3230",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/Hybrid-1500-2700-compressed.pdf#page=3",
+    "locator": "Blad 3, 17 treden per draai, 3230 mm",
+    "series": "Hybrid",
+    "risers": 17,
+    "treadsPerTurn": 17,
+    "rotationDegrees": 338,
+    "dimensionsMm": {
+      "floorHeight": 3230
+    }
+  },
+  {
+    "id": "enzie-hybrid-17-3420",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/Hybrid-1500-2700-compressed.pdf#page=3",
+    "locator": "Blad 3, 17 treden per draai, 3420 mm",
+    "series": "Hybrid",
+    "risers": 18,
+    "treadsPerTurn": 17,
+    "rotationDegrees": 360,
+    "dimensionsMm": {
+      "floorHeight": 3420
+    }
+  },
+  {
+    "id": "enzie-hybrid-17-3610",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/Hybrid-1500-2700-compressed.pdf#page=3",
+    "locator": "Blad 3, 17 treden per draai, 3610 mm",
+    "series": "Hybrid",
+    "risers": 19,
+    "treadsPerTurn": 17,
+    "rotationDegrees": 381,
+    "dimensionsMm": {
+      "floorHeight": 3610
+    }
+  },
+  {
+    "id": "enzie-hybrid-17-3800",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/Hybrid-1500-2700-compressed.pdf#page=3",
+    "locator": "Blad 3, 17 treden per draai, 3800 mm",
+    "series": "Hybrid",
+    "risers": 20,
+    "treadsPerTurn": 17,
+    "rotationDegrees": 402,
+    "dimensionsMm": {
+      "floorHeight": 3800
+    }
+  },
+  {
+    "id": "enzie-hybrid-17-3990",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/Hybrid-1500-2700-compressed.pdf#page=3",
+    "locator": "Blad 3, 17 treden per draai, 3990 mm",
+    "series": "Hybrid",
+    "risers": 21,
+    "treadsPerTurn": 17,
+    "rotationDegrees": 423,
+    "dimensionsMm": {
+      "floorHeight": 3990
+    }
+  },
+  {
+    "id": "enzie-hybrid-17-4180",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/Hybrid-1500-2700-compressed.pdf#page=3",
+    "locator": "Blad 3, 17 treden per draai, 4180 mm",
+    "series": "Hybrid",
+    "risers": 22,
+    "treadsPerTurn": 17,
+    "rotationDegrees": 444,
+    "dimensionsMm": {
+      "floorHeight": 4180
+    }
+  },
+  {
+    "id": "enzie-hybrid-18-2470",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/Hybrid-1500-2700-compressed.pdf#page=3",
+    "locator": "Blad 3, 18 treden per draai, 2470 mm",
+    "series": "Hybrid",
+    "risers": 13,
+    "treadsPerTurn": 18,
+    "rotationDegrees": 260,
+    "dimensionsMm": {
+      "floorHeight": 2470
+    }
+  },
+  {
+    "id": "enzie-hybrid-18-2280",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/Hybrid-1500-2700-compressed.pdf#page=3",
+    "locator": "Blad 3, 18 treden per draai, 2280 mm",
+    "series": "Hybrid",
+    "risers": 12,
+    "treadsPerTurn": 18,
+    "rotationDegrees": 240,
+    "dimensionsMm": {
+      "floorHeight": 2280
+    }
+  },
+  {
+    "id": "enzie-hybrid-18-2660",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/Hybrid-1500-2700-compressed.pdf#page=3",
+    "locator": "Blad 3, 18 treden per draai, 2660 mm",
+    "series": "Hybrid",
+    "risers": 14,
+    "treadsPerTurn": 18,
+    "rotationDegrees": 280,
+    "dimensionsMm": {
+      "floorHeight": 2660
+    }
+  },
+  {
+    "id": "enzie-hybrid-18-2850",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/Hybrid-1500-2700-compressed.pdf#page=3",
+    "locator": "Blad 3, 18 treden per draai, 2850 mm",
+    "series": "Hybrid",
+    "risers": 15,
+    "treadsPerTurn": 18,
+    "rotationDegrees": 300,
+    "dimensionsMm": {
+      "floorHeight": 2850
+    }
+  },
+  {
+    "id": "enzie-hybrid-18-3040",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/Hybrid-1500-2700-compressed.pdf#page=3",
+    "locator": "Blad 3, 18 treden per draai, 3040 mm",
+    "series": "Hybrid",
+    "risers": 16,
+    "treadsPerTurn": 18,
+    "rotationDegrees": 320,
+    "dimensionsMm": {
+      "floorHeight": 3040
+    }
+  },
+  {
+    "id": "enzie-hybrid-18-3230",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/Hybrid-1500-2700-compressed.pdf#page=3",
+    "locator": "Blad 3, 18 treden per draai, 3230 mm",
+    "series": "Hybrid",
+    "risers": 17,
+    "treadsPerTurn": 18,
+    "rotationDegrees": 340,
+    "dimensionsMm": {
+      "floorHeight": 3230
+    }
+  },
+  {
+    "id": "enzie-hybrid-18-3420",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/Hybrid-1500-2700-compressed.pdf#page=3",
+    "locator": "Blad 3, 18 treden per draai, 3420 mm",
+    "series": "Hybrid",
+    "risers": 18,
+    "treadsPerTurn": 18,
+    "rotationDegrees": 360,
+    "dimensionsMm": {
+      "floorHeight": 3420
+    }
+  },
+  {
+    "id": "enzie-hybrid-18-3610",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/Hybrid-1500-2700-compressed.pdf#page=3",
+    "locator": "Blad 3, 18 treden per draai, 3610 mm",
+    "series": "Hybrid",
+    "risers": 19,
+    "treadsPerTurn": 18,
+    "rotationDegrees": 380,
+    "dimensionsMm": {
+      "floorHeight": 3610
+    }
+  },
+  {
+    "id": "enzie-hybrid-18-3800",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/Hybrid-1500-2700-compressed.pdf#page=3",
+    "locator": "Blad 3, 18 treden per draai, 3800 mm",
+    "series": "Hybrid",
+    "risers": 20,
+    "treadsPerTurn": 18,
+    "rotationDegrees": 400,
+    "dimensionsMm": {
+      "floorHeight": 3800
+    }
+  },
+  {
+    "id": "enzie-hybrid-18-3990",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/Hybrid-1500-2700-compressed.pdf#page=3",
+    "locator": "Blad 3, 18 treden per draai, 3990 mm",
+    "series": "Hybrid",
+    "risers": 21,
+    "treadsPerTurn": 18,
+    "rotationDegrees": 420,
+    "dimensionsMm": {
+      "floorHeight": 3990
+    }
+  },
+  {
+    "id": "enzie-hybrid-18-4180",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/Hybrid-1500-2700-compressed.pdf#page=3",
+    "locator": "Blad 3, 18 treden per draai, 4180 mm",
+    "series": "Hybrid",
+    "risers": 22,
+    "treadsPerTurn": 18,
+    "rotationDegrees": 440,
+    "dimensionsMm": {
+      "floorHeight": 4180
+    }
+  },
+  {
+    "id": "enzie-hybrid-19-2470",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/Hybrid-1500-2700-compressed.pdf#page=3",
+    "locator": "Blad 3, 19 treden per draai, 2470 mm",
+    "series": "Hybrid",
+    "risers": 13,
+    "treadsPerTurn": 19,
+    "rotationDegrees": 227,
+    "dimensionsMm": {
+      "floorHeight": 2470
+    }
+  },
+  {
+    "id": "enzie-hybrid-19-2280",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/Hybrid-1500-2700-compressed.pdf#page=3",
+    "locator": "Blad 3, 19 treden per draai, 2280 mm",
+    "series": "Hybrid",
+    "risers": 12,
+    "treadsPerTurn": 19,
+    "rotationDegrees": 208,
+    "dimensionsMm": {
+      "floorHeight": 2280
+    }
+  },
+  {
+    "id": "enzie-hybrid-19-2660",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/Hybrid-1500-2700-compressed.pdf#page=3",
+    "locator": "Blad 3, 19 treden per draai, 2660 mm",
+    "series": "Hybrid",
+    "risers": 14,
+    "treadsPerTurn": 19,
+    "rotationDegrees": 246,
+    "dimensionsMm": {
+      "floorHeight": 2660
+    }
+  },
+  {
+    "id": "enzie-hybrid-19-2850",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/Hybrid-1500-2700-compressed.pdf#page=3",
+    "locator": "Blad 3, 19 treden per draai, 2850 mm",
+    "series": "Hybrid",
+    "risers": 15,
+    "treadsPerTurn": 19,
+    "rotationDegrees": 265,
+    "dimensionsMm": {
+      "floorHeight": 2850
+    }
+  },
+  {
+    "id": "enzie-hybrid-19-3040",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/Hybrid-1500-2700-compressed.pdf#page=3",
+    "locator": "Blad 3, 19 treden per draai, 3040 mm",
+    "series": "Hybrid",
+    "risers": 16,
+    "treadsPerTurn": 19,
+    "rotationDegrees": 284,
+    "dimensionsMm": {
+      "floorHeight": 3040
+    }
+  },
+  {
+    "id": "enzie-hybrid-19-3230",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/Hybrid-1500-2700-compressed.pdf#page=3",
+    "locator": "Blad 3, 19 treden per draai, 3230 mm",
+    "series": "Hybrid",
+    "risers": 17,
+    "treadsPerTurn": 19,
+    "rotationDegrees": 303,
+    "dimensionsMm": {
+      "floorHeight": 3230
+    }
+  },
+  {
+    "id": "enzie-hybrid-19-3420",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/Hybrid-1500-2700-compressed.pdf#page=3",
+    "locator": "Blad 3, 19 treden per draai, 3420 mm",
+    "series": "Hybrid",
+    "risers": 18,
+    "treadsPerTurn": 19,
+    "rotationDegrees": 322,
+    "dimensionsMm": {
+      "floorHeight": 3420
+    }
+  },
+  {
+    "id": "enzie-hybrid-19-3610",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/Hybrid-1500-2700-compressed.pdf#page=3",
+    "locator": "Blad 3, 19 treden per draai, 3610 mm",
+    "series": "Hybrid",
+    "risers": 19,
+    "treadsPerTurn": 19,
+    "rotationDegrees": 341,
+    "dimensionsMm": {
+      "floorHeight": 3610
+    }
+  },
+  {
+    "id": "enzie-hybrid-19-3800",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/Hybrid-1500-2700-compressed.pdf#page=3",
+    "locator": "Blad 3, 19 treden per draai, 3800 mm",
+    "series": "Hybrid",
+    "risers": 20,
+    "treadsPerTurn": 19,
+    "rotationDegrees": 360,
+    "dimensionsMm": {
+      "floorHeight": 3800
+    }
+  },
+  {
+    "id": "enzie-hybrid-19-3990",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/Hybrid-1500-2700-compressed.pdf#page=3",
+    "locator": "Blad 3, 19 treden per draai, 3990 mm",
+    "series": "Hybrid",
+    "risers": 21,
+    "treadsPerTurn": 19,
+    "rotationDegrees": 379,
+    "dimensionsMm": {
+      "floorHeight": 3990
+    }
+  },
+  {
+    "id": "enzie-hybrid-19-4180",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/Hybrid-1500-2700-compressed.pdf#page=3",
+    "locator": "Blad 3, 19 treden per draai, 4180 mm",
+    "series": "Hybrid",
+    "risers": 22,
+    "treadsPerTurn": 19,
+    "rotationDegrees": 397,
+    "dimensionsMm": {
+      "floorHeight": 4180
+    }
+  },
+  {
+    "id": "enzie-hybrid-20-2470",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/Hybrid-1500-2700-compressed.pdf#page=3",
+    "locator": "Blad 3, 20 treden per draai, 2470 mm",
+    "series": "Hybrid",
+    "risers": 13,
+    "treadsPerTurn": 20,
+    "rotationDegrees": 216,
+    "dimensionsMm": {
+      "floorHeight": 2470
+    }
+  },
+  {
+    "id": "enzie-hybrid-20-2280",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/Hybrid-1500-2700-compressed.pdf#page=3",
+    "locator": "Blad 3, 20 treden per draai, 2280 mm",
+    "series": "Hybrid",
+    "risers": 12,
+    "treadsPerTurn": 20,
+    "rotationDegrees": 198,
+    "dimensionsMm": {
+      "floorHeight": 2280
+    }
+  },
+  {
+    "id": "enzie-hybrid-20-2660",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/Hybrid-1500-2700-compressed.pdf#page=3",
+    "locator": "Blad 3, 20 treden per draai, 2660 mm",
+    "series": "Hybrid",
+    "risers": 14,
+    "treadsPerTurn": 20,
+    "rotationDegrees": 234,
+    "dimensionsMm": {
+      "floorHeight": 2660
+    }
+  },
+  {
+    "id": "enzie-hybrid-20-2850",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/Hybrid-1500-2700-compressed.pdf#page=3",
+    "locator": "Blad 3, 20 treden per draai, 2850 mm",
+    "series": "Hybrid",
+    "risers": 15,
+    "treadsPerTurn": 20,
+    "rotationDegrees": 252,
+    "dimensionsMm": {
+      "floorHeight": 2850
+    }
+  },
+  {
+    "id": "enzie-hybrid-20-3040",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/Hybrid-1500-2700-compressed.pdf#page=3",
+    "locator": "Blad 3, 20 treden per draai, 3040 mm",
+    "series": "Hybrid",
+    "risers": 16,
+    "treadsPerTurn": 20,
+    "rotationDegrees": 270,
+    "dimensionsMm": {
+      "floorHeight": 3040
+    }
+  },
+  {
+    "id": "enzie-hybrid-20-3230",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/Hybrid-1500-2700-compressed.pdf#page=3",
+    "locator": "Blad 3, 20 treden per draai, 3230 mm",
+    "series": "Hybrid",
+    "risers": 17,
+    "treadsPerTurn": 20,
+    "rotationDegrees": 288,
+    "dimensionsMm": {
+      "floorHeight": 3230
+    }
+  },
+  {
+    "id": "enzie-hybrid-20-3420",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/Hybrid-1500-2700-compressed.pdf#page=3",
+    "locator": "Blad 3, 20 treden per draai, 3420 mm",
+    "series": "Hybrid",
+    "risers": 18,
+    "treadsPerTurn": 20,
+    "rotationDegrees": 306,
+    "dimensionsMm": {
+      "floorHeight": 3420
+    }
+  },
+  {
+    "id": "enzie-hybrid-20-3610",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/Hybrid-1500-2700-compressed.pdf#page=3",
+    "locator": "Blad 3, 20 treden per draai, 3610 mm",
+    "series": "Hybrid",
+    "risers": 19,
+    "treadsPerTurn": 20,
+    "rotationDegrees": 324,
+    "dimensionsMm": {
+      "floorHeight": 3610
+    }
+  },
+  {
+    "id": "enzie-hybrid-20-3800",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/Hybrid-1500-2700-compressed.pdf#page=3",
+    "locator": "Blad 3, 20 treden per draai, 3800 mm",
+    "series": "Hybrid",
+    "risers": 20,
+    "treadsPerTurn": 20,
+    "rotationDegrees": 342,
+    "dimensionsMm": {
+      "floorHeight": 3800
+    }
+  },
+  {
+    "id": "enzie-hybrid-20-3990",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/Hybrid-1500-2700-compressed.pdf#page=3",
+    "locator": "Blad 3, 20 treden per draai, 3990 mm",
+    "series": "Hybrid",
+    "risers": 21,
+    "treadsPerTurn": 20,
+    "rotationDegrees": 360,
+    "dimensionsMm": {
+      "floorHeight": 3990
+    }
+  },
+  {
+    "id": "enzie-hybrid-20-4180",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/Hybrid-1500-2700-compressed.pdf#page=3",
+    "locator": "Blad 3, 20 treden per draai, 4180 mm",
+    "series": "Hybrid",
+    "risers": 22,
+    "treadsPerTurn": 20,
+    "rotationDegrees": 397,
+    "dimensionsMm": {
+      "floorHeight": 4180
+    }
+  },
+  {
+    "id": "enzie-hybrid-21-2470",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/Hybrid-1500-2700-compressed.pdf#page=3",
+    "locator": "Blad 3, 21 treden per draai, 2470 mm",
+    "series": "Hybrid",
+    "risers": 13,
+    "treadsPerTurn": 21,
+    "rotationDegrees": 206,
+    "dimensionsMm": {
+      "floorHeight": 2470
+    }
+  },
+  {
+    "id": "enzie-hybrid-21-2280",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/Hybrid-1500-2700-compressed.pdf#page=3",
+    "locator": "Blad 3, 21 treden per draai, 2280 mm",
+    "series": "Hybrid",
+    "risers": 12,
+    "treadsPerTurn": 21,
+    "rotationDegrees": 180,
+    "dimensionsMm": {
+      "floorHeight": 2280
+    }
+  },
+  {
+    "id": "enzie-hybrid-21-2660",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/Hybrid-1500-2700-compressed.pdf#page=3",
+    "locator": "Blad 3, 21 treden per draai, 2660 mm",
+    "series": "Hybrid",
+    "risers": 14,
+    "treadsPerTurn": 21,
+    "rotationDegrees": 223,
+    "dimensionsMm": {
+      "floorHeight": 2660
+    }
+  },
+  {
+    "id": "enzie-hybrid-21-2850",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/Hybrid-1500-2700-compressed.pdf#page=3",
+    "locator": "Blad 3, 21 treden per draai, 2850 mm",
+    "series": "Hybrid",
+    "risers": 15,
+    "treadsPerTurn": 21,
+    "rotationDegrees": 240,
+    "dimensionsMm": {
+      "floorHeight": 2850
+    }
+  },
+  {
+    "id": "enzie-hybrid-21-3040",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/Hybrid-1500-2700-compressed.pdf#page=3",
+    "locator": "Blad 3, 21 treden per draai, 3040 mm",
+    "series": "Hybrid",
+    "risers": 16,
+    "treadsPerTurn": 21,
+    "rotationDegrees": 257,
+    "dimensionsMm": {
+      "floorHeight": 3040
+    }
+  },
+  {
+    "id": "enzie-hybrid-21-3230",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/Hybrid-1500-2700-compressed.pdf#page=3",
+    "locator": "Blad 3, 21 treden per draai, 3230 mm",
+    "series": "Hybrid",
+    "risers": 17,
+    "treadsPerTurn": 21,
+    "rotationDegrees": 274,
+    "dimensionsMm": {
+      "floorHeight": 3230
+    }
+  },
+  {
+    "id": "enzie-hybrid-21-3420",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/Hybrid-1500-2700-compressed.pdf#page=3",
+    "locator": "Blad 3, 21 treden per draai, 3420 mm",
+    "series": "Hybrid",
+    "risers": 18,
+    "treadsPerTurn": 21,
+    "rotationDegrees": 291,
+    "dimensionsMm": {
+      "floorHeight": 3420
+    }
+  },
+  {
+    "id": "enzie-hybrid-21-3610",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/Hybrid-1500-2700-compressed.pdf#page=3",
+    "locator": "Blad 3, 21 treden per draai, 3610 mm",
+    "series": "Hybrid",
+    "risers": 19,
+    "treadsPerTurn": 21,
+    "rotationDegrees": 308,
+    "dimensionsMm": {
+      "floorHeight": 3610
+    }
+  },
+  {
+    "id": "enzie-hybrid-21-3800",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/Hybrid-1500-2700-compressed.pdf#page=3",
+    "locator": "Blad 3, 21 treden per draai, 3800 mm",
+    "series": "Hybrid",
+    "risers": 20,
+    "treadsPerTurn": 21,
+    "rotationDegrees": 325,
+    "dimensionsMm": {
+      "floorHeight": 3800
+    }
+  },
+  {
+    "id": "enzie-hybrid-21-3990",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/Hybrid-1500-2700-compressed.pdf#page=3",
+    "locator": "Blad 3, 21 treden per draai, 3990 mm",
+    "series": "Hybrid",
+    "risers": 21,
+    "treadsPerTurn": 21,
+    "rotationDegrees": 342,
+    "dimensionsMm": {
+      "floorHeight": 3990
+    }
+  },
+  {
+    "id": "enzie-hybrid-21-4180",
+    "url": "https://enzie.com.au/wp-content/uploads/2024/01/Hybrid-1500-2700-compressed.pdf#page=3",
+    "locator": "Blad 3, 21 treden per draai, 4180 mm",
+    "series": "Hybrid",
+    "risers": 22,
+    "treadsPerTurn": 21,
+    "rotationDegrees": 360,
+    "dimensionsMm": {
+      "floorHeight": 4180
+    }
+  }
+]

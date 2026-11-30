@@ -1,9 +1,13 @@
 export const housedRisers = stair => stair.riserBoards==='closed' &&
   stair.riserJoint==='housed' && stair.riserPosition!=='manual';
+export const rearFixedRisers = stair => stair.riserBoards==='closed' &&
+  ['rear-fixed','full-contour'].includes(stair.riserJoint) && stair.riserPosition!=='manual';
+export const usesRiserGrooves = stair => stair.riserBoards==='closed' &&
+  ['rear-fixed','housed','full-contour'].includes(stair.riserJoint);
 
 // Older housed stairs grew a lip in front of the station to receive the
 // wellat. Retain that datum until the designer sets a projection explicitly.
-export const legacyFrontLip = stair => stair.wel == null && housedRisers(stair) &&
+export const legacyFrontLip = stair => stair.wel == null && usesRiserGrooves(stair) && stair.riserPosition!=='manual' &&
   stair.wellatType==='chamfered' ? Number(stair.wellatWidth) : 0;
 
 const manualTopInset = stair => stair.riserBoards==='closed' && stair.riserPosition==='manual' &&

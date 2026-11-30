@@ -74,6 +74,7 @@ jobs:
         shell: pwsh
       - name: Build signed Windows installer and updater artifact
         env:
+          VITE_FEEDBACK_APP_ID: ${{ vars.VITE_FEEDBACK_APP_ID }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
         run: npm run desktop:build
       - name: Verify and publish release

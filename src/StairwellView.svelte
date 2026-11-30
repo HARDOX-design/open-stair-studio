@@ -2,15 +2,17 @@
   import { flushSync, tick } from 'svelte';
   import StairViewport from './StairViewport.svelte';
   import AssemblyEngineering from './AssemblyEngineering.svelte';
+  import GlassPlateSheet from './GlassPlateSheet.svelte';
   import WellDrawing from './WellDrawing.svelte';
   import PrecastWorkshop from './PrecastWorkshop.svelte';
   import SteelPlateSheet from './SteelPlateSheet.svelte';
   import Icon from './Icon.svelte';
   import {escapeReference} from './escape-capacity.js';
   import { componentTypes, elevationOf, floorParts, kindNames, levelsFor, materialNames, typeOf } from './stairwell.js';
-  export let well, instance, assemblies, project, add, addConcreteExample, exportIfc, downloadFile, change;
+  export let well, instance, assemblies, project, add, addConcreteExample, exportIfc, downloadFile, change, solveGlassPlate;
   let mode='3D', scope='selected', context=false, viewport, printing=false;
   let camera=null, zoom=100;
+  let sectionBox=null, sectionEnabled=false;
   let workshop, engineering;
   async function openConnection(id){mode='Verbindingen';await tick();engineering?.selectConnection(id);}
   export function showMode(value){mode=value;}
@@ -22,7 +24,8 @@
   const number = v => typeof v==='number'?v.toLocaleString('nl-NL',{maximumFractionDigits:2}):v;
   const quantity = (value, digits) => Number.isFinite(value) ? value.toLocaleString('nl-NL',{useGrouping:false,maximumFractionDigits:digits}) : '';
   $: current=assemblies.find(a=>a.instance.id===instance?.id);
-  $: structuralMode=mode==='Berekening'||mode==='Verbindingen';
+  $: structuralMode=['Berekening','Verbindingen','Plaatberekening'].includes(mode);
+  $: if(mode==='Plaatberekening' && (instance?.type!=='glass' || !current?.structural)) mode='Ontwerpcontrole';
   $: if(!current?.structural && (mode==='Berekening'||mode==='Verbindingen'))mode='Ontwerpcontrole';
   let insertsOnly=false;
   $: detailed=current?.instance.params.detailing==='engineered';
@@ -32,6 +35,7 @@
   $: floor=instance?.storey ?? 0;
   $: onFloor=assemblies.filter(a=>a.instance.storey===floor);
   $: visible=scope==='building'?assemblies:scope==='floor'?onFloor:current?[current]:[];
+  $: hasPanels=visible.some(a=>a.parts.some(p=>p.panelSize));
   $: sheetModels=scope==='selected'&&current?[current]:onFloor;
   $: printLevels=scope==='building'?[...new Set(visible.map(a=>a.instance.storey))].sort((a,b)=>a-b):[floor];
   $: angle=((instance?.rotation??0)+(instance?.type==='loft'?180:0))*Math.PI/180;
@@ -39,15 +43,17 @@
   $: issues=visible.flatMap(a=>a.issues.filter(i=>i.level!=='info').map(i=>({...i,mark:a.instance.mark})));
   let lastScene='';
   $: {
-    const signature=scope+'/'+context+'/'+visible.map(a=>a.instance.id+'@'+a.instance.storey).join('/');
-    if(signature!==lastScene){lastScene=signature; camera=null; tick().then(()=>viewport?.home());}
+    const signature=scope+'/'+context+'/'+insertsOnly+'/'+visible.map(a=>a.instance.id+'@'+a.instance.storey).join('/');
+    if(signature!==lastScene){lastScene=signature; camera=null; sectionBox=null; sectionEnabled=false; tick().then(()=>viewport?.home());}
   }
   function csv(){
     const rows=[['Component','Bouwlaag','Onderdeel','Omschrijving','Categorie','Materiaal','Nettovolume (m³)','Massa (kg)',
-      'Ruwe plaatlengte (mm)','Ruwe plaathoogte (mm)','Plaatdikte (mm)','Bruto plaatmassa (kg)'],
+      'Ruwe plaatlengte (mm)','Ruwe plaathoogte (mm)','Plaatdikte (mm)','Bruto plaatmassa (kg)',
+      ...(hasPanels?['Afgewerkte plaatdiepte (mm)','Afgewerkte plaatbreedte (mm)','Laagdikte (mm)']:[])],
       ...visible.flatMap(a=>a.parts.map(p=>[a.instance.mark,a.instance.storey,p.id,p.label,kindNames[p.kind]??p.kind,materialNames[p.material]??p.material,
         quantity(p.volumeM3,6),quantity(p.massKg,3),quantity(p.platePattern?.stockLength,2),quantity(p.platePattern?.stockHeight,2),
-        quantity(p.platePattern?.thickness,2),quantity(p.platePattern?.stockMassKg,3)]))];
+        quantity(p.platePattern?.thickness,2),quantity(p.platePattern?.stockMassKg,3),...(hasPanels?
+          [quantity(p.panelSize?.depth,2),quantity(p.panelSize?.width,2),quantity(p.panelSize?.thickness,2)]:[])]))];
     const cell=v=>'"'+String(v).replaceAll('"','""')+'"';
     downloadFile(project.number+'-trappenhuis-onderdelen.csv','\ufeff'+rows.map(row=>row.map(cell).join(';')).join('\r\n'),'text/csv;charset=utf-8');
   }
@@ -67,7 +73,7 @@
     </div>
   {:else}
     <div class="well-tools">
-      <div class="mode">{#each ['3D','Plattegrond','Aanzicht','Onderdelen','Ontwerpcontrole',...(current.parts.some(part=>part.platePattern)?['Plaatwang']:[]),...(current.structural?['Berekening','Verbindingen']:[]),...(instance.type==='concrete'?['Prefabdetails']:[])] as v}<button class:active={mode===v} aria-pressed={mode===v} onclick={()=>mode=v}>{v}</button>{/each}</div>
+      <div class="mode">{#each ['3D','Plattegrond','Aanzicht','Onderdelen','Ontwerpcontrole',...(current.parts.some(part=>part.platePattern)?['Plaatwang']:[]),...(current.structural?['Berekening',...(instance.type==='glass'?['Plaatberekening']:[]),'Verbindingen']:[]),...(instance.type==='concrete'?['Prefabdetails']:[])] as v}<button class:active={mode===v} aria-pressed={mode===v} onclick={()=>mode=v}>{v}</button>{/each}</div>
       {#if mode!=='Prefabdetails'&&mode!=='Plaatwang'&&!structuralMode}<select aria-label="Zichtbare componenten" value={scope} onchange={e=>{scope=e.currentTarget.value;context=scope!=='selected';}}><option value="selected">Actief ontwerp</option><option value="floor">Vertrekbouwlaag</option><option value="building">Hele trappenhuis</option></select>
       <label><input type="checkbox" bind:checked={context}/> Vloerranden</label>{/if}
       {#if mode==='3D' && detailed}<label><input type="checkbox" bind:checked={insertsOnly}/> Alleen wapening en instortdelen</label>{/if}
@@ -75,7 +81,7 @@
     <div class="stage" class:sheet={mode!=='3D'} class:precast={mode==='Prefabdetails'||mode==='Plaatwang'||structuralMode}>
       {#if mode==='3D'}
         {#if scene.componentParts.length}
-          <StairViewport geometry={scene} bind:this={viewport} bind:cameraState={camera} bind:zoomPercent={zoom}/>
+          <StairViewport geometry={scene} bind:this={viewport} bind:cameraState={camera} bind:zoomPercent={zoom} bind:sectionBox bind:sectionEnabled/>
           <div class="fit"><button title="Passend" aria-label="Passend" onclick={()=>viewport?.fit()}><Icon name="view.fit" size={16}/></button><small>{zoom}%</small></div>
         {:else}<p class="notice">Pas de gemarkeerde componentmaten aan om het model te tekenen.</p>{/if}
       {:else if mode==='Prefabdetails'}
@@ -83,8 +89,10 @@
           changePlan={(id,changes)=>change('liftPlan',id,changes)} changeParam={(key,value)=>change('params',key,value)} enable={()=>change('params','detailing','engineered')}/>
       {:else if mode==='Plaatwang'}
         <SteelPlateSheet assembly={current} {project} {downloadFile} {printSheet}/>
+      {:else if mode==='Plaatberekening' && current.structural}
+        <GlassPlateSheet assembly={current} {project} {change} compute={solveGlassPlate} {printSheet}/>
       {:else if structuralMode && current.structural}
-        <AssemblyEngineering bind:this={engineering} assembly={current} {project} {well} {printSheet} {printing} details={mode==='Verbindingen'} openDetails={openConnection} changeGround={(id,plan)=>change('connectionGround',id,plan)}/>
+        <AssemblyEngineering bind:this={engineering} assembly={current} {project} {well} {printSheet} {printing} openPlate={()=>mode='Plaatberekening'} details={mode==='Verbindingen'} openDetails={openConnection} changeGround={(id,plan)=>change('connectionGround',id,plan)}/>
       {:else if mode==='Ontwerpcontrole'}
         <div class="checks-work"><h2>{instance.mark} · Ontwerpcontrole</h2><p>{typeOf(instance.type).label}</p>{#if current.structural}<button class="action-btn" onclick={()=>mode='Berekening'}>Constructieve berekening openen</button>{/if}
           <dl>{#each current.metrics as m}<div><dt>{m.label}</dt><dd>{number(m.value)} {m.unit??''}</dd></div>{/each}</dl>
@@ -95,8 +103,8 @@
         </div>
       {:else if mode==='Onderdelen'}
         {@const hasConcrete=visible.some(a=>a.parts.some(p=>Number.isFinite(p.massKg)))}
-        <table><thead><tr><th>Merk</th><th>Onderdeel</th><th>Omschrijving</th><th>Materiaal</th>{#if hasConcrete}<th>Nettovolume (m³)</th><th>Massa (kg)</th>{/if}</tr></thead><tbody>
-          {#each visible as a}{#each a.parts as p}<tr><td>{a.instance.mark}</td><td>{p.id}</td><td>{p.label}</td><td>{materialNames[p.material]??p.material}</td>{#if hasConcrete}<td>{quantity(p.volumeM3,4)}</td><td>{quantity(p.massKg,2)}</td>{/if}</tr>{/each}{/each}
+        <table><thead><tr><th>Merk</th><th>Onderdeel</th><th>Omschrijving</th><th>Materiaal</th>{#if hasPanels}<th>Diepte × breedte × laagdikte (mm)</th>{/if}{#if hasConcrete}<th>Nettovolume (m³)</th><th>Massa (kg)</th>{/if}</tr></thead><tbody>
+          {#each visible as a}{#each a.parts as p}<tr><td>{a.instance.mark}</td><td>{p.id}</td><td>{p.label}</td><td>{materialNames[p.material]??p.material}</td>{#if hasPanels}<td>{p.panelSize?[p.panelSize.depth,p.panelSize.width,p.panelSize.thickness].map(number).join(' × '):''}</td>{/if}{#if hasConcrete}<td>{quantity(p.volumeM3,4)}</td><td>{quantity(p.massKg,2)}</td>{/if}</tr>{/each}{/each}
         </tbody></table>
       {:else}
         <WellDrawing assemblies={mode==='Aanzicht'?visible:sheetModels} {well} storey={scope==='building'&&mode==='Aanzicht'?0:floor}

@@ -2,14 +2,15 @@ import { tessellate } from './ifc-tessellate.js';
 import { newelShell } from './newel-shell.js';
 import { compressedModelGuid, ifcModelId } from './ifc-identity.js';
 import { stairMeasureProperties } from './ifc-stair-properties.js';
-import { effectiveWel } from './timber-riser.js';
+import { effectiveWel, rearFixedRisers, usesRiserGrooves } from './timber-riser.js';
 import * as IFC from 'web-ifc';
-import { inspectStair } from './stair.js';
+import { generateStairGeometry, inspectStair, stairForSystem } from './stair.js';
 import { defaultEngineering, deriveEngineering } from './engineering.js';
 import { buildStairDetails } from './stair-details.js';
 import { profileTimberTread } from './timber-tread-profile.js';
 import { checkLandingJoints } from './landing-joint-check.js';
 import { buildWorkshop } from './workshop.js';
+import { laminatedTimberName } from './timber-settings.js';
 
 const enumValue = value => ({ type: 3, value });
 const stairTypes = {
@@ -25,13 +26,23 @@ const stairTypes = {
 export function createIfc4WithApi(api, model, geometry) {
   const stair = model.stair;
   if (model.stairEnabled === false || !stair) throw new Error('Kies eerst een traptype.');
+  const structureType = model.engineering?.structureType ?? 'timber';
+  if (structureType === 'clt' || (structureType !== 'timber' && stair.type==='half_turn' && stair.returnFlightOffset))
+    geometry = generateStairGeometry(stairForSystem(stair, structureType), {projectIsometric:false});
+  else if (structureType !== 'timber' && geometry.stringers.some(b => b.planLamination))
+    geometry = generateStairGeometry({...stair,winderCurveSide:'none'},{projectIsometric:false});
   // An unprofiled design check admits concept designs with outstanding Bbl findings.
   const issue = inspectStair({stair,engineering:model.engineering}).find(item => item.level === 'error');
   if (issue) throw new Error(issue.detail);
   const joinedRisers = (model.engineering?.structureType ?? 'timber') === 'timber'
-    && stair.riserBoards === 'closed' && stair.riserJoint === 'housed';
-  if (joinedRisers && !geometry.riserJoinery) geometry = buildWorkshop(geometry, model, geometry.detailParts);
-  if (joinedRisers) {
+    && usesRiserGrooves(stair);
+  const fullTreads=(model.engineering?.structureType??'timber')==='timber' && model.joinery?.type==='full-contour';
+  const planCurved=(model.engineering?.structureType??'timber')==='timber' && geometry.stringers.some(b=>b.planLamination);
+  const housedLanding=(model.engineering?.structureType??'timber')==='timber' &&
+    geometry.landingConnections?.length > 0 && model.joinery?.type === 'housed';
+  if ((joinedRisers && !geometry.riserJoinery) || ((fullTreads || housedLanding || planCurved) && !geometry.finishedTimber))
+    geometry = buildWorkshop(geometry, model, geometry.detailParts);
+  if (joinedRisers || fullTreads || housedLanding || planCurved) {
     const error = [...(geometry.housings?.issues ?? []), ...(geometry.riserJoinery?.issues ?? [])]
       .find(item => item.level === 'error');
     if (error) throw new Error(error.message ?? error.detail);
@@ -73,6 +84,7 @@ function writeModel(api, sid, model, geometry) {
   const dossier = deriveEngineering(model, geometry);
   const landingJointCheck = checkLandingJoints(model, geometry);
   const engineeredTreads = engineering.structureType !== 'timber';
+  const nosingProjection = engineering.structureType === 'clt' ? stair.cltWel ?? 0 : effectiveWel(stair);
   const joined = !engineeredTreads && Boolean(geometry.riserJoinery?.pockets.length);
   const surfaceTreads = ['grating', 'custom'].includes(engineering.structureType);
   const profiledTimber=!engineeredTreads&&['round','bevel'].includes(stair.noseProfile);
@@ -94,8 +106,9 @@ function writeModel(api, sid, model, geometry) {
   const localPlacement = (parent = null, xyz = [0, 0, 0]) => e(IFC.IFCLOCALPLACEMENT, parent, axis3(xyz));
   const placementAlong = (xyz, zAxis, xAxis) => axis3(xyz, zAxis, xAxis);
   const unit = (kind, prefix, name) => e(IFC.IFCSIUNIT, enumValue(kind), prefix ? enumValue(prefix) : null, enumValue(name));
+  const squareMetre = unit('AREAUNIT', null, 'SQUARE_METRE');
   const unitAssignment = e(IFC.IFCUNITASSIGNMENT, [
-    unit('LENGTHUNIT', null, 'METRE'), unit('AREAUNIT', null, 'SQUARE_METRE'),
+    unit('LENGTHUNIT', null, 'METRE'), squareMetre,
     unit('VOLUMEUNIT', null, 'CUBIC_METRE'), unit('PLANEANGLEUNIT', null, 'RADIAN')
   ]);
   const world = axis3();
@@ -153,7 +166,12 @@ function writeModel(api, sid, model, geometry) {
     ['OverallWidth_mm', IFC.IFCLENGTHMEASURE, stair.width], ['ClearTreadWidth_mm', IFC.IFCLENGTHMEASURE, d.clearWidth ?? geometry.treads[0].width], ['RiserCount', IFC.IFCINTEGER, d.risers],
     ['RiserHeight_mm', IFC.IFCLENGTHMEASURE, d.rise], ['Going_mm', IFC.IFCLENGTHMEASURE, stair.going],
     ['TreadPositionAlongWalkingLine_mm', IFC.IFCLENGTHMEASURE, stair.nosing],
-    ...(!engineeredTreads ? [['DesignedNosingProjection_mm', IFC.IFCLENGTHMEASURE, effectiveWel(stair)]] : []),
+    ...(!engineeredTreads && stair.type==='half_turn' ? [
+      ['NominalLandingLength_mm', IFC.IFCLENGTHMEASURE, stair.landingLength],
+      ['ReturnFlightOffset_mm', IFC.IFCLENGTHMEASURE, stair.returnFlightOffset ?? 0],
+      ['GapBetweenFlights_mm', IFC.IFCLENGTHMEASURE, stair.laneGap]
+    ] : []),
+    ...(!engineeredTreads || engineering.structureType === 'clt' ? [['DesignedNosingProjection_mm', IFC.IFCLENGTHMEASURE, nosingProjection]] : []),
     ...(stair.type === 'two_quarter_winder' ? [
       ['TwoQuarterLayout', IFC.IFCLABEL, stair.twoQuarterLayout ?? 'automatic'],
       ['MiddleStraightTreads', IFC.IFCINTEGER, d.middleSteps],
@@ -161,7 +179,8 @@ function writeModel(api, sid, model, geometry) {
     ] : []),
     ['TreadCount', IFC.IFCINTEGER, d.treadCount],
     ...(joined ? [
-      ['RiserJoint', IFC.IFCLABEL, 'Stootbord met gefreesde aansluiting'],
+      ['RiserJoint', IFC.IFCLABEL, stair.riserJoint==='full-contour' ? 'Volledige stootbordcontour in boventrede en wang' : rearFixedRisers(stair)
+        ? 'Stootbord tegen de achterrand met bovenlip in een ondergroef' : 'Stootbord met gefreesde aansluiting'],
       ['RiserGrooveDepth_mm', IFC.IFCLENGTHMEASURE, stair.riserGrooveDepth],
       ['RiserPocketCount', IFC.IFCINTEGER, geometry.riserJoinery.pockets.length]
     ] : []),
@@ -171,15 +190,16 @@ function writeModel(api, sid, model, geometry) {
     ]:[]),
     ...(engineeredTreads ? [] : [
       ['StringerType', IFC.IFCLABEL, windingFlight ? 'Gesegmenteerde ingekroosde boom met verstek' : 'Zijbomen per zijde'],
+      ['StringerUpstand_mm', IFC.IFCLENGTHMEASURE, stair.stringerUpstand??0],
       ['StringerLeft', IFC.IFCLABEL, stair.stringerLeft==='cut'?'Uitgezaagde keepboom':'Ingekroosde boom'],
       ['StringerRight', IFC.IFCLABEL, stair.stringerRight==='cut'?'Uitgezaagde keepboom':'Ingekroosde boom']]),
     ['Revision', IFC.IFCLABEL, model.project.revision],
-    ...(!engineeredTreads && model.joinery?.type === 'housed' ? [
-      ['TreadJoint', IFC.IFCLABEL, 'Housed tread with shouldered tongues'],
+    ...(!engineeredTreads && ['housed','full-contour'].includes(model.joinery?.type) ? [
+      ['TreadJoint', IFC.IFCLABEL, model.joinery.type==='full-contour'?'Volledige tredekop ingefreesd in de boom':'Housed tread with shouldered tongues'],
       ['HousingDepth_mm', IFC.IFCLENGTHMEASURE, model.joinery.depth],
       ['HousingTotalClearance_mm', IFC.IFCLENGTHMEASURE, model.joinery.clearance],
-      ['HousingShoulder_mm', IFC.IFCLENGTHMEASURE, model.joinery.endMargin],
-      ['GeometryScope', IFC.IFCLABEL, joined ? 'Treden met lippen en uitgefreesde stootbord- en tredehuizen' :
+      ['HousingShoulder_mm', IFC.IFCLENGTHMEASURE, model.joinery.type==='full-contour'?0:model.joinery.endMargin],
+      ['GeometryScope', IFC.IFCLABEL, geometry.finishedTimber?.size ? 'Afgewerkte houtcontouren en gefreesde verbindingen' : joined ? 'Treden met lippen en uitgefreesde stootbord- en tredehuizen' :
         'Nominal coordination solids. Joint geometry in workshop drawings and CAM.']
     ] : []),
     ...(windingFlight ? [
@@ -249,7 +269,7 @@ function writeModel(api, sid, model, geometry) {
       profiledTreadBrepCount++;
       return e(IFC.IFCFACETEDBREP,e(IFC.IFCCLOSEDSHELL,faces));
     }
-    if (!windingFlight && !joined) {
+    if (!windingFlight && !joined && !tread.fullContour) {
       return boxSolid(tread.center, tread.direction, tread.length, tread.width, tread.thickness, baseZ);
     }
     return polygonPrism(tread);
@@ -286,6 +306,7 @@ function writeModel(api, sid, model, geometry) {
   // workshop pocket ID, so the actual host and machining feature can be traced.
   const cutsByHost = new Map();
   function registerCut(hostId, pocket, inward) {
+    if(geometry.finishedTimber?.has(hostId)) return;
     if (!cutsByHost.has(hostId)) cutsByHost.set(hostId, []);
     cutsByHost.get(hostId).push({pocket, inward});
   }
@@ -331,13 +352,15 @@ function writeModel(api, sid, model, geometry) {
   const typedDetails = new Map();
   const treadObjects = [];
   const timberStringers = [];
+  const laminatedStringers = new Set();
+  const planStringers = [];
   const timberNewels = [];
   const timberTreads = [];
   const joineryHosts = new Map();
   const partRelations = [];
   const flightDetails = new Map();
   const flightGroups = [];
-  const netByHost = new Map(joined ? geometry.parts.map(part => [part.id, part.volume]) : []);
+  const netByHost = new Map(joined || geometry.finishedTimber?.size ? geometry.parts.map(part => [part.id, part.volume]) : []);
   function addNetVolume(object, setName, volume) {
     if (!Number.isFinite(volume) || volume <= 0) throw new Error('Ongeldig nettovolume voor ' + object.Tag.value);
     const quantity = e(IFC.IFCQUANTITYVOLUME, label('NetVolume'), null, null,
@@ -346,14 +369,76 @@ function writeModel(api, sid, model, geometry) {
       label('BaseQuantities'), [quantity]);
     partRelations.push(relationship(IFC.IFCRELDEFINESBYPROPERTIES, [object], set));
   }
-  function addOccurrenceProperties(object, name, fields) {
-    const pset = e(IFC.IFCPROPERTYSET, guid('pset', name, object.GlobalId.value), null, label(name), null, fields.map(singleProperty));
+  function addOccurrenceProperties(object, name, fields, additional = []) {
+    const pset = e(IFC.IFCPROPERTYSET, guid('pset', name, object.GlobalId.value), null, label(name), null, [...fields.map(singleProperty), ...additional]);
     partRelations.push(relationship(IFC.IFCRELDEFINESBYPROPERTIES, [object], pset));
+  }
+  function addLamination(object, beam) {
+    const shape = beam.lamination;
+    const layerList = (name, description, key) => e(IFC.IFCPROPERTYLISTVALUE, identifier(name), text(description),
+      shape.layers.map(layer => api.CreateIfcType(sid, IFC.IFCLENGTHMEASURE, layer[key])), millimetre);
+    addOccurrenceProperties(object, 'OSS_GelamineerdeTrapboom', [
+      ['Buigvlak', IFC.IFCLABEL, 'Verticaal zijvlak van de ondervlucht'],
+      ['ZijdeBijOplopen', IFC.IFCLABEL, beam.side > 0 ? 'Links' : 'Rechts'],
+      ['Binnenstraal_mm', IFC.IFCLENGTHMEASURE, shape.innerRadiusMm],
+      ['Buitenstraal_mm', IFC.IFCLENGTHMEASURE, shape.outerRadiusMm],
+      ['Buighoek_rad', IFC.IFCPLANEANGLEMEASURE, shape.angleRad],
+      ['HorizontaleKop_mm', IFC.IFCLENGTHMEASURE, shape.flatLengthMm],
+      ['AantalLamellen', IFC.IFCINTEGER, shape.layerCount],
+      ['NettoLameldikte_mm', IFC.IFCLENGTHMEASURE, shape.layerThicknessMm],
+      ['Wangdikte_mm', IFC.IFCLENGTHMEASURE, shape.thicknessMm],
+      ['Malribdikte_mm', IFC.IFCLENGTHMEASURE, stair.landingMouldPlate],
+      ['Malrugbreedte_mm', IFC.IFCLENGTHMEASURE, stair.landingMouldBack],
+      ['ZaagtoeslagPerKop_mm', IFC.IFCLENGTHMEASURE, stair.landingLamellaTrim]
+    ], [
+      layerList('OntwikkeldeHartlengten_mm', 'Van binnen naar buiten, langs de hartlijn vóór de voet- en kopbewerking, exclusief zaagtoeslag.', 'lengthMm'),
+      layerList('ZaaglengtenLamellen_mm', 'Van binnen naar buiten, ruwe zaaglengte inclusief schuine voet en toeslag per kop.', 'stockLengthMm')
+    ]);
+    laminatedStringers.add(object);
+  }
+  function addPlanLamination(object, beam) {
+    const plan=beam.planLamination;
+    const pockets=geometry.housings?.planBeams?.find(job=>job.id===beam.id)?.pockets??[];
+    const firstFinish=pockets[0]?.layerCuts[0].visibleFinish;
+    const lengths=(name,key)=>e(IFC.IFCPROPERTYLISTVALUE,identifier(name),text('Volgorde vanaf de tredekant'),
+      plan.layers.map(layer=>api.CreateIfcType(sid,IFC.IFCLENGTHMEASURE,layer[key])),millimetre);
+    addOccurrenceProperties(object,'OSS_PlatgebogenTrapboom',[
+      ['Buigvlak',IFC.IFCLABEL,'Plattegrond'],
+      ['ZijdeInBocht',IFC.IFCLABEL,plan.sideRole==='inner'?'Binnenboom':'Buitenboom'],
+      ['Draairichting',IFC.IFCLABEL,plan.hand>0?'Linksom':'Rechtsom'],
+      ['Binnenstraal_mm',IFC.IFCLENGTHMEASURE,plan.innerRadiusMm],
+      ['Buitenstraal_mm',IFC.IFCLENGTHMEASURE,plan.outerRadiusMm],
+      ['StraalTredezijde_mm',IFC.IFCLENGTHMEASURE,plan.faceRadiusMm],
+      ['Buighoek_rad',IFC.IFCPLANEANGLEMEASURE,plan.angleRad],
+      ['RechteAanloop_mm',IFC.IFCLENGTHMEASURE,plan.entryLengthMm],
+      ['RechteUitloop_mm',IFC.IFCLENGTHMEASURE,plan.exitLengthMm],
+      ['AantalLamellen',IFC.IFCINTEGER,plan.layerCount],
+      ...((Math.abs(plan.layers[0].thicknessMm-plan.layerThicknessMm)<1e-6)?[['NettoLameldikte_mm',IFC.IFCLENGTHMEASURE,plan.layerThicknessMm]]:[]),
+      ['Wangdikte_mm',IFC.IFCLENGTHMEASURE,plan.thicknessMm],
+      ['AantalTredehuizen',IFC.IFCINTEGER,pockets.filter(p=>!p.riserId).length],
+      ['AantalStootbordgroeven',IFC.IFCINTEGER,pockets.filter(p=>p.riserId).length],
+      ...(firstFinish?[
+        ['TotalePasspeling_mm',IFC.IFCLENGTHMEASURE,model.joinery.clearance],
+        ['ZichtspelingPerFlank_mm',IFC.IFCLENGTHMEASURE,pockets[0].visibleSideClearanceMm],
+        ['MaatreferentieZichtspeling',IFC.IFCTEXT,'Haaks op de koprand in het ontwikkelde zichtvlak van de trapboom.'],
+        ['MaxExtraRuimteZichtzijde_mm',IFC.IFCLENGTHMEASURE,Math.max(...pockets.map(p=>p.mouthAdditionalPlayMm))],
+        ['DikteZichtlamel_mm',IFC.IFCLENGTHMEASURE,firstFinish.targetDepthMm],
+        ['PunthoekZichtfrees_rad',IFC.IFCPLANEANGLEMEASURE,firstFinish.includedAngleDeg*Math.PI/180],
+        ['PuntdiameterZichtfrees_mm',IFC.IFCLENGTHMEASURE,firstFinish.tipDiameterMm],
+        ['VrijloopRugZichtlamel_mm',IFC.IFCLENGTHMEASURE,firstFinish.maxBackReliefMm],
+        ['Bewerkingswijze',IFC.IFCTEXT,'Zichtlamel met rugzijde boven. Eerst de vensters met de punt-V-frees, daarna de buitencontour met de rechte frees. Volgende lamellen met de trapzijde boven.']
+      ]:[]),
+      ['Malribdikte_mm',IFC.IFCLENGTHMEASURE,stair.landingMouldPlate],
+      ['Malrugbreedte_mm',IFC.IFCLENGTHMEASURE,stair.landingMouldBack],
+      ['ZaagtoeslagPerKop_mm',IFC.IFCLENGTHMEASURE,stair.landingLamellaTrim]
+    ],[lengths('OntwikkeldeHartlengten_mm','lengthMm'),lengths('ZaaglengtenLamellen_mm','stockLengthMm'),lengths('Lameldikten_mm','thicknessMm')]);
+    laminatedStringers.add(object);
+    planStringers.push(object);
   }
   function addStairMeasures(object, name, risers, treads) {
     const fields = stairMeasureProperties({risers, treads, rise:mm(d.rise), going:windingFlight ? null : mm(stair.going)});
-    if (!engineeredTreads && stair.riserBoards === 'closed')
-      fields.push(['NosingLength', IFC.IFCLENGTHMEASURE, mm(effectiveWel(stair)), null]);
+    if ((!engineeredTreads && stair.riserBoards === 'closed') || engineering.structureType === 'clt')
+      fields.push(['NosingLength', IFC.IFCLENGTHMEASURE, mm(nosingProjection), null]);
     addOccurrenceProperties(object,name,fields);
   }
   function addWindingDistribution(object,tread) {
@@ -399,7 +484,8 @@ function writeModel(api, sid, model, geometry) {
       for (const tread of treads) {
         const body = profiledTimber && !tread.noseDetail ? profileTimberTread(tread,stair) : tread;
         const object = e(IFC.IFCPLATE, partGuid(tread.id), null, label(tread.id), null,
-          label('Houten trede'), localPlacement(flightPlacement), finishedBody(tread.id, treadSolid(body)),
+          label('Houten trede'), localPlacement(flightPlacement), geometry.finishedTimber?.has(tread.id)
+            ? meshRepresentation(geometry.finishedTimber.get(tread.id)) : finishedBody(tread.id, treadSolid(body)),
           identifier(tread.id), enumValue('USERDEFINED'));
         addNetVolume(object,'Qto_PlateBaseQuantities',netByHost.get(tread.id) ?? body.volume);
         addWindingDistribution(object,tread);
@@ -409,14 +495,32 @@ function writeModel(api, sid, model, geometry) {
       }
     }
     for (const beam of geometry.stringers.filter(item => item.flightIndex === flight.index)) {
-      const solid = beam.faces ? mitredBeamSolid(beam) : slopedBeamSolid(beam);
+      const finished=geometry.finishedTimber?.get(beam.id);
+      const solid = !engineeredTreads && finished ? null : beam.faces ? mitredBeamSolid(beam) : slopedBeamSolid(beam);
       if (engineeredTreads) parts.push(reservation(beam.id, 'wang', solid, flightPlacement));
       else {
         const object = e(IFC.IFCMEMBER, partGuid(beam.id), null, label(beam.id), null,
-          label('Houten trapboom'), localPlacement(flightPlacement), finishedBody(beam.id, solid),
+          label(beam.planLamination ? 'In plattegrond gelamineerde trapboom' : beam.lamination ? 'Gelamineerde bordesboom' : 'Houten trapboom'), localPlacement(flightPlacement), finished
+            ? meshRepresentation(finished) : finishedBody(beam.id, solid),
           identifier(beam.id), enumValue('STRINGER'));
         timberStringers.push(object);
+        if (beam.lamination) addLamination(object, beam);
+        if (beam.planLamination) addPlanLamination(object, beam);
         addNetVolume(object,'Qto_MemberBaseQuantities',netByHost.get(beam.id) ?? beam.volume);
+        const {foot,head} = beam.endTreatment ?? {};
+        if (foot || head) addOccurrenceProperties(object, 'OSS_Boombeeindiging', [
+          ...(foot ? [
+            ['Voetuitloop_mm', IFC.IFCLENGTHMEASURE, foot.extensionMm],
+            ['Vloeropleglengte_mm', IFC.IFCLENGTHMEASURE, foot.bearingLengthMm],
+            ['HoogteVoorkant_mm', IFC.IFCLENGTHMEASURE, foot.frontHeightMm],
+            ['VasteBuitenmaat', IFC.IFCBOOLEAN, Boolean(foot.fixedEnvelope)]
+          ] : []),
+          ...(head ? [
+            ['Kopafwerking', IFC.IFCLABEL, head.finish],
+            ['Koppeil_mm', IFC.IFCLENGTHMEASURE, head.levelMm],
+            ['VlakkeKoplengte_mm', IFC.IFCLENGTHMEASURE, head.flatLengthMm]
+          ] : [])
+        ]);
         parts.push(object);
         joineryHosts.set(beam.id, object);
       }
@@ -489,15 +593,17 @@ function writeModel(api, sid, model, geometry) {
     }
   }
   for (const landing of geometry.landings) {
-    const minX = Math.min(...landing.points.map(p => p.x)), maxX = Math.max(...landing.points.map(p => p.x));
-    const minY = Math.min(...landing.points.map(p => p.y)), maxY = Math.max(...landing.points.map(p => p.y));
-    const center = { x: (minX + maxX) / 2, y: (minY + maxY) / 2 };
-    const solid = landing.points.length === 4
-      ? boxSolid(center, { x: 1, y: 0 }, maxX - minX, maxY - minY, landing.thickness, landing.elevation - landing.thickness)
+    const xs=[...new Set(landing.points.map(p=>p.x))].sort((a,b)=>a-b);
+    const ys=[...new Set(landing.points.map(p=>p.y))].sort((a,b)=>a-b);
+    const rectangular=landing.points.length===4 && xs.length===2 && ys.length===2;
+    const solid=rectangular
+      ? boxSolid({x:(xs[0]+xs[1])/2,y:(ys[0]+ys[1])/2},{x:1,y:0},xs[1]-xs[0],ys[1]-ys[0],
+        landing.thickness,landing.elevation-landing.thickness)
       : polygonPrism(landing);
     const slab = engineeredTreads ? reservation(landing.id, 'bordes', solid, stairPlacement) :
       e(IFC.IFCSLAB, partGuid(landing.id), null, label(landing.id), text('Trapbordes · conceptplaat'), label('Landing'),
-      localPlacement(stairPlacement), finishedBody(landing.id, solid), identifier(landing.id), enumValue('LANDING'));
+      localPlacement(stairPlacement), geometry.finishedTimber?.has(landing.id)
+        ? meshRepresentation(geometry.finishedTimber.get(landing.id)) : finishedBody(landing.id, solid), identifier(landing.id), enumValue('LANDING'));
     stairChildren.push(slab);
     landingObjects.push(slab);
     if (joined) joineryHosts.set(landing.id, slab);
@@ -507,6 +613,7 @@ function writeModel(api, sid, model, geometry) {
     }
   }
   if (!engineeredTreads) {
+    const frameById = new Map();
     for (const member of geometry.landingFrame ?? []) {
       const solid = boxSolid(member.center, member.direction, member.length, member.width,
         member.thickness, member.elevation-member.thickness);
@@ -516,8 +623,33 @@ function writeModel(api, sid, model, geometry) {
         identifier(member.id), enumValue('BEAM'));
       stairChildren.push(object);
       frameObjects.push(object);
+      frameById.set(member.id, object);
       addNetVolume(object,'Qto_BeamBaseQuantities',member.volume);
       timberObjects.push(object);
+    }
+    for (const connection of geometry.landingConnections ?? []) {
+      const stringer = joineryHosts.get(connection.beamId);
+      if (!stringer) throw new Error('Ontbrekende wang bij bordesaansluiting ' + connection.beamId);
+      const fields = [
+        ['Bordesmerk', IFC.IFCIDENTIFIER, connection.landingId],
+        ['Aansluiting', IFC.IFCLABEL, connection.kind],
+        ['PeilBovenkantRaam_mm', IFC.IFCLENGTHMEASURE, connection.elevationMm],
+        ['AantalRaakvlakken', IFC.IFCINTEGER, connection.contacts.length],
+        ['TotaalContactvlak_m2', IFC.IFCAREAMEASURE, connection.contactAreaMm2 / 1e6, squareMetre],
+        ['BrutoContactvlak_m2', IFC.IFCAREAMEASURE, connection.grossContactAreaMm2 / 1e6, squareMetre]
+      ];
+      for (const [index,contact] of connection.contacts.entries()) {
+        const member = frameById.get(contact.memberId);
+        if (!member || !(contact.areaMm2 > 0)) throw new Error('Ongeldig raamcontact voor wang ' + connection.beamId);
+        fields.push(
+          ['Randligger' + (index + 1), IFC.IFCIDENTIFIER, contact.memberId],
+          ['Contactvlak' + (index + 1) + '_m2', IFC.IFCAREAMEASURE, contact.areaMm2 / 1e6, squareMetre],
+          ['BrutoContactvlak' + (index + 1) + '_m2', IFC.IFCAREAMEASURE, contact.grossAreaMm2 / 1e6, squareMetre]
+        );
+        partRelations.push(e(IFC.IFCRELCONNECTSELEMENTS, guid('landing-contact', partKey(contact.memberId), partKey(connection.beamId)),
+          null, label('Bordesraam ' + connection.kind), null, null, member, stringer));
+      }
+      addOccurrenceProperties(stringer, 'OSS_Bordesaansluiting', fields);
     }
     if (frameObjects.length) {
       const pset = e(IFC.IFCPROPERTYSET, guid('pset', 'landing-frame'), null,
@@ -540,8 +672,15 @@ function writeModel(api, sid, model, geometry) {
     }
   }
 
+  for(const job of [...(geometry.housings?.beams??[]),...(geometry.housings?.planBeams??[])]) {
+    for(const pocket of job.pockets.filter(p=>(p.fullContour || job.planCurved) && !p.riserId)){
+      const host=joineryHosts.get(job.id),tread=joineryHosts.get(pocket.treadId);
+      if(host && tread) partRelations.push(e(IFC.IFCRELCONNECTSELEMENTS,guid('full-head',partKey(job.id),partKey(pocket.treadId),pocket.id.split('__').slice(2)),null,
+        label(pocket.id),null,null,host,tread));
+    }
+  }
   const detailMaterials = new Map();
-  const indexedDetail=p=>p.stockVolumeM3>0 && (stair.timberDetail && stair.timberDetail!=='basic' || stair.wellatType==='chamfered');
+  const indexedDetail=p=>p.stockVolumeM3>0 && (p.fullContour || stair.timberDetail && stair.timberDetail!=='basic' || stair.wellatType==='chamfered');
   const indexedDetailCount=detailParts.filter(indexedDetail).length;
   function meshRepresentation({coordinates,triangles}){
     const coords=e(IFC.IFCCARTESIANPOINTLIST3D,coordinates.map(v=>v.map(length)));
@@ -571,7 +710,26 @@ function writeModel(api, sid, model, geometry) {
       localPlacement(flight?.flightPlacement ?? stairPlacement), detailSolid(detail), identifier(detail.id), enumValue(detail.role==='nosingStrip'?'MEMBER':predefined));
     (flight?.parts ?? stairChildren).push(obj);
     if (detail.role === 'riser') addNetVolume(obj,'Qto_PlateBaseQuantities',detail.volumeM3);
+    if(detail.fullContour) addOccurrenceProperties(obj,'OSS_Stootbordcontour',[
+      ['Verbinding',IFC.IFCLABEL,'Volledige contour'],
+      ['Plaatdikte_mm',IFC.IFCLENGTHMEASURE,detail.thicknessMm],
+      ['Zaaghoogte_mm',IFC.IFCLENGTHMEASURE,detail.finishedHeightMm],
+      ...detail.joineryFeatures.filter(f=>f.face==='underside').flatMap(f=>[
+        ['Groefdrager',IFC.IFCIDENTIFIER,f.hostId],['Groefdiepte_mm',IFC.IFCLENGTHMEASURE,f.depth],
+        ['Insteek_mm',IFC.IFCLENGTHMEASURE,f.tongueDepth]])
+    ]);
     if (detail.role === 'nosingStrip') addNetVolume(obj,'Qto_MemberBaseQuantities',detail.volumeM3);
+    if (detail.rearContact) {
+      const {hostId, overlapMm} = detail.rearContact;
+      const host = joineryHosts.get(hostId);
+      if (!host) throw new Error('Ontbrekend IFC-onderdeel voor de achteraansluiting van '+detail.id+'.');
+      partRelations.push(e(IFC.IFCRELCONNECTSELEMENTS, guid('rear-contact', partKey(hostId), partKey(detail.id)), null,
+        label(hostId+'__'+detail.id+'__rear-contact'), null, null, host, obj));
+      addOccurrenceProperties(obj,'OSS_Stootbordaansluiting',[
+        ['OnderdeelAchterrand', IFC.IFCIDENTIFIER, hostId],
+        ['Contacthoogte_mm', IFC.IFCLENGTHMEASURE, overlapMm]
+      ]);
+    }
     // Keep the receiving part and the mating riser selectable in BIM even
     // when an oblique end lands on a different stringer facet at a new nose position.
     for (const pocket of detail.riserPockets ?? []) {
@@ -623,9 +781,14 @@ function writeModel(api, sid, model, geometry) {
     partRelations.push(relationship(IFC.IFCRELASSOCIATESMATERIAL,screwObjects,material,'landing-screws'));
   }
   if (timberObjects.length) {
-    timberObjects.push(...timberStringers, ...timberTreads);
+    timberObjects.push(...timberStringers.filter(wang => !laminatedStringers.has(wang)), ...timberTreads);
     const material = e(IFC.IFCMATERIAL, label(specifiedTimber), null, label('wood'));
     partRelations.push(relationship(IFC.IFCRELASSOCIATESMATERIAL, timberObjects, material, 'timber'));
+  }
+  if (laminatedStringers.size) {
+    const materialName = naakt.every(Boolean) ? specifiedTimber + ' · gebogen gelamineerd' : laminatedTimberName(stair.material);
+    const material = e(IFC.IFCMATERIAL, label(materialName), text('Lamellen gebogen in het vlak van de wang'), label('wood'));
+    partRelations.push(relationship(IFC.IFCRELASSOCIATESMATERIAL, [...laminatedStringers], material, 'gelamineerde-bordesbomen'));
   }
 
   const typeRelations = [];
@@ -649,7 +812,9 @@ function writeModel(api, sid, model, geometry) {
   }
   assignType(treadObjects, IFC.IFCPLATETYPE, `${dossier.structureLabel} · trede`, 'USERDEFINED');
   assignType(timberTreads, IFC.IFCPLATETYPE, 'Houten trede', 'USERDEFINED');
-  assignType(timberStringers, IFC.IFCMEMBERTYPE, 'Houten trapboom', 'STRINGER');
+  assignType(timberStringers.filter(wang => !laminatedStringers.has(wang)), IFC.IFCMEMBERTYPE, 'Houten trapboom', 'STRINGER');
+  assignType([...laminatedStringers].filter(wang=>!planStringers.includes(wang)), IFC.IFCMEMBERTYPE, 'Gelamineerde bordesboom', 'STRINGER');
+  assignType(planStringers, IFC.IFCMEMBERTYPE, 'In plattegrond gelamineerde trapboom', 'STRINGER');
   assignType(timberNewels, IFC.IFCMEMBERTYPE, 'Houten trapspil', 'POST');
   assignType(reservedObjects, IFC.IFCBUILDINGELEMENTPROXYTYPE, 'Ruimtereservering trapconstructie', 'PROVISIONFORSPACE');
   for (const [key, objects] of typedDetails) {
@@ -702,7 +867,7 @@ function writeModel(api, sid, model, geometry) {
     const cutterCount = [...cutsByHost.values()].reduce((sum, cuts) => sum + cuts.length, 0);
     const solidCount = count(IFC.IFCEXTRUDEDAREASOLID) - cutterCount + brepCount + count(IFC.IFCTRIANGULATEDFACESET);
     const surfaceCount = count(IFC.IFCFACEBASEDSURFACEMODEL);
-    const expectedBreps = geometry.stringers.filter(beam=>!!beam.faces).length + detailParts.length - indexedDetailCount + profiledTreadBrepCount + screwObjects.length;
+    const expectedBreps = geometry.stringers.filter(beam=>!!beam.faces && !geometry.finishedTimber?.has(beam.id)).length + detailParts.length - indexedDetailCount + profiledTreadBrepCount + screwObjects.length;
     const expectedSolids = (surfaceTreads ? 0 : geometry.treads.length) + geometry.landings.length + geometry.stringers.length + newels.length + detailParts.length + frameObjects.length + screwObjects.length;
     if (schema !== IFC.Schemas.IFC4 || stairCount !== 1 || flightCount !== geometry.flights.length ||
         count(IFC.IFCBOOLEANRESULT) !== cutterCount ||

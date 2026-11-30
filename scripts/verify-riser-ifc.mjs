@@ -3,8 +3,13 @@ import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import * as IFC from 'web-ifc';
 import { createIfc4WithApi } from '../src/ifc-export-core.js';
+import { createIfcxWithApi } from '../src/ifcx-export.js';
 import { generateStairGeometry, starterProject } from '../src/stair.js';
 import { buildWorkshop } from '../src/workshop.js';
+import { riserFaceResults } from '../src/riser-face-cam.js';
+import { compileRiserBoardJob } from '../src/riser-board-cam.js';
+import { writeLinuxCnc } from '../src/housing-cam.js';
+import { timberSheetParts, timberViews } from '../src/timber-sheet.js';
 
 const api = new IFC.IfcAPI();
 await api.Init();
@@ -114,3 +119,59 @@ for (const [type, turnDirection, nosing] of cases) {
   } finally {api.CloseModel(sid);}
 }
 console.log(`IFC4: ${checked} stootbordgroeven in ${cases.length} trappen herlezen op merk, koppeling, freesrichting, contour en diepte.`);
+
+for (const [type,hand,nosing,input] of [
+  ['quarter_turn','left',-25,'raw'], ['quarter_turn','right',35,'workshop'],
+  ['half_turn','right',-25,'raw'], ['half_winder','left',25,'workshop']
+]) {
+  const model=structuredClone(starterProject);
+  Object.assign(model.stair,{type,turnDirection:hand,nosing,wel:30,riserBoards:'closed',riserJoint:'rear-fixed',railSide:'none'});
+  const raw=generateStairGeometry(model.stair), work=buildWorkshop(raw,model);
+  const sheetById=new Map(timberSheetParts(work,work.detailParts).map(row=>[row.id,row]));
+  assert.deepEqual(work.riserJoinery.issues,[]);
+  const boards=work.detailParts.filter(p=>p.role==='riser');
+  const expectedRear=new Map(boards.filter(b=>b.rearContact).map(b=>[b.id,b.rearContact.hostId]));
+  assert.equal(expectedRear.size,boards.length-1);
+  assert.equal(boards[0].rearContact,undefined);
+  const floorBoard=boards.at(-1);
+  assert(!floorBoard.joineryFeatures?.some(f=>f.face==='underside'));
+  assert(!compileRiserBoardJob(floorBoard).setups.some(s=>['voet','bovenkant'].includes(s.id)));
+  for (const host of work.parts.filter(p=>p.kind==='tread'||p.kind==='landing')) {
+    const [cut,...extra]=riserFaceResults(host,model,work.riserJoinery.issues);
+    assert.deepEqual(extra,[]);
+    assert(cut?.job,cut?.problem??host.id);
+    assert.equal(cut.setup.face,'underside');
+    assert.match(writeLinuxCnc(cut.job),/UNDERSIDE UP/);
+  }
+  const {bytes}=createIfc4WithApi(api,model,input==='raw'?raw:work);
+  // IFCX reads the exported IFC4 relations and evaluates its boolean solids.
+  const layer=createIfcxWithApi(api,bytes);
+  const source=n=>n.attributes['openaec::ifc4'];
+  const byPath=new Map(layer.data.map(n=>[n.path,source(n)]));
+  const byTag=new Map([...byPath.values()].map(p=>[p.Tag,p]));
+  const found=new Map();
+  for (const host of byTag.values()) for(const link of host.connections??[]) {
+    if (link.name.endsWith('__rear-contact')) found.set(byPath.get(link.target).Tag,host.Tag);
+    assert(!link.name.endsWith('__top'),'Onderste plank moet met de achterrand aansluiten');
+  }
+  assert.deepEqual(found,expectedRear);
+  for (const board of boards.filter(b=>b.rearContact)) {
+    const {hostId,overlapMm}=board.rearContact;
+    const pset=byTag.get(board.id).propertySets.OSS_Stootbordaansluiting;
+    assert.equal(pset.OnderdeelAchterrand.value,hostId);
+    assert.equal(pset.Contacthoogte_mm.value,overlapMm);
+    assert.equal(pset.Contacthoogte_mm.unit,'MILLIMETRE');
+    const section=timberViews(sheetById.get(board.id)).at(-1);
+    assert(section.note.includes(hostId));
+    assert.deepEqual(section.paths.at(-1).points,[{x:0,y:0},{x:0,y:overlapMm}]);
+    assert.equal(section.paths.filter(p=>p.mode==='support').length,board===floorBoard?1:2,board.id);
+    assert(section.paths.every(p=>p.points.every(v=>Number.isFinite(v.x)&&Number.isFinite(v.y))));
+  }
+  for(const landing of raw.landings) {
+    const from=boards.find(b=>b.joineryFeatures?.some(f=>f.face==='underside'&&f.hostId===landing.id));
+    const to=boards.find(b=>b.rearContact?.hostId===landing.id);
+    assert(from && to && from!==to);
+    assert.equal(byTag.get(landing.id).connections.filter(c=>byPath.get(c.target).Tag===from.id).length,1);
+  }
+}
+console.log('Achteraansluitingen gecontroleerd in doorsneden, CNC, IFC4 en IFCX voor vier trappen.');

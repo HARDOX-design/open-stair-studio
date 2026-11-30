@@ -7,6 +7,7 @@
   export let update;
   export let showPlan;
   export let applyReference;
+  export let openLamination;
   export let timber = true;
   let referenceSize = 'nominal';
   $: twoQuarter = stair.type === 'two_quarter_winder';
@@ -66,11 +67,26 @@
     <QuarterAngles {stair} {update} field="firstQuarterAngles" title="Onderkwart" firstLevel={geometry.dimensions.entrySteps+1} />
     <QuarterAngles {stair} {update} field="secondQuarterAngles" title="Bovenkwart" firstLevel={geometry.dimensions.entrySteps+stair.firstQuarterAngles.length+stair.middleSteps+1} />
   {/if}
+  {#if !twoQuarter && timber}
+    <label for="winder-curve-side">Gelamineerde boom in plattegrond</label>
+    <select id="winder-curve-side" value={stair.winderCurveSide} onchange={e=>update('winderCurveSide',e.currentTarget.value)}>
+      <option value="none">Segmentbomen</option><option value="inner">Binnenboom</option>
+      <option value="outer">Buitenboom</option><option value="both">Binnen- en buitenboom</option>
+    </select>
+    {#if stair.winderCurveSide && stair.winderCurveSide!=='none'}
+      <label for="winder-lamella-thickness">Maximale lameldikte (mm)</label>
+      <input id="winder-lamella-thickness" class="text-field" type="number" min="1" max="40" step="any" value={stair.landingLamellaThickness} onchange={e=>update('landingLamellaThickness',e.currentTarget)} />
+      <small>De boog volgt de straal van de klimlijn. De trapbreedte en wangdikte bepalen de stralen van de binnen- en buitenboom.</small>
+      {#if geometry.stringers.some(b=>b.planLamination)}<button class="action-btn" onclick={openLamination}>Open lamineerwerkblad</button>{/if}
+    {/if}
+  {/if}
+  {#if !timber || !['outer','both'].includes(stair.winderCurveSide)}
   <label for="outer-shape">Vorm buitenwang</label>
   <select id="outer-shape" value={stair.outerShape} onchange={e => update('outerShape', e.currentTarget.value)}>
     <option value="square">Haaks langs de wanden</option>
     <option value="faceted">Gefacetteerde boog</option>
   </select>
+  {/if}
   {#if !dimensioned}
   <label for="winder-count">Treden per 90° op de klimlijn</label>
   <input class="text-field" id="winder-count" type="number" min="2" max="8" step="1" value={stair.windersPerQuarter}

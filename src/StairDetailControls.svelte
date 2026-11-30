@@ -1,6 +1,7 @@
 <script>
   import {timberDimensions,timberStyles,noseNames} from './timber-settings.js';
   import {isWinder} from './winder.js';
+  import {usesRiserGrooves} from './timber-riser.js';
   export let stair;
   export let parts = [];
   export let update;
@@ -42,10 +43,15 @@
   {#if stair.riserBoards==='closed'}
     <label for="riser-joint">Verbinding stootbord</label>
     <select id="riser-joint" value={stair.riserJoint} onchange={e=>update('riserJoint',e.currentTarget.value)}>
-      <option value="butt">Stuikend</option><option value="housed" disabled={!supportsGrooves}>Ingefreesd in trede en boom</option>
+      <option value="full-contour" disabled={!supportsGrooves}>Volledige stootbordcontour in trede en boom</option>
+      <option value="rear-fixed" disabled={!supportsGrooves}>Tegen de achterrand, met versmalde bovenlip</option>
+      <option value="housed" disabled={!supportsGrooves}>Boven en onder in groef</option>
+      <option value="butt">Stuikend</option>
     </select>
     {#if !supportsGrooves}<small>Kies een verticaal stootbord om de groefverbinding te gebruiken.</small>{/if}
-    {#if stair.riserJoint==='housed'}
+    {#if stair.riserJoint==='full-contour'}<small>Het stootbord staat tegen de achterrand van de lagere trede of het bordes. De hele bovenkant valt met volle plaatdikte in de groef erboven.</small>
+    {:else if stair.riserJoint==='rear-fixed'}<small>De onderkant van het stootbord ligt gelijk met de onderkant van de lagere trede of het bordes. De bovenlip valt in de drager erboven.</small>{/if}
+    {#if usesRiserGrooves(stair)}
       <label for="riser-groove-depth">Groefdiepte in trede of bordes (mm)</label>
       <input id="riser-groove-depth" class="text-field" type="number" min="1" max="30" step="0.1" value={stair.riserGrooveDepth} onchange={e=>update('riserGrooveDepth',e.currentTarget)}/>
     {/if}

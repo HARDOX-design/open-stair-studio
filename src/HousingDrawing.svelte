@@ -1,8 +1,11 @@
 <script>
-  import { compileHousingJob, defaultCam, housingFileStem, writeHousingDxf } from './housing-cam.js';
+  import { compileHousingJob, defaultCam, housingFileStem, laminatedHousingDatum, writeHousingDxf } from './housing-cam.js';
   import {writeCutStringerDxf} from './cut-stringer.js';
+  import StringerElevation from './StringerElevation.svelte';
 
   export let housings;
+  export let connections = [];
+  export let rim = [];
   export let selectedBeamId = '';
   export let selectedPocketId = '';
   export let metadata = {};
@@ -54,6 +57,7 @@
 
   $: beams = housings?.beams ?? [];
   $: beam = beams.find(item => item.id === selectedBeamId) ?? beams[0];
+  $: connection = connections?.find(c => c.beamId === beam?.id);
   $: side = beam?.side === 'left' ? 'Links' : 'Rechts';
   $: rows = (beam?.pockets ?? []).filter(p => p.contour?.length >= 3).map((pocket, index) => ({
     pocket, number: index + 1, box: bounds(pocket.contour)
@@ -94,15 +98,18 @@
       </select>
       <div class="sheet-modes">
         <button aria-pressed={mode === 'overzicht'} onclick={showOverview}>Overzicht</button>
+        {#if beam.frame}<button aria-pressed={mode === 'montage'} onclick={() => mode = 'montage'}>Montageaanzicht</button>{/if}
         <button aria-pressed={mode === 'detail'} disabled={!rows.length} onclick={() => inspectPocket(active.pocket.id)}>Pocketdetail</button>
       </div>
     </div>{/if}
     <article class="housing-sheet">
       <header class="drawing-title">
-        <div><h2>{beam.id}</h2><p>{side} bij oplopen · binnenvlak boven · maten in mm</p></div>
-        <div class="stock"><span>Ruwmaat L × B × D</span><b>{mm(beam.length)} × {mm(beam.width)} × {mm(beam.thickness)}</b></div>
+        <div><h2>{beam.id}</h2><p>{side} bij oplopen · {mode === 'montage' ? 'binnenaanzicht in gemonteerde stand' : 'binnenvlak boven'} · maten in mm</p></div>
+        <div class="stock"><span>{beam.laminated?'Netto omhulling L × B × D':'Ruwmaat L × B × D'}</span><b>{mm(beam.length)} × {mm(beam.width)} × {mm(beam.thickness)}</b></div>
       </header>
-      {#if mode === 'overzicht' || !active}
+      {#if mode === 'montage' && beam.frame}
+        <StringerElevation job={beam} {connection} {rim}/>
+      {:else if mode === 'overzicht' || !active}
         <div class="view-heading"><h3>{beam.profile==='cut'?'Keepboom · uitgezaagde treden':'Positie van de infrezingen'}</h3><span>+X → hogere trapzijde</span></div>
         <svg viewBox={'0 0 ' + plotWidth + ' ' + plotHeight} class="overview" role="img" aria-label={'Werkplaatstekeningen binnenzijde ' + beam.id}>
           <rect class="blank" x={overview.x(0)} y={overview.y(beam.width)} width={overview.x(beam.length)-overview.x(0)} height={overview.y(0)-overview.y(beam.width)}/>
@@ -123,8 +130,11 @@
           <text class="axis-text" x={overview.x(0)+30} y={overview.y(0)+4}>X</text>
           <text class="axis-text" x={overview.x(0)-5} y={overview.y(0)-29}>Y</text>
         </svg>
-        <div class="key"><span><i class="stock-key"></i>Ruwe plank</span><span><i class="face-key"></i>{beam.profile==='cut'?'Keepcontour':'Binnenvlak'}</span>{#if beam.profile!=='cut'}<span><i class="cut-key"></i>Nominale infrezing</span>{/if}</div>
-        {#if rows.some(r=>r.pocket.riserId)}<p class="instruction">De oranje groeven ontvangen de lippen van de stootborden.</p>{/if}
+        <div class="key"><span><i class="stock-key"></i>{beam.laminated?'Omhulling netto wang':'Ruwe plank'}</span><span><i class="face-key"></i>{beam.profile==='cut'?'Keepcontour':'Binnenvlak'}</span>{#if beam.profile!=='cut'}<span><i class="cut-key"></i>Nominale infrezing</span>{/if}</div>
+        {#if rows.some(r=>r.pocket.riserId)}<p class="instruction">Oranje geeft de infrezingen voor de stootborden aan.</p>{/if}
+        {#if beam.endTreatment?.foot}<p class="instruction">Voetuitloop {mm(beam.endTreatment.foot.extensionMm)} mm · vlakke zool {mm(beam.endTreatment.foot.bearingLengthMm)} mm</p>{/if}
+        {#if beam.endTreatment?.head}<p class="instruction">{beam.endTreatment.head.finish === 'floor-flush' ? 'Afplatting op vloerpeil · ' + mm(beam.endTreatment.head.flatLengthMm) + ' mm' : 'Loodrechte vloerkop'} · peil +{mm(beam.endTreatment.head.levelMm)} mm</p>{/if}
+        {#if connection}<p class="instruction">{connection.kind === 'frame-seat' ? 'Voet op randligger' : 'Kop tegen randligger'} · {connection.memberIds.join(' / ')} · {mm(connection.contactAreaMm2)} mm² netto contact</p>{/if}
         {#if rows.length}
           <table class="coordinates operations">
             <caption>Infrezingen vanaf het binnenvlak</caption>
@@ -188,7 +198,7 @@
             <text x="292" y="49" class="axis-text">Z{mm(-active.pocket.depth)} · bodem</text>
             <text x="292" y="76" class="axis-text">Z{mm(-beam.thickness)} · rug</text>
           </svg>
-          <div class="section-note">Resterend hout volgens ruwmaat {mm(beam.thickness - active.pocket.depth)} mm.</div>
+          <div class="section-note">Resterend hout volgens {beam.laminated?'netto wangdikte':'ruwmaat'} {mm(beam.thickness - active.pocket.depth)} mm.</div>
         </section>
         {#if operation}
           <section class="corner-section">
@@ -200,7 +210,7 @@
           </section>
         {/if}</div>
       {/if}
-      <p class="instruction">XY-nul ligt linksonder op de ruwe plank in het wangoverzicht. Positieve X loopt langs de nerf van de lage naar de hoge trapzijde. Z0 ligt op het binnenvlak. De freesdiepte is negatief. Positiematen zijn afgerond op 0,01 mm. De DXF bevat de nominale contour.</p>
+      {#if mode !== 'montage'}<p class="instruction">{beam.laminated ? laminatedHousingDatum.nl : 'XY-nul ligt linksonder op de ruwe plank in het wangoverzicht. Positieve X loopt langs de nerf van de lage naar de hoge trapzijde. Z0 ligt op het binnenvlak.'} De freesdiepte is negatief. Positiematen zijn afgerond op 0,01 mm. De DXF bevat de nominale contour.</p>{/if}
       {#if issues.length}<ul class="sheet-issues">{#each issues as message}<li>{message}</li>{/each}</ul>{/if}
     </article>
   {:else}

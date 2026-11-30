@@ -29,6 +29,8 @@ pub struct Pipeline {
     pub uniforms: wgpu::Buffer,
     pub bindings: wgpu::BindGroup,
     pub lit: wgpu::RenderPipeline,
+    pub section_caps: wgpu::RenderPipeline,
+    pub section_lines: wgpu::RenderPipeline,
     pub glass: wgpu::RenderPipeline,
     pub lines: wgpu::RenderPipeline,
 }
@@ -96,7 +98,9 @@ impl Pipeline {
         });
         let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("o3v.scene.shader"),
-            source: wgpu::ShaderSource::Wgsl(include_str!("../upstream/scene.wgsl").into()),
+            source: wgpu::ShaderSource::Wgsl(concat!(
+                include_str!("../upstream/scene.wgsl"), "\n", include_str!("section_cap.wgsl")
+            ).into()),
         });
         let layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
             label: Some("o3v.scene.layout"),
@@ -147,6 +151,22 @@ impl Pipeline {
             wgpu::DepthBiasState { constant: 2, slope_scale: 1.0, clamp: 0.0 },
             true,
         );
+        let section_caps = make_pipeline(
+            "o3v.section_caps",
+            wgpu::PrimitiveTopology::TriangleList,
+            "fs_section_cap",
+            None,
+            wgpu::DepthBiasState { constant: 1, slope_scale: 0.0, clamp: 0.0 },
+            true,
+        );
+        let section_lines = make_pipeline(
+            "o3v.section_lines",
+            wgpu::PrimitiveTopology::LineList,
+            "fs_section_cap",
+            None,
+            wgpu::DepthBiasState::default(),
+            true,
+        );
         let glass = make_pipeline(
             "o3v.glass",
             wgpu::PrimitiveTopology::TriangleList,
@@ -163,6 +183,6 @@ impl Pipeline {
             wgpu::DepthBiasState::default(),
             true,
         );
-        Self { uniforms, bindings, lit, glass, lines }
+        Self { uniforms, bindings, lit, glass, lines, section_caps, section_lines }
     }
 }

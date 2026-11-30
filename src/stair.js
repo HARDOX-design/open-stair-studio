@@ -1,11 +1,15 @@
 import { geometryErrors } from './stair-validity.js';
 import { emptyWell } from './stairwell.js';
-import { detailDefaults } from './stair-details.js';
+import { buildStairDetails, detailDefaults } from './stair-details.js';
 import { timberDefaults } from './timber-settings.js';
 import { newelDefaults, twoQuarterDefaults } from './two-quarter-settings.js';
-import { housedRisers, legacyFrontLip, riserPlaneOffset } from './timber-riser.js';
+import { housedRisers, legacyFrontLip, rearFixedRisers, riserPlaneOffset } from './timber-riser.js';
 import { buildStairViews } from './stair-views.js';
 import { buildLandingFrame } from './landing-frame.js';
+import { rearFixedLandingPoints, unsupportedLandingCheeks } from './landing-plate.js';
+import { quarterCheekClashes, trimLandingForStringers, usesLandingTrimmer } from './landing-stringers.js';
+import { finishTimberStringer, stringerEndIssues } from './timber-stringer-ends.js';
+import { laminatedBeam, unsupportedLaminationPart, usesLaminatedSide } from './laminated-stringer.js';
 import { makeCutStringer } from './cut-stringer.js';
 import { defaultCam } from './housing-cam.js';
 import { defaultRiserCam, defaultRiserDetailCam } from './riser-board-settings.js';
@@ -37,7 +41,7 @@ export const ruleProfiles = [
 export const starterProject = {
   schema: 'https://openaec.foundation/schemas/open-stair-studio/project-0.13.json',
   app: 'Open Stair Studio',
-  version: '0.13.25',
+  version: '0.13.26',
   stairEnabled: true,
   stairwell: structuredClone(emptyWell),
   treadCam: { ...defaultTreadCam },
@@ -59,14 +63,14 @@ export const starterProject = {
     riserJoint: 'butt', riserGrooveDepth: 8,
     mark: 'TR-01', name: 'Hoofdtrap', type: 'straight', material: 'Eiken · massief',
     materialName:'', materialFeature:'', materialApplication:'', nlsfbCode:'', nlsfbLandingCode:'', nlsfbRailingCode:'',
-    floorHeight: 2880, width: 900, going: 250, risers: 18, nosing: 25,
+    floorHeight: 2880, width: 900, going: 250, risers: 18, nosing: 25, cltWel: 0,
     landingLength: 1000, landingRiser: 0, landingThickness: 40,
     landingFrame: 'none', landingFrameWidth: 70, landingFrameDepth: 160,
     landingScrewsPerJoint: 2, landingScrewDiameter: 8, landingScrewLength: 120, landingScrewShearRd: 0,
     landingTimberE: 0, landingTimberFmRd: 0, landingDeflectionRatio: 300,
-    laneGap: 100, treadThickness: 40,
+    laneGap: 100, returnFlightOffset: 0, treadThickness: 40,
     windersPerQuarter: 4, turnDirection: 'left', entrySteps: -1, middleSteps: 5, outerShape: 'square',
-    stringerDepth: 280, stringerThickness: 50,
+    stringerDepth: 280, stringerThickness: 50, stringerUpstand: 0,
     stringerLeft: 'housed', stringerRight: 'housed', stringerOverhang: 20,
     stringer: 'Prismatische boom · concept', finish: 'Natuur geolied'
   },
@@ -114,7 +118,7 @@ function makeFlights(stair, risers) {
   ];
   return [
     flight(0, 0, counts[0], { x: 0, y: 0 }, { x: 1, y: 0 }),
-    flight(1, counts[0], counts[1], { x: turnX, y: mirror*(width + gap) }, { x: -1, y: 0 })
+    flight(1, counts[0], counts[1], { x: turnX + (Number(stair.returnFlightOffset) || 0), y: mirror*(width + gap) }, { x: -1, y: 0 })
   ];
 }
 
@@ -131,7 +135,11 @@ export function deriveStair(stair) {
   // Follow the midline between flights using right-angle turns at the landing.
   // A return landing includes the traverse between the two flight centrelines.
   const traverse = stair.type === 'half_turn' ? width + Math.max(0, Number(stair.laneGap) || 0) : 0;
-  const landingTravel = landingLength + traverse;
+  const returnOffset = stair.type === 'half_turn' ? Number(stair.returnFlightOffset) || 0 : 0;
+  // Cross halfway along the platform shared by both flights. Measure from
+  // the incoming station to the crossing, then back to the departing one.
+  const crossingStation=(Math.max(0,returnOffset)+landingLength)/2;
+  const landingTravel=crossingStation+traverse+(crossingStation-returnOffset);
   const totalRun = treadCount * going + landingTravel;
   const rise = risers ? height / risers : 0;
   const flightHeights = flights.map(flight => flight.risers * rise);
@@ -140,6 +148,20 @@ export function deriveStair(stair) {
     flightRisers: flights.map(flight => flight.risers), flightHeights,
     rise, totalRun, landingTravel, clearWidth:width-2*Number(stair.stringerThickness),
     pitch: Math.atan2(rise, going) * 180 / Math.PI, flights
+  };
+}
+
+// Switching systems keeps the design inputs saved with their material.
+// Only timber uses the timber return-flight joint and its offset.
+export function stairForSystem(stair, structureType = 'timber') {
+  if (structureType === 'timber') return stair;
+  const cltWel = structureType === 'clt' ? stair.cltWel : 0;
+  return {
+    ...stair, riserJoint:'butt', wel:cltWel || null, returnFlightOffset:0,
+    ...(cltWel ? {riserBoards:'none'} : {}),
+    stringerUpstand:0, stringerFootExtension:0, stringerTopFinish:'plumb',
+    landingStringerJoint:'deck', landingCurveSide:'none', winderCurveSide:'none',
+    lowerNewelEnabled:false, upperNewelEnabled:false
   };
 }
 
@@ -159,6 +181,7 @@ export function generateStairGeometry(stair, options) {
   const treadWidth=Math.max(1,leftEdge-rightEdge);
   const treadOffset=(leftEdge+rightEdge)/2;
   const groovedRisers=housedRisers(stair);
+  const rearFixed=rearFixedRisers(stair);
   const rearSeat=groovedRisers ? Number(stair.riserThickness) : 0;
   const rearOffset=riserPlaneOffset(stair), frontLip=legacyFrontLip(stair);
   const effectiveDepth=going+rearOffset+frontLip;
@@ -168,6 +191,54 @@ export function generateStairGeometry(stair, options) {
   const treads = [];
   const stringers = [];
   const landings = [];
+
+  const addLanding = (id, points, level) => {
+    const length = Math.max(...points.map(point => point.x)) - Math.min(...points.map(point => point.x));
+    const boardWidth = Math.max(...points.map(point => point.y)) - Math.min(...points.map(point => point.y));
+    const mirrored=stair.turnDirection==='right' && stair.type!=='landing';
+    const actual=mirrored?points.map(point=>({x:point.x,y:-point.y})):points;
+    if(mirrored && rearFixed) actual.reverse();
+    const landingThickness = Number(stair.landingThickness) || thickness;
+    const area=Math.abs(points.reduce((sum,p,i)=>{
+      const q=points[(i+1)%points.length];
+      return sum+p.x*q.y-p.y*q.x;
+    },0))/2;
+    landings.push({ id, level, elevation: level * dimensions.rise, length, width: boardWidth, thickness: landingThickness,
+      area, volume: area * landingThickness / 1e9, blankVolume:length*boardWidth*landingThickness/1e9,
+      points:actual, svgPoints: pointString(actual) });
+  };
+  const firstFlight = dimensions.flights[0];
+  const firstEnd = Math.max(0, firstFlight.risers - 1) * going;
+  const nose = Number(stair.nosing) || 0;
+  const landingEntry = stair.wel == null ? Math.min(firstEnd, firstEnd - nose) : firstEnd - nose;
+  const outgoingAllowance = Math.max(0,(Number(stair.riserThickness) || 0)+rearOffset-nose);
+  if (rearFixed && dimensions.flights.length===2) {
+    addLanding(`${stair.mark}-LB-01`,rearFixedLandingPoints(stair,firstEnd,width,landingLength,laneGap,dimensions.flights[1].origin.x),firstFlight.risers);
+  } else if (stair.type === 'quarter_turn') {
+    addLanding(`${stair.mark}-LB-01`, rectPoints(landingEntry, -width / 2, firstEnd + width, landingLength - width / 2 + outgoingAllowance), firstFlight.risers);
+  } else if (stair.type === 'landing') {
+    addLanding(`${stair.mark}-LB-01`, rectPoints(landingEntry, -width / 2, firstEnd + landingLength + outgoingAllowance, width / 2), firstFlight.risers);
+  } else if (stair.type === 'half_turn') {
+    const returnStart=dimensions.flights[1].origin.x;
+    const outgoingEdge=returnStart+nose-rearOffset-(stair.wel!=null && stair.riserBoards!=='closed' ? 0 : Number(stair.riserThickness)||0);
+    const farY=width+laneGap+width/2;
+    let points=rectPoints(Math.min(landingEntry,outgoingEdge),-width/2,firstEnd+landingLength,farY);
+    if(outgoingEdge>=firstEnd+landingLength){
+      points=rectPoints(landingEntry,-width/2,firstEnd+landingLength,(width+laneGap)/2);
+    } else if((stair.wel!=null || returnStart!==firstEnd) && Math.abs(landingEntry-outgoingEdge)>1e-7){
+      // The two lanes share a landing but run in opposite directions. Split
+      // their front edges midway through the gap so both nosings stay true.
+      const splitY=(width+laneGap)/2;
+      points=[{x:landingEntry,y:-width/2},points[1],points[2],{x:outgoingEdge,y:farY},
+        {x:outgoingEdge,y:splitY},{x:landingEntry,y:splitY}];
+    }
+    addLanding(`${stair.mark}-LB-01`,points,firstFlight.risers);
+  }
+  const frameAssemblies=landings.map(landing=>buildLandingFrame(landing,stair));
+  const landingFrame=frameAssemblies.flatMap(frame=>frame.members);
+  const landingJoints=frameAssemblies.flatMap(frame=>frame.joints);
+  const landingFasteners=frameAssemblies.flatMap(frame=>frame.fasteners);
+  const onFrame=usesLandingTrimmer(stair);
 
   for (const flight of dimensions.flights) {
     const normal = { x: -flight.direction.y, y: flight.direction.x };
@@ -194,11 +265,33 @@ export function generateStairGeometry(stair, options) {
         volume: (physicalRun * treadWidth * thickness) / 1e9,
         points: corners, svgPoints: pointString(corners), center, direction: flight.direction });
     }
-    const entry = flight.index > 0 ? 1 : 0;
-    const run = (flight.treadCount+entry) * going + rearOffset;
+    const depth = Number(stair.stringerDepth) || 280;
+    // A shallow cheek can otherwise hang above the landing. Extend back to
+    // where the underside meets the platform, then leave a level bearing toe.
+    const upstand=Number(stair.stringerUpstand)||0;
+    const frameFoot=onFrame && flight.index===1;
+    const deckDepth=landings[0]?.thickness??thickness;
+    const available=Math.max(0,Math.min(1,(depth-upstand)/dimensions.rise));
+    const bearingEntry=1-available+Math.min(available/2,stringerThickness/going);
+    // The level sole bears on the rim beneath the decking. Extend the toe
+    // uphill/downhill datum only as far as required to reach this lower plane.
+    let frameEntry=0;
+    if(frameFoot && landingFrame.length) {
+      const bearing=Math.min(going/2,stringerThickness);
+      const rimFront=Math.max(...landingFrame.flatMap(member=>member.points.map(p=>
+        (p.x-flight.origin.x)*flight.direction.x+(p.y-flight.origin.y)*flight.direction.y)));
+      const toLevel=Math.max(0,1+(upstand+deckDepth-depth)/dimensions.rise)+bearing/going;
+      const toRim=(bearing-nose-rimFront)/going;
+      frameEntry=Math.max(0,Math.min(1+(upstand+deckDepth-1)/dimensions.rise,Math.max(toLevel,toRim)));
+    }
+    const entry=flight.index===0 ? 0 : frameFoot ? frameEntry : rearFixed ? bearingEntry : 1;
+    const endStation = onFrame && flight.index===0 && landingFrame.length ?
+      Math.min(...landingFrame.flatMap(m=>m.points.map(p=>p.x))) :
+      flight.treadCount * going - (Number(stair.nosing) || 0) + rearOffset;
+    const startStation = -entry*going - (Number(stair.nosing)||0);
+    const run = endStation-startStation;
     const beamRise = (flight.treadCount+entry) * dimensions.rise;
     const length = Math.hypot(run, beamRise);
-    const depth = Number(stair.stringerDepth) || 280;
     // The visible ends are plumb cuts at the tread/landing interfaces. A
     // square cut normal to the pitch leaves a projecting tip at either end.
     const axis = length > 0
@@ -211,14 +304,13 @@ export function generateStairGeometry(stair, options) {
         continue;
       }
       const beamStart = add(add(flight.origin,scale(flight.direction,-entry*going)), scale(normal, side * (width / 2 - stringerThickness / 2)));
-      const origin = { ...add(beamStart, scale(down, depth / 2)), z: (flight.firstRiser + 1-entry) * dimensions.rise + down.z * depth / 2 };
+      const origin = { ...add(beamStart, scale(down, depth / 2)), z: (flight.firstRiser + 1-entry) * dimensions.rise + upstand + down.z * depth / 2 };
       const frame = { origin, axis, sideAxis: { ...normal, z: 0 }, down };
-      const startStation = -entry * going - (Number(stair.nosing) || 0);
-      const endStation = flight.treadCount * going - (Number(stair.nosing) || 0) + rearOffset;
-      const topStart = (flight.firstRiser + 1 - entry) * dimensions.rise;
-      const topEnd = (flight.firstRiser + flight.risers) * dimensions.rise;
+      const topStart = (flight.firstRiser + 1 - entry) * dimensions.rise + upstand;
+      const topEnd = (flight.firstRiser + flight.risers) * dimensions.rise + upstand;
       const verticalDepth = depth * length / run;
-      const support = entry ? flight.firstRiser * dimensions.rise - (Number(stair.landingThickness) || thickness) : 0;
+      const support = flight.index===0 ? 0 : flight.firstRiser*dimensions.rise -
+        (frameFoot || !rearFixed ? deckDepth : 0);
       const bottomStart = Math.max(topStart - verticalDepth, support);
       const bottomEnd = Math.max(topEnd - verticalDepth, support);
       const pitch = (topEnd - topStart) / (endStation - startStation);
@@ -272,55 +364,18 @@ export function generateStairGeometry(stair, options) {
         (knee - startStation) * ((topStart - bottomStart) + (kneeTop - support)) / 2 +
           (endStation - knee) * verticalDepth :
         (endStation - startStation) * ((topStart - bottomStart) + (topEnd - bottomEnd)) / 2;
-      stringers.push({ id: `${stair.mark}-WG${flight.index + 1}-${side > 0 ? 'L' : 'R'}`,
+      const beam=finishTimberStringer({ id: `${stair.mark}-WG${flight.index + 1}-${side > 0 ? 'L' : 'R'}`,
         flightIndex: flight.index, side, frame, length, vertices, faces, meshFaces,
         housingOutline: hasFoot ? [0,1,6,5,4] : [0,1,5,4],
         width: depth, thickness: stringerThickness, volume: sectionArea * stringerThickness / 1e9,
         stockLength,stockWidth,blankVolume: stockLength * stockWidth * stringerThickness / 1e9,
-        points, svgPoints: pointString(points) });
+        points, svgPoints: pointString(points) },stair,{foot:flight.index===0,head:flight.index===dimensions.flightCount-1});
+      stringers.push(onFrame && flight.index===0 && usesLaminatedSide(stair,side) && !beam.endTreatmentIssue
+        ? laminatedBeam(beam,stair) : beam);
     }
   }
 
-  const addLanding = (id, points, level) => {
-    const length = Math.max(...points.map(point => point.x)) - Math.min(...points.map(point => point.x));
-    const boardWidth = Math.max(...points.map(point => point.y)) - Math.min(...points.map(point => point.y));
-    const actual=stair.turnDirection==='right'&&stair.type!=='landing'?points.map(point=>({x:point.x,y:-point.y})):points;
-    const landingThickness = Number(stair.landingThickness) || thickness;
-    const area=Math.abs(points.reduce((sum,p,i)=>{
-      const q=points[(i+1)%points.length];
-      return sum+p.x*q.y-p.y*q.x;
-    },0))/2;
-    landings.push({ id, level, elevation: level * dimensions.rise, length, width: boardWidth, thickness: landingThickness,
-      area, volume: area * landingThickness / 1e9, blankVolume:length*boardWidth*landingThickness/1e9,
-      points:actual, svgPoints: pointString(actual) });
-  };
-  const firstFlight = dimensions.flights[0];
-  const firstEnd = Math.max(0, firstFlight.risers - 1) * going;
-  const nose = Number(stair.nosing) || 0;
-  const landingEntry = stair.wel == null ? Math.min(firstEnd, firstEnd - nose) : firstEnd - nose;
-  const outgoingAllowance = Math.max(0,(Number(stair.riserThickness) || 0)+rearOffset-nose);
-  if (stair.type === 'quarter_turn') {
-    addLanding(`${stair.mark}-LB-01`, rectPoints(landingEntry, -width / 2, firstEnd + width, landingLength - width / 2 + outgoingAllowance), firstFlight.risers);
-  } else if (stair.type === 'landing') {
-    addLanding(`${stair.mark}-LB-01`, rectPoints(landingEntry, -width / 2, firstEnd + landingLength + outgoingAllowance, width / 2), firstFlight.risers);
-  } else if (stair.type === 'half_turn') {
-    const outgoingEdge=firstEnd+nose-rearOffset-(stair.wel!=null && stair.riserBoards!=='closed' ? 0 : Number(stair.riserThickness)||0);
-    const farY=width+laneGap+width/2;
-    let points=rectPoints(Math.min(landingEntry,outgoingEdge),-width/2,firstEnd+landingLength,farY);
-    if(stair.wel!=null && Math.abs(landingEntry-outgoingEdge)>1e-7){
-      // The two lanes share a landing but run in opposite directions. Split
-      // their front edges midway through the gap so both nosings stay true.
-      const splitY=(width+laneGap)/2;
-      points=[{x:landingEntry,y:-width/2},points[1],points[2],{x:outgoingEdge,y:farY},
-        {x:outgoingEdge,y:splitY},{x:landingEntry,y:splitY}];
-    }
-    addLanding(`${stair.mark}-LB-01`,points,firstFlight.risers);
-  }
-  const frameAssemblies=landings.map(landing=>buildLandingFrame(landing,stair));
-  const landingFrame=frameAssemblies.flatMap(frame=>frame.members);
-  const landingJoints=frameAssemblies.flatMap(frame=>frame.joints);
-  const landingFasteners=frameAssemblies.flatMap(frame=>frame.fasteners);
-
+  const frameJoint=onFrame ? trimLandingForStringers(landings[0],stringers,landingFrame) : null;
   const { planBox, footprint, isoFaces } = buildStairViews({ treads, landings, stringers }, width, options);
 
   const parts = [
@@ -341,7 +396,8 @@ export function generateStairGeometry(stair, options) {
   const blankVolume = volume + [...stringers,...landings].reduce((sum, beam) => sum +
     Math.max(0, (beam.blankVolume ?? beam.volume) - beam.volume), 0);
   return { dimensions, flights: dimensions.flights, treads, stringers, landings,
-    landingFrame, landingJoints, landingFasteners, planBox, footprint, isoFaces, parts, volume, blankVolume };
+    landingFrame, landingJoints, landingFasteners, landingConnections:frameJoint?.connections??[],
+    landingNotchesValid:frameJoint?.usable??true, planBox, footprint, isoFaces, parts, volume, blankVolume };
 }
 
 export function calculateEstimate(geometry, estimate = starterProject.estimate, cncAllowance = 0) {
@@ -359,13 +415,57 @@ export function calculateEstimate(geometry, estimate = starterProject.estimate, 
 }
 
 export function inspectStair(model, geometry) {
-  const stair = model.stair ?? model;
+  const input = model.stair ?? model;
+  const timber=(model.engineering?.structureType??'timber')==='timber';
+  const stair = stairForSystem(input, model.engineering?.structureType);
   const regulatory = model.regulatory ?? { profile: 'UNSET' };
   const d = deriveStair(stair);
   const p = profileFor(regulatory.profile);
   const findings = geometryErrors(stair, d, model.engineering?.structureType);
   const addFinding = (level, title, detail, reference = p.article) => findings.push({ level, title, detail, reference });
   if (findings.some(item => item.level === 'error')) return findings;
+  if(timber && stair.winderCurveSide && stair.winderCurveSide!=='none' && !['quarter_winder','half_winder'].includes(stair.type))
+    addFinding('error','Bocht in plattegrond past niet bij dit traptype','Kies een verdreven kwartslag of halfslag voor de gebogen wang.','Geometrische invoer');
+  if(timber && stair.landingCurveSide && stair.landingCurveSide!=='none') {
+    const unavailable=!usesLandingTrimmer(stair) ||
+      (usesLaminatedSide(stair,1) && stair.stringerLeft==='cut') ||
+      (usesLaminatedSide(stair,-1) && stair.stringerRight==='cut');
+    if(unavailable) addFinding('error','Gelamineerde bordesaansluiting ontbreekt','Kies een tussenbordes met houten raam, aansluiting op de randligger en een gesloten boom aan iedere geselecteerde zijde.','Geometrische invoer');
+  }
+  if(timber && (stair.stringerFootExtension>0 || stair.stringerTopFinish==='floor-flush')) {
+    geometry??=generateStairGeometry(stair,{projectIsometric:false});
+    findings.push(...stringerEndIssues(geometry));
+  }
+  if(timber && stair.type==='half_turn' && stair.returnFlightOffset && stair.landingFrame==='perimeter') {
+    geometry??=generateStairGeometry(stair,{projectIsometric:false});
+    if(!geometry.landingFrame.length)
+      addFinding('error','Bordesraam past niet onder de retourvlucht','De twee vluchten houden onvoldoende gezamenlijke bordesdiepte over voor de randliggers. Verklein de verspringing, verklein de liggerbreedte of verleng het bordes.','Geometrische invoer');
+  }
+  if(timber && usesLandingTrimmer(stair)) {
+    geometry??=generateStairGeometry(stair,{projectIsometric:false});
+    for(const beam of geometry.stringers) if(beam.laminationError)
+      addFinding('error','Gelamineerde boom past niet',beam.id+' · '+beam.laminationError,'Geometrische invoer');
+    const curved=geometry.stringers.filter(b=>b.lamination);
+    if(curved.length) {
+      const risers=buildStairDetails({...stair,railSide:'none'},geometry).filter(p=>p.role==='riser');
+      for(const beam of curved) {
+        const part=unsupportedLaminationPart(beam,geometry,risers,stair.mark);
+        if(part) addFinding('error','Kop valt buiten de gelamineerde wang',part+' wordt niet over de hele kop omvat door '+beam.id+'. Vergroot de wanghoogte of verklein de binnenstraal of de uitloop.','Geometrische invoer');
+      }
+    }
+    if(!geometry.landingNotchesValid)
+      addFinding('error','Bordesuitsparing onderbreekt het dek','De wangvoeten laten geen aaneengesloten bordesplaat over. Pas bordeslengte, boomhoogte of tredepositie aan.','Geometrische invoer');
+    for(const c of geometry.landingConnections) if(c.contactAreaMm2<=1e-6)
+      addFinding('error','Boom mist het bordesraam',c.beamId+' bereikt geen vlak van het bordesraam. Pas de randligger, bordeslengte of boomhoogte aan.','Geometrische invoer');
+    if(stair.type==='quarter_turn') for(const pair of quarterCheekClashes(geometry.stringers))
+      addFinding('error','Boomkop en wangvoet overlappen',pair.join(' en ')+' vragen op de binnenhoek dezelfde ruimte. Vergroot het bordes of pas de tredepositie aan.','Geometrische invoer');
+  }
+  if(timber && d.flightCount===2 && rearFixedRisers(stair)) {
+    geometry??=generateStairGeometry(stair,{projectIsometric:false});
+    for(const beam of unsupportedLandingCheeks(geometry).filter(b=>!usesLandingTrimmer(stair) || b.profile==='cut')) {
+      addFinding('error','Wangvoet mist het bordes',beam.id+' heeft geen oplegvlak op de bordesplaat. Vergroot de wanghoogte of pas de bordeslengte of tredepositie aan.','Geometrische invoer');
+    }
+  }
   if (d.rise > 0) addFinding('ok', 'Optrede gelijk verdeeld', `${d.risers} gelijke optredes van ${d.rise.toFixed(1)} mm, verdeeld over ${d.flightCount} vlucht${d.flightCount === 1 ? '' : 'en'}.`, 'Geometrische berekening');
   if (p.id !== 'UNSET') {
     if (stair.width < p.minWidth) addFinding('error', 'Trapbreedte kleiner dan profielminimum', `${stair.width} mm is minder dan ${p.minWidth} mm. De Bbl-maat betreft de volle trapbreedte inclusief trapbomen.`, p.article);
@@ -423,7 +523,7 @@ export function inspectStair(model, geometry) {
   addFinding('info', 'Constructieve verificatie open', 'Controleer sterkte, doorbuiging, verbindingen, materiaalgegevens en belastingscombinaties. Engineering toont de lastwerking voor de ingevoerde oplegging.', 'Eurocodes / projectberekening');
   if (model.engineering && model.engineering.structureType !== 'timber') {
     addFinding('info', 'Engineering van tredesysteem', 'De contouren beschrijven de reserveringsruimte van de trap. Leg de productopbouw, opleggingen en projectspecifieke verificaties vast in Engineering.', 'Engineeringdossier');
-  } else addFinding('info', 'Werkplaatsstatus: concept', model.joinery?.type === 'housed'
+  } else addFinding('info', 'Werkplaatsstatus: concept', ['housed','full-contour'].includes(model.joinery?.type)
     ? 'Bekijk per wang het freesvlak, de passing en de CNC-opspanning. Materiaalkeuze, machinebereik en opspanning vereisen beoordeling in de werkplaats.'
     : 'Dit project bevat de zichtcontour van de treden. Activeer de tredeverbinding onder Wangbladen om de insteeklippen uit te werken.', 'Werkvoorbereiding');
   return findings;

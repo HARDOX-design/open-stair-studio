@@ -1,0 +1,17 @@
+{
+  "swiss": {
+    "bronligging/grensgeval/precheck": 109,
+    "verschoven/outside/outside": 2269,
+    "bronligging/outside/outside": 713,
+    "bronligging/precheck/precheck": 1341,
+    "verschoven/precheck/precheck": 84,
+    "bronligging/grensgeval/outside": 191,
+    "verschoven/grensgeval/outside": 1
+  },
+  "berlin": {
+    "matched": 1021
+  },
+  "worstAreaMm2": 1678.1695549935102,
+  "worstPerimeterMm": 0.039673887433309574,
+  "findings": []
+}

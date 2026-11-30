@@ -11,7 +11,11 @@ export function sectionSegments(triangles,z) {
   for(const triangle of triangles) {
     const hits=[];
     for(let i=0;i<3;i++) {
-      const a=triangle[i],b=triangle[(i+1)%3];
+      const first=triangle[i],second=triangle[(i+1)%3];
+      // Neighbours traverse their common edge in opposite directions. Using
+      // the same interpolation order keeps a midpoint on a half-grid boundary
+      // in the same 0.1 mm cell for both triangles.
+      const [a,b]=first[2]<=second[2]?[first,second]:[second,first];
       const da=a[2]-z,db=b[2]-z;
       if(Math.abs(da)<1e-7&&Math.abs(db)<1e-7) continue;
       if((da<=0&&db>=0)||(da>=0&&db<=0)) {

@@ -1,0 +1,49 @@
+{
+  "schema": "https://openaec.foundation/schemas/open-stair-studio/project-0.13.json",
+  "app": "Open Stair Studio",
+  "version": "0.13.0",
+  "units": "mm",
+  "status": "concept",
+  "project": {
+    "name": "Staircon · glazen steektrap met 15 treden en eindplaat in de vloerrand",
+    "number": "OSS-GL-15",
+    "revision": "B"
+  },
+  "stairEnabled": false,
+  "stair": null,
+  "designSelection": "staircon-glas-15",
+  "stairwell": {
+    "uid": "oss-staircon-glas-15",
+    "length": 4031.42,
+    "width": 1600,
+    "storeyHeight": 3073.4,
+    "slabThickness": 317.5,
+    "instances": [
+      {
+        "id": "staircon-glas-15",
+        "mark": "GL-15",
+        "type": "glass",
+        "storey": 0,
+        "x": 180,
+        "y": 290,
+        "rotation": 0,
+        "params": {
+          "risers": 16,
+          "width": 1022.64,
+          "going": 254,
+          "glassPlateDepth": 266.99,
+          "glassArrival": "floorPlate",
+          "glassEndDepth": 79.52,
+          "glassFloorOverlap": 38.1,
+          "landingDepth": 900,
+          "layers": 3,
+          "ply": 20,
+          "film": 1.75,
+          "finish": "plain",
+          "carrier": "glass",
+          "guard": "none"
+        }
+      }
+    ]
+  }
+}

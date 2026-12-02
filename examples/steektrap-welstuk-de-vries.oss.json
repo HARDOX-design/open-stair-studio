@@ -1,0 +1,15 @@
+{
+  "app": "Open Stair Studio",
+  "units": "mm",
+  "project": {"name": "Dichte houten steektrap met welstuk · De Vries", "number": "OSS-HW-01", "revision": "A"},
+  "stairwell": {"uid": "oss-hw-de-vries-steek", "instances": []},
+  "joinery": {"type": "none"},
+  "stair": {
+    "mark": "HW-01", "name": "Steektrap met stuikend sluitbord", "type": "straight",
+    "width": 880, "floorHeight": 3000, "going": 220, "risers": 16,
+    "nosing": 0, "wel": 45, "treadThickness": 38, "stringerThickness": 38,
+    "stringerFootExtension": 20, "stringerTopFinish": "floor-flush", "stringerDepth": 239.244, "stringerUpstand": 19.705,
+    "railSide": "none", "riserBoards": "closed", "riserJoint": "rear-butt",
+    "riserThickness": 13, "floorNosing": true
+  }
+}

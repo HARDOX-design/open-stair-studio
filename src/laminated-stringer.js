@@ -114,14 +114,15 @@ export function heightOnLamination(path,x) {
 // a square or turned post has a closed solid with actual face contact.
 export function scribeLaminationFoot(faces,surface) {
   const cap=faces[0],corners=new Set(cap);
-  const lo=Math.min(...cap.map(p=>p.x)),hi=Math.max(...cap.map(p=>p.x));
+  const axis=surface.axis??'x',other=axis==='x'?'y':'x';
+  const lo=Math.min(...cap.map(p=>p[axis])),hi=Math.max(...cap.map(p=>p[axis]));
   const breaks=surface.path.map(p=>p.x+surface.zero).filter(x=>x>lo+eps && x<hi-eps);
-  const onTop=p=>({...p,z:heightOnLamination(surface.path,p.x-surface.zero)});
-  const interpolate=(a,b,x)=>({x,y:a.y+(b.y-a.y)*(x-a.x)/(b.x-a.x)});
+  const onTop=p=>({...p,z:heightOnLamination(surface.path,p[axis]-surface.zero)});
+  const interpolate=(a,b,x)=>({[axis]:x,[other]:a[other]+(b[other]-a[other])*(x-a[axis])/(b[axis]-a[axis])});
   function split(polygon,x,below) {
     const loop=[];
     for(const [i,a] of polygon.entries()) {
-      const b=polygon[(i+1)%polygon.length],u=a.x-x,v=b.x-x;
+      const b=polygon[(i+1)%polygon.length],u=a[axis]-x,v=b[axis]-x;
       if(below?u<=eps:u>=-eps) loop.push(a);
       if((u>eps&&v< -eps)||(u< -eps&&v>eps)) loop.push(interpolate(a,b,x));
     }
@@ -140,8 +141,8 @@ export function scribeLaminationFoot(faces,surface) {
     if(!corners.has(a)) return [a];
     const b=face[(i+1)%face.length];
     if(!corners.has(b)) return [onTop(a)];
-    const cuts=breaks.filter(x=>x>Math.min(a.x,b.x)+eps && x<Math.max(a.x,b.x)-eps);
-    if(a.x>b.x)cuts.reverse();
+    const cuts=breaks.filter(x=>x>Math.min(a[axis],b[axis])+eps && x<Math.max(a[axis],b[axis])-eps);
+    if(a[axis]>b[axis])cuts.reverse();
     return [onTop(a),...cuts.map(x=>onTop(interpolate(a,b,x)))];
   }));
   return foot;

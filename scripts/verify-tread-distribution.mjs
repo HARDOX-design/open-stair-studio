@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { generateStairGeometry, starterProject } from '../src/stair.js';
-import { devriesDistributedSettings, devriesIfcDepth, devriesNewelSettings } from '../src/two-quarter-settings.js';
+import { devriesDistributedSettings, devriesIfcDepth, devriesNewelSettings, devriesOpenTwoQuarterSettings } from '../src/two-quarter-settings.js';
 import { winderIssues } from '../src/winder.js';
+import { buildStairDetails } from '../src/stair-details.js';
+import { supportsFloorNosing } from '../src/timber-riser.js';
 
 const fixture = JSON.parse(readFileSync(new URL('./testdata/devries-tweekwart-contours.json', import.meta.url)));
 const stair = {...starterProject.stair, ...devriesDistributedSettings};
@@ -94,3 +96,53 @@ for (const firstQuarterOffsets of [[2,3], [1,2,3,4,NaN], stair.firstQuarterOffse
   assert.equal(generateStairGeometry(invalid).treads.length,0);
 }
 console.log('Alle vijftien De Vries-contouren binnen 0,001 mm op de bronmaat. Onafhankelijke grensverschuivingen, spiegeling, neusposities en spilhuizen gecontroleerd.');
+
+const openReference=JSON.parse(readFileSync(new URL('./testdata/devries-open-tweekwart-contours.json',import.meta.url)));
+const openExample=JSON.parse(readFileSync(new URL('../examples/open-tweekwart-praktijk.oss.json',import.meta.url)));
+for(const [key,value] of Object.entries(devriesOpenTwoQuarterSettings)) assert.deepEqual(openExample.stair[key],value,key);
+for(const turnDirection of ['left','right']){
+  const settings={...starterProject.stair,...openExample.stair,turnDirection};
+  const geometry=make(settings);
+  assert.equal(geometry.treads.length,openReference.treads.length);
+  near(geometry.footprint.width,openReference.bounds[0]);
+  near(geometry.footprint.depth,openReference.bounds[1]);
+  for(const [i,t] of geometry.treads.entries()) {
+    const error=boundaryError(t.points,openReference.treads[i]);
+    assert(error<.001,t.id+' open trede met spiluitsparing · '+error+' mm');
+    assert.equal(t.riserSeat,undefined);
+  }
+  for(const [i,post] of geometry.newels.entries()) {
+    const {min,max}=openReference.newels[i],x=post.points.map(p=>p.x),y=post.points.map(p=>Math.abs(p.y));
+    [Math.min(...x),Math.min(...y),post.lowerZ].forEach((n,j)=>near(n,min[j]));
+    [Math.max(...x),Math.max(...y),post.upperZ].forEach((n,j)=>near(n,max[j]));
+    assert.deepEqual(post.connectedTreadIds,i===0?geometry.treads.slice(0,6).map(t=>t.id):geometry.treads.slice(9).map(t=>t.id));
+    assert.equal(post.pockets.length,0);
+  }
+  for(const nosing of [-15,0,15]){
+    const adjusted={...settings,nosing,outerLength:3160,lowerNewelHousing:6,upperNewelHousing:6};
+    const housed=make(adjusted);
+    assert.deepEqual(housed.newels.map(n=>n.pockets.length),[6,6]);
+    const [cap,board]=buildStairDetails(adjusted,housed);
+    assert.equal(cap.role,'floorNosing');
+    assert.equal(board.floorNosingId,cap.id);
+    assert.equal(board.rearContact.hostId,housed.treads.at(-1).id);
+    near(board.lengthMm,876);
+    const rear=Math.min(...housed.treads.at(-1).points.map(p=>p.x));
+    near(Math.max(...board.planPoints.map(p=>p.x)),rear);
+  }
+  assert(supportsFloorNosing(settings));
+  for(const change of [{lowerNewelEnabled:false},{upperNewelEnabled:false},{middleSteps:4},{firstQuarterAngles:[30,30,30]}]){
+    assert(!supportsFloorNosing({...settings,...change}));
+    assert.deepEqual(buildStairDetails({...settings,...change},geometry),[]);
+  }
+  for(const partial of [{newels:[]},{stringers:[]},{treads:[{...geometry.treads.at(-1),points:[{x:0,y:0},{x:2,y:2},{x:2,y:-2}]}]},
+      {newels:geometry.newels.map(p=>({...p,yMin:-4000,yMax:4000}))}]){
+    assert.deepEqual(buildStairDetails(settings,{...geometry,...partial}),[]);
+  }
+  assert.deepEqual(buildStairDetails({...settings,riserThickness:0},geometry),[]);
+  const offsets=settings.firstQuarterOffsets.map((offset,i)=>offset+(i===1?2:0));
+  const changed=make({...settings,firstQuarterOffsets:offsets});
+  const moved=changed.treads.filter((t,i)=>JSON.stringify(t.points)!==JSON.stringify(geometry.treads[i].points));
+  assert.deepEqual(moved.map(t=>t.level),[1,2]);
+}
+console.log('Open tweekwart: alle 15 zaagcontouren en beide spiluitsparingenreeksen op bronmaat, links/rechts, inclusief editbare grens tussen TD01/TD02.');

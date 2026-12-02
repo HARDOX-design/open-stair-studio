@@ -1,0 +1,38 @@
+{
+  "app": "Open Stair Studio",
+  "units": "mm",
+  "project": {
+    "name": "Open houten steektrap met welstuk · De Vries",
+    "number": "OSS-HW-02",
+    "revision": "A"
+  },
+  "stairwell": {
+    "uid": "oss-hw-de-vries-steek-open",
+    "instances": []
+  },
+  "joinery": {
+    "type": "none"
+  },
+  "stair": {
+    "mark": "HW-02",
+    "name": "Open steektrap met sluitbord",
+    "type": "straight",
+    "width": 880,
+    "floorHeight": 3000,
+    "going": 220,
+    "risers": 16,
+    "nosing": 0,
+    "wel": 45,
+    "treadThickness": 38,
+    "stringerThickness": 38,
+    "stringerFootExtension": 20,
+    "stringerTopFinish": "floor-flush",
+    "stringerDepth": 230.81,
+    "stringerUpstand": 19.705,
+    "railSide": "none",
+    "riserBoards": "none",
+    "riserJoint": "rear-butt",
+    "riserThickness": 13,
+    "floorNosing": true
+  }
+}

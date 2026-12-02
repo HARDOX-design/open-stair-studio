@@ -1,0 +1,13 @@
+{
+  "app": "Open Stair Studio",
+  "units": "mm",
+  "project": {"name":"Stairplan S5QL6N · kwartslag met bordes", "number":"S5QL6N", "revision":"A"},
+  "stair": {
+    "mark":"QL-01", "name":"Kwartbordes in grenen", "type":"quarter_turn", "turnDirection":"right",
+    "floorHeight":2600, "risers":13, "landingRiser":6, "going":223,
+    "width":860, "landingLength":860, "quarterDepartureOffset":-31, "nosing":5, "wel":20,
+    "material":"Grenen · engineered pine", "treadThickness":22, "stringerThickness":28,
+    "landingThickness":22, "riserBoards":"closed", "riserThickness":9.6, "riserJoint":"rear-fixed",
+    "railSide":"right", "timberDetail":"modern", "newelWidth":90, "balusterWidth":32
+  }
+}

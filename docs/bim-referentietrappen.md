@@ -4,6 +4,10 @@ Op 27 november 2026 zijn tien openbare IFC-bestanden met veertien trappen doorge
 
 ## Houten trappen van De Vries Trappen
 
+Voor AA Trappen beschrijft het [overzicht van de zeven bewerkbare houten kwarttrappen](aa-kwarttrappen.md) per variant de insteek van de treden, de ontvangen wanghuizen en de controle in beide BIM-formaten.
+
+Het [meetrapport van de twee gesloten kwarttrappen](kwarttrappen-praktijk.md) bevat de passing op de spil, de vier wangprofielen en de maatvergelijking met zeven modellen van AA Trappen en een uitvoering van Stairplan.
+
 De leverancier publiceert de trapgatmaten bij de downloads. De kolom met modelmaten hieronder geeft de omhullende doos van álle gemodelleerde traponderdelen, inclusief uitstekende bomen of spillen, langs de wereldassen. Optrede en aantrede komen uit de eigenschappenset `CS_Set_Dimensions`. De controle gebruikte telkens het bestand met suffix `-L.IFC` uit de ZIP. [Downloadcatalogus De Vries Trappen](https://www.devriestrappen.nl/downloads/)
 
 | Trap en fabrikantbestand | Trapgat volgens catalogus (mm) | Onderdelen | Modelmaat X × Y × Z (mm) | Optrede / aantrede (mm) | SHA-256 van IFC, eerste 12 |
@@ -18,7 +22,13 @@ De leverancier publiceert de trapgatmaten bij de downloads. De kolom met modelma
 
 Deze zeven Compass-modellen zijn geschreven als IFC2X3. Elke trap heeft één `IfcStair` met via `IfcRelAggregates` rechtstreeks gekoppelde `IfcBuildingElementPart`-onderdelen. Elk van de 226 delen heeft een eigen BRep. De leverancier gebruikt voor een boven- of onderkwart `QUARTER_WINDING_STAIR` en voor zowel de tweekwart als deze specifieke spiltrap `TWO_QUARTER_WINDING_STAIR`. De bouwlaag aggregeert de trap. Er zijn geen afzonderlijke `IfcStairFlight`-objecten, materiaalobjecten, hoeveelhedensets of classificatierelaties in deze bestanden. De vijf draaiende modellen hebben wel materiaalnamen per onderdeelgroep als tekst in `CS_Set_Materials`. [BIM bij De Vries Trappen](https://www.devriestrappen.nl/seriematige-trappen/bim/)
 
+### Open tweekwart met twee spillen
+
+In versie 0.13.28 bevat elke hand vijftien treden, vier gezaagde wangen, twee spillen, een sluitbord en een welstuk. Na heropening in IFC4 en IFCX wijkt de contour van trede 1 maximaal circa 0,0004 mm af van het originele open model. Ook de kopsponningen en de aansluiting van de rechte binnenwang op de spilvlakken zijn als geometrie en als onderdeelverbinding gecontroleerd. [Werkplaatsmeting en exportbundel voor beide handen](open-tweekwart-werkplaats.md)
+
 ### Aansluiting van de gesloten steektrap
+
+In de [praktijkvergelijking voor 0.13.27](../research/planatlas/wood/uitvoeringsvergelijking.html) zijn de open en de gesloten steektrap opnieuw geëxporteerd met een afzonderlijk welstuk en een stuikend sluitbord. De buitenmaten van alle 19 respectievelijk 34 onderdelen en de profielhoeken van de wangen komen in de heropende BIM-geometrie binnen 0,02 mm overeen met de leverancier. De eerdere vergelijking verderop gebruikt een ouder voorbeeld zonder afzonderlijk welstuk. [Gesloten referentieproject](../examples/steektrap-welstuk-de-vries.oss.json) · [Open referentieproject](../examples/open-steektrap-welstuk-de-vries.oss.json) · [Reproduceerbare meting](../scripts/verify-practice-straight.mjs)
 
 Het gesloten model bevat vijftien volle tredebladen van 265 × 804 × 38 mm, een bovenste aansluitstuk van 58 × 804 × 38 mm, zestien stootborden van 13 mm dik en twee bomen van 38 mm dik. Het open model bevat alleen het bovenste stootbord bij de vloeraansluiting. De optrede van 187,5 mm geeft zestien optredes over 3000 mm.
 

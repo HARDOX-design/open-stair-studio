@@ -2,6 +2,7 @@ import { integerPath, millimetres, ccw, CT, combine, offset } from './clipper-pa
 import { prism } from './components/solids.js';
 import { riserStock } from './timber-riser.js';
 import { insideFinishedContour } from './housing-cam.js';
+import { pointOnHousingFrame } from './housings.js';
 
 const EPS=1e-6;
 const up={x:0,y:0,z:1};
@@ -72,6 +73,24 @@ function onSawEdge(p,outline) {
   return null;
 }
 
+// A through edge at the foot or landing shoulder can put some of the fit
+// allowance in air. Retain the stock over the full cutter travel, including
+// timber behind an oblique end cut. Nominal face and bed contacts are checked
+// separately against their actual cross sections.
+function stockSection(job,contour,from,to) {
+  if(job.partContour) {
+    const pieces=combine(ring(contour),ring(job.partContour),CT.ctIntersection);
+    return pieces.length===1 ? tidyContour(millimetres(pieces[0]).map(p=>onSawEdge(p,job.partContour)??p)) : [];
+  }
+  let section=contour;
+  for(const {a,b,c,d} of job.stockPlanes) {
+    if(Math.hypot(a,b)<EPS) continue;
+    const limit=d+Math.max(c*from,c*to);
+    section=clip(section,p=>limit-a*p.x-b*p.y);
+  }
+  return tidyContour(section);
+}
+
 function mountedEnds(part,beams,depth) {
   const plan=part.planPoints,axis=part.riserFrame.xAxis;
   const [front,back]=extent(plan,p=>dot(p,axis));
@@ -114,6 +133,7 @@ function supportMap(geometry,stair) {
 
 export function buildFullRiserJoinery(geometry,stair,housings,parts,grooveDepth,clearance) {
   const pockets=[],issues=[],supports=supportMap(geometry,stair);
+  const buttTop=stair.riserJoint==='rear-butt';
   const beams=(housings?.beams??[]).filter(j=>j.profile!=='cut').map(job=>{
     const beam=geometry.stringers.find(b=>b.id===job.id);
     return {job,footprint:hull(beam.vertices??beam.meshFaces.flat())};
@@ -123,9 +143,10 @@ export function buildFullRiserJoinery(geometry,stair,housings,parts,grooveDepth,
     const {flight,upper,lower}=supports.get(part.id);
     const issue=(code,message,hostId)=>issues.push({level:'error',code,message:part.id+' · '+message,riserId:part.id,hostId});
     const base=part.riserFrame.origin.z,shoulder=base+part.heightMm;
-    const high=shoulder+(upper?travel(grooveDepth,clearance):0);
+    const high=shoulder+(upper && !buttTop?travel(grooveDepth,clearance):0);
     const depth=housings?.settings.depth??0,sideTravel=travel(depth,clearance);
-    const contacts=mountedEnds(part,beams.filter(b=>b.job.flightIndex===flight.index),sideTravel);
+    const flightBeams=beams.filter(b=>b.job.flightIndex===flight.index);
+    const contacts=mountedEnds(part,flightBeams,sideTravel);
     let outline=ring(part.planPoints);
     for(const {insert,job,depthAt} of contacts) {
       // Bridge coincident integer-grid seams only at the mouth. Extending
@@ -174,14 +195,14 @@ export function buildFullRiserJoinery(geometry,stair,housings,parts,grooveDepth,
       if(kind==='stringer') {
         feature.beamId=host.id;
         feature.contour=cut.map(p=>{const v=relative(p,host.frame.origin);return {x:dot(v,host.frame.xAxis),y:dot(v,host.frame.yAxis)};});
-        feature.openEdge=host.laminated ? !insideFinishedContour(feature.contour,host.outline) : host.stockPlanes.some(({a,b,c,d})=>Math.abs(c)<1-EPS &&
+        feature.openEdge=(host.laminated || (buttTop && host.sawn)) ? !insideFinishedContour(feature.contour,host.outline) : host.stockPlanes.some(({a,b,c,d})=>Math.abs(c)<1-EPS &&
           feature.contour.some(p=>a*p.x+b*p.y+Math.max(0,-c*depth)>=d-EPS));
       }
       pockets.push(feature);
       const local=[...root,...tip].map(p=>relative(p,frame.origin));
       features.push({...feature,pocketId:id,localTongueBox:[frame.xAxis,frame.yAxis,up].flatMap(axis=>extent(local,p=>dot(p,axis)))});
     }
-    if(upper) {
+    if(upper && !buttTop) {
       const host=housings?.treads.find(t=>t.id===upper.id)??upper;
       const hostPoly=ring(host.points);
       const material=combine(ring(plan),hostPoly,CT.ctIntersection);
@@ -208,7 +229,7 @@ export function buildFullRiserJoinery(geometry,stair,housings,parts,grooveDepth,
         register(host,host.frontEdge?'tread':'landing','underside',up,grooveDepth,atZ(cut,shoulder),
           atZ(root,shoulder),atZ(root,high),area(cut),{openEdge});
       }
-    } else notes.push('De bovenzijde sluit aan op de bouwkundige vloer.');
+    } else if(!upper && !part.floorNosingId) notes.push('De bovenzijde sluit aan op de bouwkundige vloer.');
     for(const {job,insert,depthAt,along} of contacts) {
       const inward={x:-job.frame.zAxis.x,y:-job.frame.zAxis.y,z:0};
       const u=p=>dot(relative(p,job.frame.origin),along);
@@ -225,13 +246,40 @@ export function buildFullRiserJoinery(geometry,stair,housings,parts,grooveDepth,
       if(mouth.length<2 || far<EPS) continue;
       const [u0,u1]=extent(end,u),allow=clearance/2;
       const cutBase=base-allow,cutTop=high+allow;
-      const cut=outlineAt([moved(job.frame.origin,along,u0-allow),moved(job.frame.origin,along,u1+allow)],cutBase,cutTop);
-      register(job,'stringer','inside',inward,depth,cut,outlineAt(mouth,base,high),
-        outlineAt(tip,base,high,far),(u1-u0+clearance)*(cutTop-cutBase),
+      let cut=outlineAt([moved(job.frame.origin,along,u0-allow),moved(job.frame.origin,along,u1+allow)],cutBase,cutTop);
+      const root=outlineAt(mouth,base,high),endFace=outlineAt(tip,base,high,far);
+      let cutArea=(u1-u0+clearance)*(cutTop-cutBase);
+      if(buttTop) {
+        const {origin,xAxis,yAxis}=job.frame;
+        const onFace=points=>points.map(p=>{const v=relative(p,origin);return {x:dot(v,xAxis),y:dot(v,yAxis)};});
+        const section=stockSection(job,onFace(cut),0,depth);
+        if(section.length<3 || area(section)<EPS) {
+          issue('riser-cheek-stock','De stootbordkop bereikt geen wanghout bij '+job.id+'.',job.id);
+          continue;
+        }
+        for(const [points,inset] of [[root,0],[endFace,far]]) {
+          const face=onFace(points);
+          if(area(face)-area(stockSection(job,face,inset,inset))>.01) {
+            issue('riser-cheek-edge','De volle stootbordkop valt gedeeltelijk buiten het wanghout van '+job.id+'. Controleer het wangverloop.',job.id);
+            break;
+          }
+        }
+        cut=section.map(p=>pointOnHousingFrame(job.frame,p));
+        cutArea=area(section);
+      }
+      register(job,'stringer','inside',inward,depth,cut,root,endFace,cutArea,
         {tongueDepth:Math.min(sideTravel,far),sharedWithTreads:[lower?.id,upper?.id].filter(Boolean)});
     }
+    if(buttTop && !geometry.dimensions.family.winder) {
+      for(const {job} of flightBeams) {
+        if(features.some(f=>f.hostId===job.id)) continue;
+        if(upper) issue('riser-cheek-missing','De stootbordkop heeft geen aansluiting op '+job.id+'.',job.id);
+        else notes.push('Het sluitbord valt buiten de kop van '+job.id+'.');
+      }
+    }
     return {...part,...stock,fullContour:true,finishedHeightMm:height,developedHeightMm:height,
-      profileName:'Stootbord met volle kop en bovenrand',faces:prism(plan,base,high),
+      ...(buttTop?{upperButtHostId:upper?.id??part.floorNosingId,buttContactPlan:part.buttContactPlan??part.planPoints}:{}),
+      profileName:buttTop?'Stootbord met volle wangkoppen, boven stuikend':'Stootbord met volle kop en bovenrand',faces:prism(plan,base,high),
       volumeM3:area(plan)*height/1e9,joineryFeatures:features,jointNotes:notes};
   });
   return {parts:prepared,pockets,issues};

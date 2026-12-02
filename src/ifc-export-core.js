@@ -1,8 +1,10 @@
 import { tessellate } from './ifc-tessellate.js';
+import {isSurveyedQuarter} from './single-quarter-settings.js';
+import {isAaQuarter} from './aa-quarter-settings.js';
 import { newelShell } from './newel-shell.js';
 import { compressedModelGuid, ifcModelId } from './ifc-identity.js';
 import { stairMeasureProperties } from './ifc-stair-properties.js';
-import { effectiveWel, rearFixedRisers, usesRiserGrooves } from './timber-riser.js';
+import { effectiveWel, rearButtCheekHousings, rearFixedRisers, usesRiserGrooves } from './timber-riser.js';
 import * as IFC from 'web-ifc';
 import { generateStairGeometry, inspectStair, stairForSystem } from './stair.js';
 import { defaultEngineering, deriveEngineering } from './engineering.js';
@@ -11,6 +13,7 @@ import { profileTimberTread } from './timber-tread-profile.js';
 import { checkLandingJoints } from './landing-joint-check.js';
 import { buildWorkshop } from './workshop.js';
 import { laminatedTimberName } from './timber-settings.js';
+import { resolvedNaakt } from './naakt.js';
 
 const enumValue = value => ({ type: 3, value });
 const stairTypes = {
@@ -27,7 +30,8 @@ export function createIfc4WithApi(api, model, geometry) {
   const stair = model.stair;
   if (model.stairEnabled === false || !stair) throw new Error('Kies eerst een traptype.');
   const structureType = model.engineering?.structureType ?? 'timber';
-  if (structureType === 'clt' || (structureType !== 'timber' && stair.type==='half_turn' && stair.returnFlightOffset))
+  if (structureType === 'clt' || (structureType !== 'timber' &&
+      (stair.floorNosing || isSurveyedQuarter(stair) || isAaQuarter(stair) || stair.winderStringerProfile==='surveyed-open' || stair.type==='half_turn' && stair.returnFlightOffset || stair.type==='quarter_turn' && stair.quarterDepartureOffset)))
     geometry = generateStairGeometry(stairForSystem(stair, structureType), {projectIsometric:false});
   else if (structureType !== 'timber' && geometry.stringers.some(b => b.planLamination))
     geometry = generateStairGeometry({...stair,winderCurveSide:'none'},{projectIsometric:false});
@@ -35,14 +39,15 @@ export function createIfc4WithApi(api, model, geometry) {
   const issue = inspectStair({stair,engineering:model.engineering}).find(item => item.level === 'error');
   if (issue) throw new Error(issue.detail);
   const joinedRisers = (model.engineering?.structureType ?? 'timber') === 'timber'
-    && usesRiserGrooves(stair);
+    && (usesRiserGrooves(stair) || rearButtCheekHousings(stair, model.joinery));
   const fullTreads=(model.engineering?.structureType??'timber')==='timber' && model.joinery?.type==='full-contour';
   const planCurved=(model.engineering?.structureType??'timber')==='timber' && geometry.stringers.some(b=>b.planLamination);
+  const housedSawn=structureType==='timber' && model.joinery?.type==='housed' && geometry.stringers.some(b=>b.sawnProfile);
   const housedLanding=(model.engineering?.structureType??'timber')==='timber' &&
     geometry.landingConnections?.length > 0 && model.joinery?.type === 'housed';
-  if ((joinedRisers && !geometry.riserJoinery) || ((fullTreads || housedLanding || planCurved) && !geometry.finishedTimber))
+  if ((joinedRisers && !geometry.riserJoinery) || ((fullTreads || housedLanding || planCurved || housedSawn) && !geometry.finishedTimber))
     geometry = buildWorkshop(geometry, model, geometry.detailParts);
-  if (joinedRisers || fullTreads || housedLanding || planCurved) {
+  if (joinedRisers || fullTreads || housedLanding || planCurved || housedSawn) {
     const error = [...(geometry.housings?.issues ?? []), ...(geometry.riserJoinery?.issues ?? [])]
       .find(item => item.level === 'error');
     if (error) throw new Error(error.message ?? error.detail);
@@ -77,15 +82,20 @@ export function createIfc4WithApi(api, model, geometry) {
 function writeModel(api, sid, model, geometry) {
   const stair = model.stair;
   const d = geometry.dimensions;
-  const naakt = [stair.materialName, stair.materialFeature, stair.materialApplication].map(value => (value ?? '').trim());
-  const specifiedTimber = naakt.every(Boolean) ? naakt.join(' - ') : stair.material;
+  const commonRise = d.flightRises.every(rise => Math.abs(rise - d.flightRises[0]) < 1e-8) ? d.flightRises[0] : null;
   const engineering = { ...defaultEngineering, ...model.engineering };
+  const resolvedMaterial = engineering.structureType === 'timber' ? resolvedNaakt(stair) : null;
+  const naakt = resolvedMaterial
+    ? [resolvedMaterial.materialName, resolvedMaterial.materialFeature, resolvedMaterial.materialApplication]
+    : ['', '', ''];
+  const specifiedTimber = naakt.every(Boolean) ? naakt.join(' - ') : stair.material;
   const detailParts = engineering.structureType === 'timber' ? geometry.detailParts ?? buildStairDetails(stair, geometry) : [];
   const dossier = deriveEngineering(model, geometry);
   const landingJointCheck = checkLandingJoints(model, geometry);
   const engineeredTreads = engineering.structureType !== 'timber';
   const nosingProjection = engineering.structureType === 'clt' ? stair.cltWel ?? 0 : effectiveWel(stair);
   const joined = !engineeredTreads && Boolean(geometry.riserJoinery?.pockets.length);
+  const housedButtEnds = joined && rearButtCheekHousings(stair, model.joinery);
   const surfaceTreads = ['grating', 'custom'].includes(engineering.structureType);
   const profiledTimber=!engineeredTreads&&['round','bevel'].includes(stair.noseProfile);
   let profiledTreadBrepCount=0;
@@ -128,6 +138,8 @@ function writeModel(api, sid, model, geometry) {
   const stairType = stairTypes[stair.type] ?? 'NOTDEFINED';
   const windingFlight = d.family.winder === true;
   const fixedEnvelope = stair.type === 'two_quarter_winder' && stair.twoQuarterLayout === 'dimensioned';
+  const aaQuarter=engineering.structureType==='timber' && isAaQuarter(stair);
+  const singleQuarter=engineering.structureType==='timber' && (isSurveyedQuarter(stair) || aaQuarter);
   const stairElement = e(IFC.IFCSTAIR, guid('stair'), null, label(`${stair.mark} · ${stair.name}`), text('Open Stair Studio · conceptmodel; niet voor productie of vergunningstoets'), label(stair.type), stairPlacement, null, identifier(stair.mark), enumValue(stairType));
   const millimetre = unit('LENGTHUNIT', 'MILLI', 'METRE');
   const singleProperty = ([name, type, value, propertyUnit = type === IFC.IFCLENGTHMEASURE ? millimetre : null]) =>
@@ -164,8 +176,14 @@ function writeModel(api, sid, model, geometry) {
     ] : [['Material', IFC.IFCLABEL, stair.material], ...technicalProperties]),
     ['FloorToFloorHeight_mm', IFC.IFCLENGTHMEASURE, stair.floorHeight],
     ['OverallWidth_mm', IFC.IFCLENGTHMEASURE, stair.width], ['ClearTreadWidth_mm', IFC.IFCLENGTHMEASURE, d.clearWidth ?? geometry.treads[0].width], ['RiserCount', IFC.IFCINTEGER, d.risers],
-    ['RiserHeight_mm', IFC.IFCLENGTHMEASURE, d.rise], ['Going_mm', IFC.IFCLENGTHMEASURE, stair.going],
+    ...(commonRise === null ? [] : [['RiserHeight_mm', IFC.IFCLENGTHMEASURE, commonRise]]),
+    ...(geometry.landings.length ? [['LandingElevation_mm', IFC.IFCLENGTHMEASURE, geometry.landings[0].elevation]] : []),
+    ['Going_mm', IFC.IFCLENGTHMEASURE, stair.going],
     ['TreadPositionAlongWalkingLine_mm', IFC.IFCLENGTHMEASURE, stair.nosing],
+    ...(!engineeredTreads && stair.type==='quarter_turn' ? [
+      ['NominalLandingLength_mm', IFC.IFCLENGTHMEASURE, stair.landingLength],
+      ['QuarterDepartureOffset_mm', IFC.IFCLENGTHMEASURE, stair.quarterDepartureOffset ?? 0]
+    ] : []),
     ...(!engineeredTreads && stair.type==='half_turn' ? [
       ['NominalLandingLength_mm', IFC.IFCLENGTHMEASURE, stair.landingLength],
       ['ReturnFlightOffset_mm', IFC.IFCLENGTHMEASURE, stair.returnFlightOffset ?? 0],
@@ -179,9 +197,12 @@ function writeModel(api, sid, model, geometry) {
     ] : []),
     ['TreadCount', IFC.IFCINTEGER, d.treadCount],
     ...(joined ? [
-      ['RiserJoint', IFC.IFCLABEL, stair.riserJoint==='full-contour' ? 'Volledige stootbordcontour in boventrede en wang' : rearFixedRisers(stair)
+      ['RiserJoint', IFC.IFCLABEL, housedButtEnds ? 'Tegen de achterrand, boven stuikend, volle kop in de wang' : stair.riserJoint==='full-contour' ? 'Volledige stootbordcontour in boventrede en wang' : rearFixedRisers(stair)
         ? 'Stootbord tegen de achterrand met bovenlip in een ondergroef' : 'Stootbord met gefreesde aansluiting'],
-      ['RiserGrooveDepth_mm', IFC.IFCLENGTHMEASURE, stair.riserGrooveDepth],
+      ...(housedButtEnds ? [
+        ['RiserStringerHousingDepth_mm', IFC.IFCLENGTHMEASURE, geometry.housings.settings.depth],
+        ['RiserStringerHousingClearance_mm', IFC.IFCLENGTHMEASURE, geometry.housings.settings.clearance]
+      ] : [['RiserGrooveDepth_mm', IFC.IFCLENGTHMEASURE, stair.riserGrooveDepth]]),
       ['RiserPocketCount', IFC.IFCINTEGER, geometry.riserJoinery.pockets.length]
     ] : []),
     ...(profiledTimber?[
@@ -189,11 +210,16 @@ function writeModel(api, sid, model, geometry) {
       ['NosingSize_mm', IFC.IFCLENGTHMEASURE, stair.noseSize]
     ]:[]),
     ...(engineeredTreads ? [] : [
-      ['StringerType', IFC.IFCLABEL, windingFlight ? 'Gesegmenteerde ingekroosde boom met verstek' : 'Zijbomen per zijde'],
+      ['StringerType', IFC.IFCLABEL, geometry.stringers.some(b=>b.sawnProfile) ? 'Gezaagde houten wangen met kopsponning in de buitenhoek' : windingFlight ? 'Gesegmenteerde ingekroosde boom met verstek' : 'Zijbomen per zijde'],
       ['StringerUpstand_mm', IFC.IFCLENGTHMEASURE, stair.stringerUpstand??0],
       ['StringerLeft', IFC.IFCLABEL, stair.stringerLeft==='cut'?'Uitgezaagde keepboom':'Ingekroosde boom'],
       ['StringerRight', IFC.IFCLABEL, stair.stringerRight==='cut'?'Uitgezaagde keepboom':'Ingekroosde boom']]),
     ['Revision', IFC.IFCLABEL, model.project.revision],
+    ...(aaQuarter ? [
+      ['Supplier',IFC.IFCLABEL,'AA Trappen'],['CatalogueModel',IFC.IFCIDENTIFIER,stair.singleQuarterModel],
+      ['StringerCount',IFC.IFCINTEGER,geometry.stringers.length],['HousingDepth_mm',IFC.IFCLENGTHMEASURE,stair.aaHousingDepth],
+      ['TreadJoint',IFC.IFCLABEL,'Ingekroosde tredekop met taps toelopende flanken']
+    ]:[]),
     ...(!engineeredTreads && ['housed','full-contour'].includes(model.joinery?.type) ? [
       ['TreadJoint', IFC.IFCLABEL, model.joinery.type==='full-contour'?'Volledige tredekop ingefreesd in de boom':'Housed tread with shouldered tongues'],
       ['HousingDepth_mm', IFC.IFCLENGTHMEASURE, model.joinery.depth],
@@ -205,7 +231,17 @@ function writeModel(api, sid, model, geometry) {
     ...(windingFlight ? [
       ['TurnDirection', IFC.IFCLABEL, stair.turnDirection ?? 'left'],
       ['OuterShape', IFC.IFCLABEL, stair.outerShape ?? 'square'],
-      ...(fixedEnvelope ? [
+      ...(singleQuarter ? [
+        ['SingleQuarterLayout',IFC.IFCLABEL,stair.singleQuarterModel],
+        ['DesignOuterLength_mm',IFC.IFCLENGTHMEASURE,stair.outerLength],
+        ['DesignOuterDepth_mm',IFC.IFCLENGTHMEASURE,stair.outerDepth],
+        ['DevelopedWalkingLineLength_mm',IFC.IFCLENGTHMEASURE,d.totalRun],
+        ...Array.from({length:16},(_,i)=>{
+          const line='RiserLine'+String(i+1).padStart(2,'0');
+          return [[line+'Offset_mm',IFC.IFCLENGTHMEASURE,stair.singleQuarterOffsets?.[i]??0],
+            [line+'Rotation',IFC.IFCPLANEANGLEMEASURE,(stair.singleQuarterRotations?.[i]??0)*Math.PI/180]];
+        }).flat()
+      ] : fixedEnvelope ? [
         ['DesignOuterLength_mm', IFC.IFCLENGTHMEASURE, stair.outerLength],
         ['DesignOuterDepth_mm', IFC.IFCLENGTHMEASURE, stair.outerDepth],
         ['MiddleStraightOffset_mm', IFC.IFCLENGTHMEASURE, stair.middleOffset],
@@ -435,8 +471,8 @@ function writeModel(api, sid, model, geometry) {
     laminatedStringers.add(object);
     planStringers.push(object);
   }
-  function addStairMeasures(object, name, risers, treads) {
-    const fields = stairMeasureProperties({risers, treads, rise:mm(d.rise), going:windingFlight ? null : mm(stair.going)});
+  function addStairMeasures(object, name, risers, treads, rise) {
+    const fields = stairMeasureProperties({risers, treads, rise:rise === null ? null : mm(rise), going:windingFlight ? null : mm(stair.going)});
     if ((!engineeredTreads && stair.riserBoards === 'closed') || engineering.structureType === 'clt')
       fields.push(['NosingLength', IFC.IFCLENGTHMEASURE, mm(nosingProjection), null]);
     addOccurrenceProperties(object,name,fields);
@@ -449,7 +485,7 @@ function writeModel(api, sid, model, geometry) {
       ['BackBoundaryOffset_mm',IFC.IFCLENGTHMEASURE,dist.backOffsetMm]
     ]);
   }
-  addStairMeasures(stairElement, 'Pset_StairCommon', d.risers, d.treadCount);
+  addStairMeasures(stairElement, 'Pset_StairCommon', d.risers, d.treadCount, commonRise);
   function reservation(id, role, solid, parentPlacement) {
     const object = e(IFC.IFCBUILDINGELEMENTPROXY, partGuid(id), null,
       label(id), text('Ruimtelijke reservering voor ' + role + '. Constructiedetail en materiaal volgen uit de projectuitwerking.'),
@@ -494,8 +530,9 @@ function writeModel(api, sid, model, geometry) {
         joineryHosts.set(tread.id, object);
       }
     }
+    const sawnByRole=new Map();
     for (const beam of geometry.stringers.filter(item => item.flightIndex === flight.index)) {
-      const finished=geometry.finishedTimber?.get(beam.id);
+      const finished=beam.aaFinished??geometry.finishedTimber?.get(beam.id);
       const solid = !engineeredTreads && finished ? null : beam.faces ? mitredBeamSolid(beam) : slopedBeamSolid(beam);
       if (engineeredTreads) parts.push(reservation(beam.id, 'wang', solid, flightPlacement));
       else {
@@ -504,6 +541,20 @@ function writeModel(api, sid, model, geometry) {
             ? meshRepresentation(finished) : finishedBody(beam.id, solid),
           identifier(beam.id), enumValue('STRINGER'));
         timberStringers.push(object);
+        if(beam.sawnProfile){
+          sawnByRole.set(beam.sawnProfile.role,beam);
+          const rebate=beam.sawnProfile.rebates[0];
+          addOccurrenceProperties(object,'OSS_GezaagdeWang',[
+            ['Onderdeel',IFC.IFCLABEL,beam.name],['Wangdikte_mm',IFC.IFCLENGTHMEASURE,beam.thickness],
+            ['Ruwlengte_mm',IFC.IFCLENGTHMEASURE,beam.stockLength],['Ruwbreedte_mm',IFC.IFCLENGTHMEASURE,beam.stockWidth],
+            ...(beam.sawnProfile.aaHousings?[
+              ['Rol',IFC.IFCLABEL,beam.sawnProfile.role],
+              ['AantalHuizen',IFC.IFCINTEGER,beam.sawnProfile.aaHousings.length],
+              ...beam.sawnProfile.aaHousings.map((h,i)=>['Huis'+(i+1)+'Diepte_mm',IFC.IFCLENGTHMEASURE,h.depth])
+            ]:[]),
+            ...(rebate?[['Sponningdiepte_mm',IFC.IFCLENGTHMEASURE,rebate.depthMm]]:[])
+          ]);
+        }
         if (beam.lamination) addLamination(object, beam);
         if (beam.planLamination) addPlanLamination(object, beam);
         addNetVolume(object,'Qto_MemberBaseQuantities',netByHost.get(beam.id) ?? beam.volume);
@@ -527,21 +578,39 @@ function writeModel(api, sid, model, geometry) {
     }
     if (flight.index === 0) for (const post of newels) {
       const prefix = post.corner+'Newel';
-      const name = post.corner === 'lower' ? 'Onderspil' : 'Bovenspil';
+      const name = post.name ?? (post.corner === 'lower' ? 'Onderspil' : 'Bovenspil');
       // Export the finished pocket walls once. Re-evaluating nearly coplanar
       // cuts in downstream mesh readers moved the back of the pocket on TD15.
-      const body = post.pockets.length ? meshRepresentation(newelShell(post)) :
+      const body = post.aaFinished ? meshRepresentation(post.aaFinished) : post.pockets.length ? meshRepresentation(newelShell(post)) :
         representation([polygonPrism({...post,elevation:post.upperZ,thickness:post.upperZ-post.lowerZ})]);
       const obj = e(IFC.IFCMEMBER, partGuid(post.id), null, label(name), null, label('Houten trapspil'),
         localPlacement(flightPlacement), body, identifier(post.id), enumValue('POST'));
       parts.push(obj);
+      joineryHosts.set(post.id,obj);
       timberNewels.push(obj);
       timberObjects.push(obj);
       addNetVolume(obj,'Qto_MemberBaseQuantities',post.volume);
-      const fields = [
+      const fields = aaQuarter ? [
+        ['Stijl',IFC.IFCLABEL,name],['Width_mm',IFC.IFCLENGTHMEASURE,post.width],
+        ['Depth_mm',IFC.IFCLENGTHMEASURE,post.length],['Base_mm',IFC.IFCLENGTHMEASURE,post.lowerZ],
+        ['Top_mm',IFC.IFCLENGTHMEASURE,post.upperZ],['ConnectedTreads',IFC.IFCINTEGER,post.connectedTreadIds.length],
+        ['ReferentieHuishoogten',IFC.IFCLABEL,'Vanaf de voet van de spil'],
+        ['Huisgeometrie',IFC.IFCLABEL,'Nominale aansluiting. Gereedschapsgebonden hoekontlasting op het CNC-opstelblad.'],
+        ['AantalTredehuizen',IFC.IFCINTEGER,post.aaMortises.filter(h=>h.kind==='tread').length],
+        ['AantalBoomhuizen',IFC.IFCINTEGER,post.aaMortises.filter(h=>h.kind==='stringer').length],
+        ...post.aaMortises.flatMap((house,i)=>{
+          const key='Huis'+String(i+1).padStart(2,'0');
+          return [
+            [key+'Onderdeel',IFC.IFCIDENTIFIER,house.partId],
+            [key+'Soort',IFC.IFCLABEL,{tread:'Trede',stringer:'Boom',floorNosing:'Welstuk',riser:'Sluitbord'}[house.kind]],
+            [key+'Onderkant_mm',IFC.IFCLENGTHMEASURE,house.lowerZ-post.lowerZ],
+            [key+'Bovenkant_mm',IFC.IFCLENGTHMEASURE,house.upperZ-post.lowerZ]
+          ];
+        })
+      ] : [
         ['Corner',IFC.IFCLABEL,post.corner],
         ['Connection',IFC.IFCLABEL,stair[prefix+'Housing'] > 0 ? 'Housed' : 'Butt'],
-        ...['Width','Depth','OffsetAlong','OffsetAcross','Base','Top','EndGoing','Housing','Clearance'].map(key =>
+        ...['Width','Depth','OffsetAlong','OffsetAcross','Base','Top',...(stair.type==='two_quarter_winder'?['EndGoing']:[]),'Housing','Clearance'].map(key =>
           [key+'_mm',IFC.IFCLENGTHMEASURE,stair[prefix+key]]),
         ['ConnectedTreads',IFC.IFCINTEGER,post.connectedTreadIds.length],
         ['Pockets',IFC.IFCINTEGER,post.pockets.length]
@@ -556,17 +625,34 @@ function writeModel(api, sid, model, geometry) {
           null,label(pocket?.id ?? post.id+' / '+id),null,null,obj,treadObject));
       }
     }
+    if(sawnByRole.size){
+      const connect=(a,b,name)=>partRelations.push(e(IFC.IFCRELCONNECTSELEMENTS,guid('sawn-stringer-joint',partKey(a.id),partKey(b.id)),
+        null,label(name),null,null,joineryHosts.get(a.id),joineryHosts.get(b.id)));
+      const single=sawnByRole.has('outer-entry');
+      const longOuter=sawnByRole.get(single?'outer-exit':'outer');
+      for(const beam of sawnByRole.values()){
+        if(beam.sawnProfile.rebates.length)connect(beam,longOuter,'Sponning buitenhoek');
+        if(beam.sawnProfile.aaPostIds)
+          for(const post of newels.filter(p=>beam.sawnProfile.aaPostIds.includes(p.id)))connect(beam,post,'Binnenwang ingelaten in stijl');
+        else if(beam.sawnProfile.role.startsWith('inner'))
+          for(const post of newels) connect(beam,post,'Binnenwang tegen spilvlak');
+      }
+    }
     const flightObject = e(IFC.IFCSTAIRFLIGHT, guid('flight', flight.index), null,
       label(flight.label), text(`Trapvlucht ${flight.index + 1} · ${engineeredTreads ? dossier.structureLabel : stair.material}`),
       label(engineeredTreads ? 'Trapvlucht met afzonderlijke treden' : 'Timber stair flight'),
       flightPlacement, null, identifier(`${stair.mark}-V${flight.index + 1}`),
       api.CreateIfcType(sid, IFC.IFCINTEGER, flight.risers), api.CreateIfcType(sid, IFC.IFCINTEGER, flight.treadCount),
-      api.CreateIfcType(sid, IFC.IFCPOSITIVELENGTHMEASURE, mm(d.rise)),
+      api.CreateIfcType(sid, IFC.IFCPOSITIVELENGTHMEASURE, mm(flight.rise)),
       windingFlight ? null : api.CreateIfcType(sid, IFC.IFCPOSITIVELENGTHMEASURE, mm(stair.going)),
       enumValue(windingFlight ? 'WINDER' : 'STRAIGHT'));
     stairChildren.push(flightObject);
     flightObjects.push(flightObject);
-    addStairMeasures(flightObject, 'Pset_StairFlightCommon', flight.risers, treads.length);
+    addStairMeasures(flightObject, 'Pset_StairFlightCommon', flight.risers, treads.length, flight.rise);
+    if (geometry.landings.length) addOccurrenceProperties(flightObject, 'OSS_Vluchtpeilen', [
+      ['BaseElevation_mm', IFC.IFCLENGTHMEASURE, flight.baseElevation],
+      ['TopElevation_mm', IFC.IFCLENGTHMEASURE, flight.topElevation]
+    ]);
     if (!engineeredTreads) timberObjects.push(flightObject);
     const group = { flightObject, flightPlacement, parts };
     flightGroups.push(group);
@@ -575,6 +661,7 @@ function writeModel(api, sid, model, geometry) {
       flightDetails.set(tread.id + '-WL', group);
     }
     flightDetails.set(`${stair.mark}-V${flight.index + 1}-UIT-SB`, group);
+    if (flight.index === geometry.flights.at(-1).index) flightDetails.set(stair.mark+'-UIT-WS',group);
     treadObjects.push(...plates);
   }
   if (treadObjects.length) {
@@ -606,8 +693,9 @@ function writeModel(api, sid, model, geometry) {
         ? meshRepresentation(geometry.finishedTimber.get(landing.id)) : finishedBody(landing.id, solid), identifier(landing.id), enumValue('LANDING'));
     stairChildren.push(slab);
     landingObjects.push(slab);
-    if (joined) joineryHosts.set(landing.id, slab);
+    joineryHosts.set(landing.id, slab);
     if (!engineeredTreads) {
+      addOccurrenceProperties(slab, 'OSS_Bordespeil', [['TopElevation_mm', IFC.IFCLENGTHMEASURE, landing.elevation]]);
       timberObjects.push(slab);
       addNetVolume(slab,'Qto_SlabBaseQuantities',netByHost.get(landing.id) ?? landing.volume);
     }
@@ -660,6 +748,8 @@ function writeModel(api, sid, model, geometry) {
           ['Schroeven', IFC.IFCINTEGER, geometry.landingFasteners?.length ?? 0],
           ['SchroeftoetsStatus', IFC.IFCLABEL, landingJointCheck.status],
           ['SchroeftoetsScope', IFC.IFCTEXT, landingJointCheck.scope],
+          ...(landingJointCheck.governingCase==null?[]:[['MaatgevendBelastinggeval',IFC.IFCLABEL,landingJointCheck.governingCase]]),
+          ...(landingJointCheck.designLoad==null?[]:[['Ontwerpbelasting_kN',IFC.IFCREAL,landingJointCheck.designLoad]]),
           ...(landingJointCheck.screwDemand==null?[]:[['Schroefbelasting_kN',IFC.IFCREAL,landingJointCheck.screwDemand]]),
           ...(landingJointCheck.utilization==null?[]:[['Benutting',IFC.IFCREAL,landingJointCheck.utilization]]),
           ...(landingJointCheck.memberChecks?.some(item=>item.bendingUtilization!=null)?[
@@ -680,7 +770,7 @@ function writeModel(api, sid, model, geometry) {
     }
   }
   const detailMaterials = new Map();
-  const indexedDetail=p=>p.stockVolumeM3>0 && (p.fullContour || stair.timberDetail && stair.timberDetail!=='basic' || stair.wellatType==='chamfered');
+  const indexedDetail=p=>p.stockVolumeM3>0 && (p.role==='floorNosing' || p.riserCornerCut || p.fullContour || stair.timberDetail && stair.timberDetail!=='basic' || stair.wellatType==='chamfered');
   const indexedDetailCount=detailParts.filter(indexedDetail).length;
   function meshRepresentation({coordinates,triangles}){
     const coords=e(IFC.IFCCARTESIANPOINTLIST3D,coordinates.map(v=>v.map(length)));
@@ -706,19 +796,49 @@ function writeModel(api, sid, model, geometry) {
     const [entityType, predefined] = {railing:[IFC.IFCRAILING,'HANDRAIL'], member:[IFC.IFCMEMBER,'POST'], plate:[IFC.IFCPLATE,'USERDEFINED']}[detail.kind];
     const flight = flightDetails.get(detail.id);
     const obj = e(entityType, partGuid(detail.id), null, label(detail.label),
-      text('Ontwerpcoördinatie van leuning of stootbord.'), label(detail.label),
+      text(detail.role==='floorNosing'?'Welstuk op peil van de afgewerkte vloer.':'Ontwerpcoördinatie van leuning of stootbord.'), label(detail.label),
       localPlacement(flight?.flightPlacement ?? stairPlacement), detailSolid(detail), identifier(detail.id), enumValue(detail.role==='nosingStrip'?'MEMBER':predefined));
     (flight?.parts ?? stairChildren).push(obj);
-    if (detail.role === 'riser') addNetVolume(obj,'Qto_PlateBaseQuantities',detail.volumeM3);
+    if(detail.role==='floorNosing'||(aaQuarter && detail.role==='riser')) joineryHosts.set(detail.id,obj);
+    if(detail.floorNosingId) {
+      partRelations.push(e(IFC.IFCRELCONNECTSELEMENTS,guid('floor-nosing',partKey(detail.id)),null,
+        label('Sluitbord tegen onderzijde welstuk'),null,null,obj,joineryHosts.get(detail.floorNosingId)));
+    }
+    if (detail.role === 'riser' || detail.role==='floorNosing') addNetVolume(obj,'Qto_PlateBaseQuantities',detail.volumeM3);
+    if (detail.riserCornerCut) {
+      const {edge:[a,b], areaMm2, hostId} = detail.riserCornerCut;
+      addOccurrenceProperties(obj,'OSS_Stootbordkop',[
+        ['Boventrede',IFC.IFCIDENTIFIER,hostId],
+        ['Bewerking',IFC.IFCLABEL,'Schuine zaagkant aan de spilzijde'],
+        ['Zaagkantlengte_mm',IFC.IFCLENGTHMEASURE,Math.hypot(b.x-a.x,b.y-a.y)],
+        ['AfgenomenDoorsnede_m2',IFC.IFCAREAMEASURE,areaMm2/1e6,squareMetre]
+      ]);
+    }
     if(detail.fullContour) addOccurrenceProperties(obj,'OSS_Stootbordcontour',[
-      ['Verbinding',IFC.IFCLABEL,'Volledige contour'],
+      ['Verbinding',IFC.IFCLABEL,housedButtEnds
+        ? (detail.riserPockets?.length ? 'Volle stootbordkop in de wang, boven stuikend' : 'Boven stuikend, vrije stootbordkoppen')
+        : 'Volledige contour'],
       ['Plaatdikte_mm',IFC.IFCLENGTHMEASURE,detail.thicknessMm],
       ['Zaaghoogte_mm',IFC.IFCLENGTHMEASURE,detail.finishedHeightMm],
+      ...(housedButtEnds ? (detail.riserPockets ?? []).filter(p=>p.hostKind==='stringer').flatMap((p,i)=>[
+        ['Wanghuis'+(i+1),IFC.IFCIDENTIFIER,p.id],
+        ['Wang'+(i+1),IFC.IFCIDENTIFIER,p.hostId],
+        ['Wanghuis'+(i+1)+'Diepte_mm',IFC.IFCLENGTHMEASURE,p.depth],
+        ['Kop'+(i+1)+'Insteek_mm',IFC.IFCLENGTHMEASURE,p.tongueDepth]
+      ]) : []),
       ...detail.joineryFeatures.filter(f=>f.face==='underside').flatMap(f=>[
         ['Groefdrager',IFC.IFCIDENTIFIER,f.hostId],['Groefdiepte_mm',IFC.IFCLENGTHMEASURE,f.depth],
         ['Insteek_mm',IFC.IFCLENGTHMEASURE,f.tongueDepth]])
     ]);
     if (detail.role === 'nosingStrip') addNetVolume(obj,'Qto_MemberBaseQuantities',detail.volumeM3);
+    const upperButtHostId = housedButtEnds ? detail.upperButtHostId :
+      (stair.riserJoint==='rear-butt' && rearFixedRisers(stair) ? detail.riserCornerCut?.hostId : undefined);
+    if (upperButtHostId && !detail.floorNosingId) {
+      const upper = joineryHosts.get(upperButtHostId);
+      if (!upper) throw new Error('Ontbrekend IFC-onderdeel voor de stuikende bovenrand van '+detail.id+'.');
+      partRelations.push(e(IFC.IFCRELCONNECTSELEMENTS, guid('butt-contact',partKey(upperButtHostId),partKey(detail.id)),null,
+        label(upperButtHostId+'__'+detail.id+'__butt-contact'),null,null,upper,obj));
+    }
     if (detail.rearContact) {
       const {hostId, overlapMm} = detail.rearContact;
       const host = joineryHosts.get(hostId);
@@ -756,6 +876,18 @@ function writeModel(api, sid, model, geometry) {
     if (!detailMaterials.has(detail.material)) detailMaterials.set(detail.material, []);
     detailMaterials.get(detail.material).push(obj);
   }
+  if(aaQuarter)for(const b of geometry.stringers)for(const pocket of b.sawnProfile.aaHousings){
+    const insert=joineryHosts.get(pocket.partId);
+    if(!insert)throw new Error('Ontbrekend IFC-onderdeel bij wanghuis '+pocket.id+'.');
+    partRelations.push(e(IFC.IFCRELCONNECTSELEMENTS,guid('aa-housing',partKey(b.id),partKey(pocket.partId)),null,
+      label(pocket.id),null,null,joineryHosts.get(b.id),insert));
+  }
+  if(aaQuarter)for(const p of newels)for(const memberId of p.aaDetailConnections??[]){
+    const insert=joineryHosts.get(memberId);
+    if(!insert)throw new Error('Ontbrekend onderdeel bij stijlaansluiting '+memberId+'.');
+    partRelations.push(e(IFC.IFCRELCONNECTSELEMENTS,guid('aa-arrival-joint',partKey(p.id),partKey(memberId)),null,
+      label(p.id+'__'+memberId),null,null,joineryHosts.get(p.id),insert));
+  }
   for (const [id,objects] of detailMaterials) {
     const wood = id === 'timber';
     if (wood) timberObjects.push(...objects);
@@ -786,7 +918,9 @@ function writeModel(api, sid, model, geometry) {
     partRelations.push(relationship(IFC.IFCRELASSOCIATESMATERIAL, timberObjects, material, 'timber'));
   }
   if (laminatedStringers.size) {
-    const materialName = naakt.every(Boolean) ? specifiedTimber + ' · gebogen gelamineerd' : laminatedTimberName(stair.material);
+    const materialName = naakt.every(Boolean)
+      ? `${naakt[0]} - gebogen gelamineerd - trapboom`
+      : laminatedTimberName(stair.material);
     const material = e(IFC.IFCMATERIAL, label(materialName), text('Lamellen gebogen in het vlak van de wang'), label('wood'));
     partRelations.push(relationship(IFC.IFCRELASSOCIATESMATERIAL, [...laminatedStringers], material, 'gelamineerde-bordesbomen'));
   }
@@ -867,7 +1001,7 @@ function writeModel(api, sid, model, geometry) {
     const cutterCount = [...cutsByHost.values()].reduce((sum, cuts) => sum + cuts.length, 0);
     const solidCount = count(IFC.IFCEXTRUDEDAREASOLID) - cutterCount + brepCount + count(IFC.IFCTRIANGULATEDFACESET);
     const surfaceCount = count(IFC.IFCFACEBASEDSURFACEMODEL);
-    const expectedBreps = geometry.stringers.filter(beam=>!!beam.faces && !geometry.finishedTimber?.has(beam.id)).length + detailParts.length - indexedDetailCount + profiledTreadBrepCount + screwObjects.length;
+    const expectedBreps = geometry.stringers.filter(beam=>!!beam.faces && !beam.aaFinished && !geometry.finishedTimber?.has(beam.id)).length + detailParts.length - indexedDetailCount + profiledTreadBrepCount + screwObjects.length;
     const expectedSolids = (surfaceTreads ? 0 : geometry.treads.length) + geometry.landings.length + geometry.stringers.length + newels.length + detailParts.length + frameObjects.length + screwObjects.length;
     if (schema !== IFC.Schemas.IFC4 || stairCount !== 1 || flightCount !== geometry.flights.length ||
         count(IFC.IFCBOOLEANRESULT) !== cutterCount ||

@@ -20,8 +20,13 @@ const ladderFields=[
   n('width','Breedte buitenwerks bomen',450,270,850),
   n('angle','Helling ladder vanaf vloer',74,55,85,'°',.1),
   n('rungs','Aantal sporten',9,2,25,'st.'),
+  n('rungPitch','Sportafstand langs de boom (0 = gelijk verdelen)',0,0,500,'mm',.1),
+  n('stileWidth','Dikte ladderboom',28,18,60,'mm',.5),
+  n('stileDepth','Diepte ladderboom',68,40,120,'mm',.5),
   pick('rungShape','Doorsnede sporten','round',[['round','Ronde sport'],['flat','Vlakke trede']]),
   n('rungSize','Diameter sport of dikte trede',30,18,50),
+  {...n('flatRungDepth','Diepte vlakke sport',86,18,140,'mm',.5),visibleWhen:p=>p.rungShape==='flat'},
+  pick('endProtection','Uiteinden ladderbomen','padded',[['padded','Voetschoenen en aanlegrubbers'],['bare','Kale boomuiteinden']]),
   pick('handholds','Handgrepen nabij aanlegpunt','none',[['none','Zonder handgrepen'],['pair','Twee handgrepen aan de klimzijde']]),
   material
 ];
@@ -43,14 +48,14 @@ const part=(r,id,label,kind,material,faces)=>r.parts.push({id,label,kind,materia
 
 // Plumb-cut inclined stiles touch their sole over an entire horizontal face.
 // The depth is measured perpendicular to the stile's centreline.
-function stile(r,id,label,xAt,gradient,y,zTop,thickness,depth,mat) {
-  const dx=depth*Math.hypot(1,gradient)/2, sole=15;
+function stile(r,id,label,xAt,gradient,y,zTop,thickness,depth,mat,padded=true) {
+  const dx=depth*Math.hypot(1,gradient)/2, sole=padded?15:0;
   function segment(z0,z1,halfDepth,halfWidth) {
     return box(-halfDepth,y-halfWidth,z0,halfDepth,y+halfWidth,z1)
       .map(f=>f.map(p=>({...p,x:p.x+xAt(p.z)})));
   }
   part(r,id,label,'member',mat,segment(sole,zTop,dx,thickness/2));
-  part(r,id+'-voet','Antislipvoet '+label.toLowerCase(),'plate','rubber',segment(0,sole,dx+4,thickness/2+4));
+  if(padded) part(r,id+'-voet','Antislipvoet '+label.toLowerCase(),'plate','rubber',segment(0,sole,dx+4,thickness/2+4));
 }
 
 function bentBar(path,normal,clipEnd) {
@@ -144,7 +149,8 @@ function portableBuild(input={}) {
   const crossZ=.30*zSeat,crossX=rear(crossZ);
   part(r,'achterregel','Dwarsregel achterframe','member',p.frameMaterial,box(crossX-13,-inside,crossZ-22,crossX+13,inside,crossZ+22));
   if(p.guard!=='none'){
-    const x=rearEdge-26,y=half-24,top=h+p.guardHeight;
+    // The dimension is to the outside of the tube, while the sweep follows its centreline.
+    const x=rearEdge-26,y=half-24,top=h+p.guardHeight-12;
     hoop(r,x,y,h,top);
     if(p.guard==='sides') for(const [id,sign] of [['links',-1],['rechts',1]]) {
       sideRail(r,id,frontEdge+22,x,sign*y,h,top-115);
@@ -166,17 +172,19 @@ function sidePrism(outline,y0,y1) {
 function ladderBuild(input={}) {
   const {p,result:r}=design(ladderFields,input);
   if(r.issues.length) return r;
-  const h=p.accessHeight,k=1/Math.tan(p.angle*deg),pitch=h/(p.rungs+1),run=k*h;
-  if(pitch<=p.rungSize+15) {
+  const h=p.accessHeight,k=1/Math.tan(p.angle*deg),run=k*h,padded=p.endProtection==='padded';
+  const pitch=p.rungPitch>0?p.rungPitch*Math.sin(p.angle*deg):h/(p.rungs+1);
+  const firstTop=(h-(p.rungs-1)*pitch)/2;
+  if(pitch<=p.rungSize+15 || firstTop<=p.rungSize+(padded?15:0)) {
     r.issues.push({level:'error',text:'De gekozen sportafstand laat onvoldoende ruimte tussen opeenvolgende sporten en bij de voet.'});return r;
   }
-  const sideWidth=28,depth=68,half=p.width/2,inside=half-sideWidth,sideY=half-sideWidth/2;
-  const dx=depth*Math.hypot(1,k)/2, axis=z=>k*z, contact=run+dx+7;
+  const sideWidth=p.stileWidth,depth=p.stileDepth,half=p.width/2,inside=half-sideWidth,sideY=half-sideWidth/2;
+  const dx=depth*Math.hypot(1,k)/2, axis=z=>k*z, contact=run+dx+(padded?7:0);
   for(const [id,sign] of [['links',-1],['rechts',1]]){
     const y=sign*sideY;
-    stile(r,'ladderboom-'+id,'Ladderboom '+id,axis,k,y,h,sideWidth,depth,p.frameMaterial);
+    stile(r,'ladderboom-'+id,'Ladderboom '+id,axis,k,y,h,sideWidth,depth,p.frameMaterial,padded);
     const z=h-56;
-    part(r,'aanlegblok-'+id,'Aanlegrubber '+id,'plate','rubber',sidePrism([[axis(z)+dx,z],[contact,z],[contact,h],[axis(h)+dx,h]],y-sideWidth/2,y+sideWidth/2));
+    if(padded) part(r,'aanlegblok-'+id,'Aanlegrubber '+id,'plate','rubber',sidePrism([[axis(z)+dx,z],[contact,z],[contact,h],[axis(h)+dx,h]],y-sideWidth/2,y+sideWidth/2));
     if(p.handholds==='pair'){
       const lower=h-Math.min(500,h*.65),upper=h-80,offset=dx+64;
       const grip=z=>pt(axis(z)-offset,y,z);
@@ -188,9 +196,10 @@ function ladderBuild(input={}) {
     }
   }
   for(let i=1;i<=p.rungs;i++) {
-    const top=i*pitch,mid=top-p.rungSize/2,x=axis(mid),tag=number(i);
+    const top=firstTop+(i-1)*pitch,mid=top-p.rungSize/2,x=axis(mid),tag=number(i);
     if(p.rungShape==='round') part(r,'sport-'+tag,'Ronde sport '+tag,'tread',p.frameMaterial,tube(pt(x,-inside,mid),pt(x,inside,mid),p.rungSize/2,24));
-    else part(r,'sport-'+tag,'Vlakke laddersport '+tag,'tread',p.frameMaterial,box(x-43,-inside,top-p.rungSize,x+43,inside,top));
+    else part(r,'sport-'+tag,'Vlakke laddersport '+tag,'tread',p.frameMaterial,
+      box(x-p.flatRungDepth/2,-inside,top-p.rungSize,x+p.flatRungDepth/2,inside,top));
   }
   metric(r,'Hoogte aanlegpunt',h);metric(r,'Standhoek vanaf horizontaal',p.angle,'°');metric(r,'Verticale sportafstand',pitch);
   metric(r,'Sportafstand langs de boom',pitch/Math.sin(p.angle*deg));metric(r,'Aantal sporten',p.rungs,'st.');

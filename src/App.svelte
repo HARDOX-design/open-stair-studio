@@ -5,10 +5,12 @@
   import WinderControls from './WinderControls.svelte';
   import WinderSchedule from './WinderSchedule.svelte';
   import HousingSheet from './HousingSheet.svelte';
+  import SawnStringerSheet from './SawnStringerSheet.svelte';
   import StringerElevation from './StringerElevation.svelte';
   import { stringerDrawingJob } from './housings.js';
   import HousingCam from './HousingCam.svelte';
   import LandingFrameSheet from './LandingFrameSheet.svelte';
+  import FlightSchedule from './FlightSchedule.svelte';
   import LaminationSheet from './LaminationSheet.svelte';
   import PlanLaminationSheet from './PlanLaminationSheet.svelte';
   import TreadCam from './TreadCam.svelte';
@@ -36,19 +38,54 @@
   import StairDetailControls from './StairDetailControls.svelte';
   import { createPlanDxf } from './plan-dxf.js';
   import { readHostIfc, checkHostFit } from './host-ifc.js';
-  import { applyTwoQuarterReference, draftKey, editSession, freshDesign, isDirty, parseInput, readProject, redoSession, restoreDraft, saveDraft, startSession, undoSession } from './project.js';
+  import { aaQuarterExample, applySingleQuarterReference, applyTwoQuarterReference, draftKey, editSession, freshDesign, isDirty, parseInput, readProject, redoSession, restoreDraft, saveDraft, startSession, undoSession } from './project.js';
   import { calculateEstimate, deriveStair, elevationPath, generateStairGeometry, inspectStair, ruleProfiles, stairFamilies, stairForSystem } from './stair.js';
 
   import TimberDetailSheet from './TimberDetailSheet.svelte';
   import { addTimberTakeoff } from './timber-takeoff.js';
   import { effectiveWel } from './timber-riser.js';
+  import { resolvedNaakt } from './naakt.js';
+  import { surveyedStringsAvailable } from './surveyed-winder-strings.js';
   import timberExample from '../examples/klassieke-eiken-kwartslag.oss.json';
   import landingFrameExample from '../examples/kwartslag-bordes-raamoplegging.oss.json';
+  import wattjesLanding from '../examples/kwartslag-bordes-1350-wattjes.oss.json';
   import stairplanHalfLanding from '../examples/halfslag-bordes-stairplan.oss.json';
+  import stairplanQuarterLanding from '../examples/kwartslag-bordes-stairplan.oss.json';
+  import cutQuarterLanding from '../examples/kwartbordes-keepboom.oss.json';
+  import {isSurveyedQuarter} from './single-quarter-settings.js';
+  import {aaQuarterCodes,isAaQuarter} from './aa-quarter-settings.js';
+  import upperQuarter from '../examples/bovenkwart-de-vries.oss.json';
+  import lowerQuarter from '../examples/onderkwart-de-vries.oss.json';
+  import openTwoQuarter from '../examples/open-tweekwart-praktijk.oss.json';
+  import closedStraightDeVries from '../examples/steektrap-welstuk-de-vries.oss.json';
+  import openStraightDeVries from '../examples/open-steektrap-welstuk-de-vries.oss.json';
+  import timberAccessExamples from '../examples/houten-toegangstrappen-praktijk.oss.json';
   import stairconGlass from '../examples/glasplaat-staircon.oss.json';
   import glassPlateExample from '../examples/glasplaat-rekenvoorbeeld.oss.json';
   import planLaminatedExample from '../examples/halfslag-gebogen-trapbomen.oss.json';
   import laminatedExample from '../examples/kwartslag-gelamineerde-bordesboom.oss.json';
+
+  const practiceExamples = [
+    { label: 'Dichte steektrap · De Vries', source: closedStraightDeVries },
+    { label: 'Open steektrap · De Vries', source: openStraightDeVries },
+    { label: 'Kwartslag met bordes · Stairplan', source: stairplanQuarterLanding },
+    { label: 'Kwartslag met bordes op 1350 mm · Wattjes-stootborden', source: wattjesLanding },
+    { label: 'Kwartbordes met keepboom', source: cutQuarterLanding },
+    { label: 'Bovenkwart met hoekspil · De Vries', source: upperQuarter },
+    { label: 'Onderkwart met hoekspil · De Vries', source: lowerQuarter },
+    ...aaQuarterCodes.map(code=>{
+      const source=aaQuarterExample(code);
+      return {label:source.project.name,source};
+    }),
+    { label: 'Open tweekwart · De Vries', source: openTwoQuarter },
+    { label: 'Houten toegangstrappen', source: timberAccessExamples }
+  ];
+  function openPracticeExample(event) {
+    const select=event.currentTarget;
+    const example=practiceExamples.find(entry=>entry.source.project.number===select.value);
+    select.value='';
+    if(example) openExample(example.source);
+  }
 
   let model = freshDesign();
   let hostContext = null;
@@ -162,6 +199,7 @@
   }
   let selectedTreadId = '';
   let selectedBeamId = '';
+  let sawnOperation = 'profile';
   let selectedPocketId = '';
   let elevationBeamId = '';
   let sheetMode = 'staat';
@@ -175,6 +213,7 @@
   }
   function resetPartSelection() {
     elevationBeamId = '';
+    sawnOperation = 'profile';
     selectedTreadId = '';
     selectedBeamId = '';
     selectedPocketId = '';
@@ -217,7 +256,10 @@
   $: designChecks = inspectStair(model, geometry);
   $: invalidGeometry = designChecks.find(item => item.level === 'error' && item.reference === 'Geometrische invoer');
   $: timberSystem = model.engineering.structureType === 'timber';
+  $: naakt = resolvedNaakt(model.stair);
+  $: aaQuarter = timberSystem && isAaQuarter(model.stair);
   $: planLaminations = timberSystem && geometry.stringers.some(beam => beam.planLamination);
+  $: sawnBeams = timberSystem ? geometry.stringers.filter(beam=>beam.sawnProfile) : [];
   $: hasLaminations = planLaminations || (timberSystem && geometry.stringers.some(beam => beam.lamination));
   $: if (activeView === 'Lamineermallen' && !hasLaminations && !invalidGeometry) activeView = '3D-model';
   $: designDetails = timberSystem && !invalidGeometry ? buildStairDetails(model.stair,geometry) : [];
@@ -230,9 +272,9 @@
   $: housingIssues = [...(workshop.housings?.issues ?? []), ...(workshop.riserJoinery?.issues ?? [])];
   let woodView='all';
   let cutPartId='';
-  $: cutParts=[...geometry.stringers,...geometry.landings,...workshop.treads].filter(p=>workshop.finishedTimber?.has(p.id) && (workshop.housings?.beams.some(b=>b.id===p.id && b.pockets.length) || workshop.housings?.planBeams?.some(b=>b.id===p.id && b.pockets.length) || workshop.riserJoinery?.pockets.some(h=>h.hostId===p.id)));
+  $: cutParts=[...geometry.stringers,...geometry.landings,...workshop.treads].filter(p=>workshop.finishedTimber?.has(p.id) && (p.sawnProfile?.aaHousings?.length || workshop.housings?.beams.some(b=>b.id===p.id && b.pockets.length) || workshop.housings?.planBeams?.some(b=>b.id===p.id && b.pockets.length) || workshop.riserJoinery?.pockets.some(h=>h.hostId===p.id)));
   $: cutPart=cutParts.find(p=>p.id===cutPartId)??cutParts[0];
-  $: visibleWood=timberSystem && !invalidGeometry && (model.stair.timberDetail!=='basic'||model.stair.wellatType==='chamfered'||!!workshop.riserJoinery||cutParts.length>0);
+  $: visibleWood=timberSystem && !invalidGeometry && (model.stair.timberDetail!=='basic'||model.stair.wellatType==='chamfered'||details.some(p=>p.role==='floorNosing')||!!workshop.riserJoinery||cutParts.length>0);
   $: isolated=visibleWood && (woodView!=='cut'||cutPart)?woodView:'all';
   $: {
     const scope = [model.stair.type, model.engineering.structureType, isolated, isolated==='cut' ? cutPart?.id : ''].join('/');
@@ -246,7 +288,7 @@
     await tick();
     if(isolated==='cut' && cutPart) {
       const beam=workshop.housings?.beams.find(b=>b.id===cutPart.id);
-      viewport?.showCutFace(beam?.frame.zAxis);
+      viewport?.showCutFace(beam?.frame.zAxis??cutPart.sawnProfile?.normal);
     } else viewport?.home();
   }
   $: sceneGeometry = isolated==='cut'?{componentParts:[{faces:workshop.finishedTimber.get(cutPart.id).faces,material:'timber'}],viewDirection:geometry.treads[0]?.direction}:
@@ -262,6 +304,25 @@
   $: treadParts = invalidGeometry ? [] : individualTreads(workshop);
   $: selectedPart = treadParts.find(p => p.id === selectedTreadId) ?? treadParts.find(p => p.isWinder) ?? treadParts[0];
   $: dimensions = geometry.dimensions;
+  $: hasLanding = dimensions.flightCount > 1;
+  $: canWang = timberSystem && !invalidGeometry && geometry.stringers.length > 0;
+  $: canTreadCam = timberSystem && !invalidGeometry && treadParts.length > 0;
+  $: canCnc = model.stairEnabled && (canWang || canTreadCam);
+  $: if (activeRibbon === 'CNC' && !canCnc) {
+    activeRibbon = 'Trap ontwerpen';
+    activeView = model.stairEnabled ? '3D-model' : 'Projectstart';
+  }
+  $: if (activeView === 'Trede-CNC' && !canTreadCam) activeView = 'Onderdelen';
+  $: if (['Wangbladen', 'CNC-machine'].includes(activeView) && !canWang) activeView = 'Onderdelen';
+  $: visibleRibbonTabs = ribbonTabs.filter(tab =>
+    tab==='Start' || tab==='Trap ontwerpen' ||
+    (activeView==='Trapontwerp' ? tab!=='CNC' : model.stairEnabled && (tab!=='CNC' || canCnc)));
+  $: visibleViews = views.filter(tab =>
+    tab.id === 'Trede-CNC' ? canTreadCam :
+    ['Wangbladen','CNC-machine'].includes(tab.id) ? canWang :
+    tab.id !== 'Houtdetails' || timberSystem);
+  $: fixedLanding = hasLanding && model.stair.landingElevationMm > 0;
+  const mm = value => value.toLocaleString('nl-NL', { maximumFractionDigits: 3 });
   $: hostFit = checkHostFit(geometry, hostContext, model.bim);
   $: planBox = (() => {
     if (!includeOpening) return { ...geometry.planBox, y: -(geometry.planBox.y + geometry.planBox.height) };
@@ -342,6 +403,10 @@
     }
   }
   function update(key, value) { updateRoot('stair', key, value); }
+  function updateLandingElevation(input) {
+    update('landingElevationMm', input.value === '' && !input.validity.badInput ? 0 : input);
+    input.value = model.stair.landingElevationMm || '';
+  }
   function updateRoot(section, key, value) {
     const input = value instanceof HTMLInputElement ? value : null;
     try {
@@ -451,6 +516,11 @@
     rightTab = 'Eigenschappen';
     activeView = stairFamilies.find(f => f.id === type)?.winder ? 'Plattegrond' : '3D-model';
   }
+  function useSingleReference(kind) {
+    commitSession(applySingleQuarterReference(session,kind),'Kwartslaguitvoering toegepast');
+    resetPartSelection();
+    activeView='Plattegrond';
+  }
   function useTwoQuarterReference(size) {
     commitSession(applyTwoQuarterReference(session,size), 'Voorbeeldmaten De Vries toegepast');
     resetPartSelection();
@@ -502,11 +572,13 @@
     rightTab = 'Eigenschappen';
   }
   function openHousing(beamId, pocketId) {
+    sawnOperation = 'housings';
     selectedBeamId = beamId;
     selectedPocketId = pocketId;
     showWangbladen();
   }
   function openHousingCam(beamId, pocketId) {
+    sawnOperation = 'housings';
     selectedBeamId = beamId;
     selectedPocketId = pocketId;
     selectRibbon('CNC');
@@ -522,7 +594,10 @@
     activeRibbon = 'CNC';
     activeView = 'Trede-CNC';
   }
-  function printPdf() { window.print(); }
+  function printPdf() {
+    if (model.stairEnabled && activeView !== 'Trapontwerp' && invalidGeometry) return notify(invalidGeometry.detail);
+    window.print();
+  }
   function selectRibbon(tab) {
     activeRibbon = tab;
     if (tab==='Trap ontwerpen') {rightTab='Eigenschappen';return;}
@@ -547,7 +622,7 @@
 <div class="app-shell oa-app" data-tread-system={model.engineering.structureType}>
   <header class="titlebar" data-tauri-drag-region>
     <div class="quick-access">
-      <img src="/icon.png" alt="" class="app-icon" />
+      <img src="/brand/openaec-symbol-transparent.svg" alt="OpenAEC" class="app-icon" />
       <span class="titlebar-divider"></span>
       <button class="quick-button" title="Nieuw project (Ctrl+N)" aria-label="Nieuw project" onclick={newProject}><Icon name="file.new" /></button>
       <button class="quick-button" title="Project openen (Ctrl+O)" aria-label="Project openen" onclick={() => projectFile.click()}><Icon name="file.open" /></button><input bind:this={projectFile} type="file" accept=".json,.oss.json" onchange={openProject} hidden />
@@ -560,11 +635,11 @@
       {#if dirty}<i class="dirty-indicator" title="Niet opgeslagen"></i>{/if}
       <span class="titlebar-divider"></span><strong>Open Stair Studio</strong>
     </div>
-    <div class="titlebar-tools"><span class="edition-label">OPENAEC · TRAPPEN</span><UpdateControl {dirty} /><FeedbackDialog /><BlueprintSettings /><BlueprintWindowControls /></div>
+    <div class="titlebar-tools"><span class="edition-label">OpenAEC · trappen</span><UpdateControl {dirty} /><FeedbackDialog /><BlueprintSettings /><BlueprintWindowControls /></div>
   </header>
 
   <div class="ribbon-tabs oa-tabs" role="tablist" use:blueprintTabs aria-label="Werkstromen">
-    {#each ribbonTabs as tab}
+    {#each visibleRibbonTabs as tab}
       <button role="tab" aria-label={'Werkstroom ' + tab} aria-selected={activeRibbon === tab} class:active={activeRibbon === tab} onclick={() => selectRibbon(tab)}>{tab}</button>
     {/each}
     <span class="ribbon-tab-spacer"></span>
@@ -574,8 +649,14 @@
   <section class="ribbon" aria-label="Opdrachten">
     {#if activeRibbon === 'Start'}
       <div class="ribbon-group"><div class="ribbon-group-buttons"><button class="ribbon-command" onclick={newProject}><Icon name="file.new" size={24} /><span>Nieuw<br />project</span></button><button class="ribbon-command" onclick={() => projectFile.click()}><Icon name="file.open" size={24} /><span>Project<br />openen</span></button><button class="ribbon-command" onclick={saveProject}><Icon name="file.save" size={24} /><span>Project<br />opslaan</span></button></div><small>Project</small></div>
+      <div class="ribbon-group design-families"><label for="practice-example">Praktijkvoorbeelden</label>
+        <select id="practice-example" onchange={openPracticeExample}>
+          <option value="">Kies een voorbeeld</option>
+          {#each practiceExamples as entry}<option value={entry.source.project.number}>{entry.label}</option>{/each}
+        </select>
+      </div>
       <div class="ribbon-group"><div class="ribbon-group-buttons"><button class="ribbon-command" onclick={undo} disabled={!history.length}><Icon name="edit.undo" size={24} /><span>Ongedaan<br />maken</span></button><button class="ribbon-command" onclick={redo} disabled={!future.length}><Icon name="edit.redo" size={24} /><span>Opnieuw<br />uitvoeren</span></button></div><small>Bewerken · Ctrl+Z / Ctrl+Y</small></div>
-      <div class="ribbon-group"><div class="ribbon-group-buttons"><button class="ribbon-command" onclick={printPdf}><Icon name="file.export" size={24} /><span>Werkblad<br />afdrukken</span></button></div><small>Uitvoer</small></div>
+      {#if model.stairEnabled}<div class="ribbon-group"><div class="ribbon-group-buttons"><button class="ribbon-command" onclick={printPdf}><Icon name="file.export" size={24} /><span>Werkblad<br />afdrukken</span></button></div><small>Uitvoer</small></div>{/if}
       <div class="ribbon-group"><div class="ribbon-group-buttons"><button class="ribbon-command" onclick={()=>openExample()}><Icon name="frame.layout" size={24}/><span>Klassieke houten<br/>kwartslag</span></button><button class="ribbon-command" onclick={()=>openExample(landingFrameExample)}><Icon name="frame.editor" size={24}/><span>Kwartslag op<br/>bordesraam</span></button><button class="ribbon-command" id="example-stairplan-half-landing" onclick={()=>openExample(stairplanHalfLanding)}><Icon name="frame.layout" size={24}/><span>Halfslag met bordes<br/>Stairplan</span></button><button class="ribbon-command" id="example-staircon-glass" onclick={()=>openExample(stairconGlass)}><Icon name="frame.layout" size={24}/><span>Glazen trap<br/>Staircon</span></button><button class="ribbon-command" id="example-glass-plate-analysis" onclick={()=>openExample(glassPlateExample,'Plaatberekening')}><Icon name="validation.workspace" size={24}/><span>Rekenvoorbeeld<br/>glasplaat</span></button><button class="ribbon-command" onclick={()=>openExample(laminatedExample)}><Icon name="profile.manage" size={24}/><span>Gelamineerde<br/>bordesboom</span></button><button class="ribbon-command" onclick={()=>openExample(planLaminatedExample)}><Icon name="profile.manage" size={24}/><span>Halfslag met<br/>gebogen bomen</span></button></div><small>Voorbeeldprojecten</small></div>
     {:else if activeRibbon === 'Trap ontwerpen'}
       <div class="ribbon-group design-families"><label for="ontwerp-type">Traptype ontwerpen</label>
@@ -588,7 +669,7 @@
         <div class="ribbon-group"><div class="ribbon-group-buttons">{#each ['3D','Plattegrond','Aanzicht','Onderdelen'] as v}<button class="ribbon-command" onclick={()=>wellWorkspace?.showMode(v)}><Icon name={v==='3D'?'bim.workspace':v==='Onderdelen'?'planning.cut-list':'frame.layout'} size={22}/><span>{v}</span></button>{/each}</div><small>{wellItem.mark} · ontwerp</small></div>
         <div class="ribbon-group"><div class="ribbon-group-buttons"><button class="ribbon-command" onclick={()=>exportWellIfc()} disabled={exportingWell}><Icon name="ifc.export" size={22}/><span>IFC4 exporteren</span></button><button class="ribbon-command" onclick={()=>exportWellIfc('selected','ifcx')} disabled={exportingWell}><Icon name="ifc.export" size={22}/><span>IFCX alpha</span></button><button class="ribbon-command" onclick={()=>addWell(wellItem.type)}><Icon name="file.new" size={22}/><span>Extra exemplaar</span></button></div><small>Project</small></div>
       {:else}
-        <div class="ribbon-group"><div class="ribbon-group-buttons"><button class="ribbon-command" onclick={()=>activeView='3D-model'}><Icon name="bim.workspace" size={22}/><span>3D-model</span></button><button class="ribbon-command" onclick={()=>activeView='Plattegrond'}><Icon name="drawing.settings" size={22}/><span>Plattegrond</span></button><button class="ribbon-command" onclick={()=>activeView='Houtdetails'}><Icon name="profile.manage" size={22}/><span>Houtdetails</span></button><button class="ribbon-command" onclick={showWangbladen}><Icon name="frame.editor" size={22}/><span>Wangbladen</span></button></div><small>Ontwerp en werkplaats</small></div>
+        {#if model.stairEnabled}<div class="ribbon-group"><div class="ribbon-group-buttons"><button class="ribbon-command" onclick={()=>activeView='3D-model'}><Icon name="bim.workspace" size={22}/><span>3D-model</span></button><button class="ribbon-command" onclick={()=>activeView='Plattegrond'}><Icon name="drawing.settings" size={22}/><span>Plattegrond</span></button>{#if timberSystem}<button class="ribbon-command" onclick={()=>activeView='Houtdetails'}><Icon name="profile.manage" size={22}/><span>Houtdetails</span></button><button class="ribbon-command" onclick={showWangbladen}><Icon name="frame.editor" size={22}/><span>Wangbladen</span></button>{/if}</div><small>Ontwerp en werkplaats</small></div>{/if}
       {/if}
       <div class="ribbon-group"><div class="ribbon-group-buttons"><button class="ribbon-command" onclick={()=>openWell()}><Icon name="file.structure" size={22}/><span>Projectopstelling</span></button><button class="ribbon-command" onclick={()=>openExample()}><Icon name="profile.manage" size={22}/><span>Klassieke houten kwartslag</span></button></div><small>Bouwlagen</small></div>
     {:else if activeView==='Trapontwerp' && wellItem}
@@ -601,9 +682,9 @@
     {:else if activeRibbon === 'Werkvoorbereiding'}
       <div class="ribbon-group"><div class="ribbon-group-buttons"><button class="ribbon-command" onclick={() => activeView = 'Onderdelen'}><Icon name="planning.cut-list" size={24} /><span>Onderdelen-<br />staat</span></button><button class="ribbon-command" onclick={() => activeView = 'Calculatie'}><Icon name="calculation.recalculate" size={24} /><span>Calculatie<br />openen</span></button><button class="ribbon-command" onclick={printPdf}><Icon name="file.export" size={24} /><span>Werkblad<br />afdrukken</span></button></div><small>Werkvoorbereiding</small></div>
       <div class="ribbon-group"><div class="ribbon-group-buttons"><button class="ribbon-command" onclick={exportPartsCsv}><Icon name="file.export" size={24} /><span>Onderdelen<br />naar CSV</span></button><button class="ribbon-command" onclick={exportPlanDxf}><Icon name="file.export" size={24} /><span>Plan naar<br />DXF</span></button></div><small>Uitwisseling · referentie</small></div>
-      <div class="ribbon-group"><div class="ribbon-group-buttons"><button class="ribbon-command" onclick={showWangbladen}><Icon name="file.structure" size={24} /><span>Wangbladen<br />infrezingen</span></button><button class="ribbon-command" onclick={() => activeView='Houtdetails'}><Icon name="profile.manage" size={24} /><span>Houtdetails<br />en profielen</span></button><button class="ribbon-command" onclick={() => activeView='Bordesraam'}><Icon name="file.structure" size={24} /><span>Bordesraam<br />en naden</span></button></div><small>Werkplaats</small></div>
+      {#if timberSystem}<div class="ribbon-group"><div class="ribbon-group-buttons">{#if canWang}<button class="ribbon-command" onclick={showWangbladen}><Icon name="file.structure" size={24} /><span>Wangbladen<br />infrezingen</span></button>{/if}<button class="ribbon-command" onclick={() => activeView='Houtdetails'}><Icon name="profile.manage" size={24} /><span>Houtdetails<br />en profielen</span></button>{#if hasLanding && !invalidGeometry}<button class="ribbon-command" onclick={() => activeView='Bordesraam'}><Icon name="file.structure" size={24} /><span>Bordesraam<br />en naden</span></button>{/if}</div><small>Werkplaats</small></div>{/if}
     {:else if activeRibbon === 'CNC'}
-      <div class="ribbon-group"><div class="ribbon-group-buttons"><button class="ribbon-command" onclick={() => activeView = 'CNC-machine'}><Icon name="frame.cnc" size={24} /><span>Wangen<br />frezen</span></button><button class="ribbon-command" onclick={() => openTreadCam(selectedPart?.id)}><Icon name="frame.cnc" size={24} /><span>Treden<br />frezen</span></button><button class="ribbon-command" onclick={showWangbladen}><Icon name="calculation.recalculate" size={24} /><span>Wangblad<br />bekijken</span></button></div><small>CAM-profiel</small></div>
+      <div class="ribbon-group"><div class="ribbon-group-buttons">{#if canWang}<button class="ribbon-command" onclick={() => activeView = 'CNC-machine'}><Icon name="frame.cnc" size={24} /><span>Wangen<br />frezen</span></button>{/if}{#if canTreadCam}<button class="ribbon-command" onclick={() => openTreadCam(selectedPart?.id)}><Icon name="frame.cnc" size={24} /><span>Treden<br />frezen</span></button>{/if}{#if canWang}<button class="ribbon-command" onclick={showWangbladen}><Icon name="calculation.recalculate" size={24} /><span>Wangblad<br />bekijken</span></button>{/if}</div><small>CAM-profiel</small></div>
 
     {:else}
       <div class="ribbon-group"><div class="ribbon-group-buttons"><button class="ribbon-command" onclick={() => activeView = 'BIM-model'}><Icon name="ifc.workspace" size={24} /><span>BIM-model<br />bekijken</span></button><button class="ribbon-command" onclick={()=>exportIfc()}><Icon name="ifc.export" size={24} /><span>IFC4<br />exporteren</span></button><button class="ribbon-command" onclick={()=>exportIfc('ifcx')}><Icon name="ifc.export" size={24} /><span>IFCX<br />alpha</span></button></div><small>OpenBIM · coördinatie</small></div>
@@ -618,7 +699,7 @@
 
   <div class="document-tabs oa-document-tabs" use:blueprintTabs aria-label="Modelweergaven" role="tablist">
     {#if activeView==='Trapontwerp'}<button class="oa-document-tab active" role="tab" aria-selected="true" onclick={()=>openWell()}><Icon name="frame.layout" size={16}/>Trap ontwerpen{wellItem?' · '+wellItem.mark:''}</button>{:else if !model.stairEnabled}<button class="oa-document-tab active" role="tab" aria-selected="true"><Icon name="file.new" size={16}/>Nieuw project</button>{:else}
-    {#each views as tab}
+    {#each visibleViews as tab}
       <button class="oa-document-tab" role="tab" aria-selected={activeView === tab.id} class:active={activeView === tab.id} onclick={() => tab.id === 'Trapontwerp' ? openWell() : activeView = tab.id}><Icon name={tab.icon} size={16} />{tab.id}</button>
     {/each}
     {#if hasLaminations}
@@ -689,13 +770,14 @@
       {:else if invalidGeometry}
         <div class="production-view"><h2>{invalidGeometry.title}</h2><p>{invalidGeometry.detail}</p><button class="action-btn" onclick={() => rightTab = 'Eigenschappen'}>Trapmaten bewerken</button></div>
       {:else if !timberSystem && activeView === 'Onderdelen'}
-        <ReferenceParts rows={referenceRows} material={materialLabel} exportCsv={exportPartsCsv} openEngineering={() => selectRibbon('Engineering')} />
+        <ReferenceParts rows={referenceRows} material={materialLabel} {dimensions} exportCsv={exportPartsCsv} openEngineering={() => selectRibbon('Engineering')} />
       {:else if !timberSystem && ['Calculatie', 'Trede-CNC', 'CNC-machine', 'Wangbladen','Houtdetails','Bordesraam'].includes(activeView)}
         <div class="production-view"><h1>{materialLabel}</h1><p>{activeView === 'Calculatie' ? 'Vraag een productprijs aan op basis van de tredecontouren, de productopbouw en de opleggingen in het dossier.' : 'Voor dit tredesysteem zijn de nominale contouren en het engineeringdossier beschikbaar. De freesprofielen in deze versie horen bij massiefhouten tredeverbindingen.'}</p><div class="button-row"><button class="action-btn" onclick={() => selectRibbon('Engineering')}>Engineeringdossier openen</button><button class="action-btn" onclick={() => activeView = 'Onderdelen'}>Tredecontouren bekijken</button></div></div>
       {:else if activeView === 'Houtdetails'}
-        <TimberDetailSheet {model} geometry={workshop} {details} {downloadFile} {updateRiserCam} {updateRiserDetailCam}/>
+        <TimberDetailSheet {model} geometry={workshop} {details} {downloadFile} {updateCam} {updateRiserCam} {updateRiserDetailCam}/>
       {:else if activeView === 'Onderdelen'}
         <div class="production-view"><div class="production-head"><div><span class="eyebrow">WERKVOORBEREIDING · CONCEPT</span><h1>{sheetMode === 'detail' ? 'Tredeblad' : 'Onderdelenstaat'}</h1><p>Afgeleid van de huidige geometrie · {model.stair.mark} · revisie {model.project.revision}</p></div><div class="button-row"><button class="action-btn" onclick={exportPartsCsv}>CSV</button><button class="action-btn" onclick={printPdf}><Icon name="file.export" /> PDF / afdrukken</button></div></div><div class="production-summary"><div><span>Traptype</span><b>{dimensions.family.label}</b></div><div><span>Houtsoort</span><b>{model.stair.material}</b></div><div><span>Vloerhoogte</span><b>{model.stair.floorHeight} mm</b></div><div><span>Netto houtvolume</span><b>{workshop.volume.toFixed(3)} m³</b></div></div>
+          <FlightSchedule {dimensions}/>
           {#if hasTreadSheets || sheetMode === 'detail'}
             <WinderSchedule geometry={hasTreadSheets ? workshop : { ...workshop, parts: treadParts }} {model} stockMargin={model.treadCam.stockMargin} {housingIssues} {downloadFile} {openHousing} {openTreadCam} bind:selectedId={selectedTreadId} bind:mode={sheetMode} />
           {:else}
@@ -732,13 +814,25 @@
       {:else if activeView === 'Bordesraam'}
         <LandingFrameSheet {geometry} {workshop} {model} {downloadFile} />
       {:else if activeView === 'Wangbladen' || activeView === 'CNC-machine'}
-        {#if planLaminations && !workshop.housings?.beams.length}
+        {#if sawnBeams.length && !aaQuarter}
+          <div class="sawn-operations" role="group" aria-label="Wangbewerking">
+            <button class="action-btn" aria-pressed={sawnOperation==='profile'||!workshop.housings} onclick={()=>sawnOperation='profile'}>Zaagcontour en sponningen</button>
+            {#if model.joinery.type!=='none'}
+              <button class="action-btn" aria-pressed={sawnOperation==='housings'&&!!workshop.housings} onclick={()=>sawnOperation='housings'}>Tredehuizen in de wang</button>
+            {:else}
+              <button class="action-btn" onclick={()=>{updateJoinery('type','full-contour');sawnOperation='housings';}}>Infrezingen toevoegen</button>
+            {/if}
+          </div>
+        {/if}
+        {#if sawnBeams.length && (aaQuarter||sawnOperation==='profile'||!workshop.housings)}
+          <SawnStringerSheet beams={sawnBeams} {model} {downloadFile} updateCam={updateTreadCam} machining={activeView==='CNC-machine'} bind:selectedBeamId/>
+        {:else if planLaminations && !workshop.housings?.beams.length}
           <PlanLaminationSheet geometry={workshop} {model} {downloadFile} updateStair={update} updateCam={updateTreadCam} />
         {:else if !workshop.housings}
           <div class="production-view"><h1>Tredeverbindingen uitwerken</h1><p>Voeg inkrozingen toe om de wangbladen, bijpassende tredecontouren en CNC-banen te berekenen.</p><button class="action-btn" onclick={() => updateJoinery('type', 'full-contour')}>Infrezingen toevoegen</button></div>
         {:else if activeView === 'Wangbladen'}
           {#if planLaminations}<button class="action-btn" onclick={()=>activeView='Lamineermallen'}>Werkblad en CNC voor de gebogen boom</button>{/if}
-          <HousingSheet housings={workshop.housings} connections={workshop.landingConnections} rim={geometry.landingFrame} cam={model.cam} metadata={{number:model.project.number, revision:model.project.revision, stairMark:model.stair.mark}} bind:selectedBeamId bind:selectedPocketId {downloadFile} openCam={openHousingCam} />
+          <HousingSheet housings={workshop.housings} connections={workshop.landingConnections} rim={geometry.landingFrame} flights={dimensions.flights} cam={model.cam} metadata={{number:model.project.number, revision:model.project.revision, stairMark:model.stair.mark}} bind:selectedBeamId bind:selectedPocketId {downloadFile} openCam={openHousingCam} />
         {:else}
           {#if planLaminations}<button class="action-btn" onclick={()=>activeView='Lamineermallen'}>Open lamel-CNC voor de gebogen boom</button>{/if}
           <HousingCam geometry={workshop} {model} {downloadFile} {updateCam} bind:selectedBeamId bind:selectedPocketId />
@@ -778,7 +872,7 @@
                 {#each geometry.landingFrame??[] as member}<polygon points={member.svgPoints} class="plan-stringer" />{/each}
                 {#each geometry.stringers as stringer}<polygon points={stringer.svgPoints} class="plan-stringer" />{/each}
                 {#each geometry.newels??[] as post}
-                  <polygon points={post.svgPoints} class="plan-newel"><title>{post.corner==='lower'?'Onderspil':'Bovenspil'} · {post.id}</title></polygon>
+                  <polygon points={post.svgPoints} class="plan-newel"><title>{post.name ?? (post.corner==='lower'?'Onderspil':'Bovenspil')} · {post.id}</title></polygon>
                 {/each}
                 {#if dimensions.family.winder && showWalkline}
                   <polyline points={geometry.walkline.map(p => p.x + ',' + p.y).join(' ')} class="walk-line" />
@@ -814,7 +908,11 @@
               <line x1="105" y1="443" x2="688" y2="443" class="dimension-line" marker-start="url(#dim-arrow-elev)" marker-end="url(#dim-arrow-elev)"/><text x="290" y="466" class="dimension-text">{dimensions.totalRun.toLocaleString('nl-NL',{maximumFractionDigits:1})} mm · ontwikkelde looplengte</text>
               <text x="105" y="96" class="drawing-label">PEIL +{(model.stair.floorHeight / 1000).toFixed(3)}</text><text x="105" y="429" class="drawing-label">PEIL 0</text>
               <text x="105" y="65" class="drawing-label">UITGEVOUWEN LANGS DE {dimensions.family.winder ? 'KLIMLIJN' : 'MIDDENLIJN'} · SCHEMATISCH</text>
-              <text x="458" y="195" class="drawing-note">{dimensions.risers} optredes × {dimensions.rise.toFixed(1)} mm</text>
+              {#if hasLanding}
+                <text x="105" y="43" class="drawing-note">Bordes +{mm(dimensions.flightHeights[0])} mm · Vlucht 1: {dimensions.flightRisers[0]} × {mm(dimensions.flightRises[0])} mm · Vlucht 2: {dimensions.flightRisers[1]} × {mm(dimensions.flightRises[1])} mm</text>
+              {:else}
+                <text x="458" y="195" class="drawing-note">{dimensions.risers} optredes × {dimensions.rise.toFixed(1)} mm</text>
+              {/if}
             </svg>
           {:else}
             <div class="empty-model"><Icon name="ifc.workspace" size={32} /><b>Gebouwmodel ontbreekt</b><span>Koppel een IFC-model om trapgat, verdiepingspeilen en vrije hoogte te controleren.</span></div>
@@ -848,16 +946,37 @@
             <label for="family">Trapfamilie</label><select id="family" value={model.stair.type} onchange={e => chooseFamily(e.currentTarget.value)}>{#each stairFamilies as family}<option value={family.id}>{family.label}</option>{/each}<optgroup label="Trappen en ladders">{#each componentTypes as t}<option value={t.id}>{t.label}</option>{/each}</optgroup></select>
             <label for="tread-system">Tredesysteem</label><select id="tread-system" value={model.engineering.structureType} onchange={e => { updateEngineering('structureType', e.currentTarget.value); selectRibbon('Engineering'); }}>{#each structureTypes as type}<option value={type.id}>{type.label}</option>{/each}</select>
           </div>
-          {#if timberSystem && geometry.stringers.some(beam=>beam.profile!=='cut')}<JoineryControls joinery={model.joinery} update={updateJoinery} riserGrooves={!!workshop.riserJoinery} />{/if}
-          {#if dimensions.family.winder}<WinderControls stair={model.stair} {geometry} {details} {update} timber={timberSystem} applyReference={useTwoQuarterReference} openLamination={()=>activeView='Lamineermallen'} showPlan={() => activeView = 'Plattegrond'} />{/if}
+          {#if timberSystem && !aaQuarter && geometry.stringers.some(beam=>beam.profile!=='cut')}<JoineryControls joinery={model.joinery} update={updateJoinery} riserGrooves={!!workshop.riserJoinery} />{/if}
+          {#if dimensions.family.winder}<WinderControls stair={model.stair} {geometry} {details} {update} timber={timberSystem} applySingleReference={useSingleReference} applyReference={useTwoQuarterReference} openLamination={()=>activeView='Lamineermallen'} showPlan={() => activeView = 'Plattegrond'} />{/if}
           <div class="property-section"><h3>Project en trap <span>⌃</span></h3><label for="project-name">Projectnaam</label><input class="text-field" id="project-name" value={model.project.name} oninput={e => updateRoot('project','name',e.currentTarget.value)} /><label for="project-number">Projectnummer</label><input class="text-field" id="project-number" value={model.project.number} oninput={e => updateRoot('project','number',e.currentTarget.value)} /><label for="project-revision">Revisie</label><input class="text-field" id="project-revision" value={model.project.revision} oninput={e => updateRoot('project','revision',e.currentTarget.value)} /><label for="project-client">Opdrachtgever</label><input class="text-field" id="project-client" value={model.project.client} oninput={e => updateRoot('project','client',e.currentTarget.value)} /><label for="project-location">Projectlocatie</label><input class="text-field" id="project-location" value={model.project.location} oninput={e => updateRoot('project','location',e.currentTarget.value)} /><label for="stair-mark">Trapmerk</label><input class="text-field" id="stair-mark" value={model.stair.mark} oninput={e => update('mark',e.currentTarget.value)} /><label for="stair-name">Trapomschrijving</label><input class="text-field" id="stair-name" value={model.stair.name} oninput={e => update('name',e.currentTarget.value)} /></div>
           <div class="property-section"><h3>Trapgeometrie <span>⌃</span></h3>
             <label for="floor-height">Vloerhoogte</label><div class="numeric-input"><input id="floor-height" type="number" min="100" max="10000" step="10" value={model.stair.floorHeight} onchange={e => update('floorHeight', e.currentTarget)} /><span>mm</span></div>
             <label for="stair-width">Trapbreedte buitenwerks · incl. bomen</label><div class="numeric-input"><input id="stair-width" type="number" min="300" max="3000" step="any" value={model.stair.width} onchange={e => update('width', e.currentTarget)} /><span>mm</span></div>
-            <div class="field-pair"><div><label for="risers">Aantal optredes</label><div class="spinner"><button aria-label="Optrede minder" onclick={() => update('risers', Math.max(2, model.stair.risers - 1))}>−</button><input id="risers" type="number" min="2" max="40" value={model.stair.risers} onchange={e => update('risers', e.currentTarget)} /><button aria-label="Optrede meer" onclick={() => update('risers', Math.min(40, model.stair.risers + 1))}>＋</button></div></div><div><div class="field-label">Optrede</div><div class="computed-value">{dimensions.rise.toFixed(1)} <span>mm</span></div></div></div>
+            <div class="field-pair"><div><label for="risers">Aantal optredes</label><div class="spinner"><button disabled={aaQuarter} aria-label="Optrede minder" onclick={() => update('risers', Math.max(2, model.stair.risers - 1))}>−</button><input id="risers" readonly={aaQuarter} type="number" min="2" max="40" value={model.stair.risers} onchange={e => update('risers', e.currentTarget)} /><button disabled={aaQuarter} aria-label="Optrede meer" onclick={() => update('risers', Math.min(40, model.stair.risers + 1))}>＋</button></div></div>
+              {#if !hasLanding}<div><div class="field-label">Optrede</div><div class="computed-value">{dimensions.rise.toFixed(1)} <span>mm</span></div></div>{/if}
+            </div>
             <label for="going">{model.stair.type === 'two_quarter_winder' && model.stair.twoQuarterLayout === 'dimensioned' ? 'Aantrede recht tussenstuk' : dimensions.family.winder ? 'Stapafstand langs de klimlijn' : 'Aantrede'}</label><div class="numeric-input"><input id="going" type="number" min="100" max="600" step="any" value={model.stair.going} onchange={e => update('going', e.currentTarget)} /><span>mm</span></div>
-            {#if dimensions.flightCount > 1}<label for="landing-length">Bordeslengte</label><div class="numeric-input"><input id="landing-length" type="number" min="300" max="5000" step="any" value={model.stair.landingLength} onchange={e => update('landingLength', e.currentTarget)} /><span>mm</span></div>
-              {#if timberSystem && model.stair.type==='half_turn'}
+            {#if hasLanding}
+              <label for="landing-elevation">Bordeshoogte</label>
+              <div class="numeric-input"><input id="landing-elevation" type="number" min="0" max={model.stair.floorHeight} step="any" value={model.stair.landingElevationMm || ''} placeholder={'Automatisch · '+mm(dimensions.flightHeights[0])} aria-describedby="landing-elevation-hint" onchange={e=>updateLandingElevation(e.currentTarget)} /><span>mm</span></div>
+              <small id="landing-elevation-hint" class="context-note">Bovenkant bordes boven peil 0 van de onderste vloer. Laat leeg voor gelijke optredes in beide vluchten.</small>
+              <label for="landing-riser">Bordes op optrede</label>
+              <select id="landing-riser" value={model.stair.landingRiser??0} onchange={e=>update('landingRiser',e.currentTarget.value)}>
+                <option value="0">Automatisch{model.stair.landingRiser || invalidGeometry ? '' : ' · '+dimensions.flightRisers[0]}</option>
+                {#each Array.from({length:Math.max(0,model.stair.risers-3)},(_,j)=>j+2) as step}<option value={step}>{step}{fixedLanding ? '' : ' · '+mm(step*dimensions.rise)+' mm'}</option>{/each}
+              </select>
+              {#if invalidGeometry}
+                <small class="context-note" role="status">{invalidGeometry.detail}</small>
+              {:else}
+                {#each dimensions.flights as flight}
+                  <div class="computed-row"><span>Optrede vlucht {flight.index+1}</span><b>{flight.risers} × {mm(flight.rise)} mm</b></div>
+                {/each}
+              {/if}
+              <label for="landing-length">Bordeslengte</label><div class="numeric-input"><input id="landing-length" type="number" min="300" max="5000" step="any" value={model.stair.landingLength} onchange={e => update('landingLength', e.currentTarget)} /><span>mm</span></div>
+              {#if timberSystem && model.stair.type==='quarter_turn'}
+                <label for="quarter-departure-offset">Verspringing bovenste vlucht</label><div class="numeric-input"><input id="quarter-departure-offset" type="number" min="-5000" max="5000" step="any" aria-describedby="quarter-departure-hint" value={model.stair.quarterDepartureOffset} onchange={e=>update('quarterDepartureOffset',e.currentTarget)}/><span>mm</span></div>
+                <small class="context-note" id="quarter-departure-hint">Langs de bovenste vlucht gemeten vanaf het einde van de nominale bordeslengte. Een negatieve maat trekt de vertreklijn het bordes op.</small>
+              {:else if timberSystem && model.stair.type==='half_turn'}
                 <label for="half-turn-lane-gap">Ruimte tussen de vluchten</label><div class="numeric-input"><input id="half-turn-lane-gap" type="number" min="0" step="any" value={model.stair.laneGap} onchange={e=>update('laneGap',e.currentTarget)}/><span>mm</span></div>
                 <label for="return-flight-offset">Verspringing retourvlucht</label><div class="numeric-input"><input id="return-flight-offset" type="number" min="-5000" max="5000" step="any" aria-describedby="return-flight-offset-hint" value={model.stair.returnFlightOffset} onchange={e=>update('returnFlightOffset',e.currentTarget)}/><span>mm</span></div>
                 <small class="context-note" id="return-flight-offset-hint">Gemeten tussen de optredelijnen bij het bordes. Een positieve maat schuift de retourvlucht naar de achterkant van het bordes.</small>
@@ -901,30 +1020,45 @@
                   <small class="context-note">Schroeven worden op de stuiknaden gepositioneerd. Draagkracht en gebouwoplegging blijven projectafhankelijk.</small>
                 {/if}
               {/if}
-              <label for="landing-riser">Bordes op optrede</label><select id="landing-riser" value={model.stair.landingRiser??0} onchange={e=>update('landingRiser',e.currentTarget)}>
-                <option value="0">Automatisch · {dimensions.flightRisers[0]} · {Math.round(dimensions.flightHeights[0])} mm</option>
-                {#each Array.from({length:Math.max(0,model.stair.risers-3)},(_,j)=>j+2) as step}<option value={step}>{step} · {Math.round(step*dimensions.rise)} mm</option>{/each}
-              </select>
               {#if model.stair.type!=='landing'}<label for="turn-direction-landing">Draairichting bij oplopen</label><select id="turn-direction-landing" value={model.stair.turnDirection} onchange={e=>update('turnDirection',e.currentTarget.value)}><option value="left">Linksom</option><option value="right">Rechtsom</option></select>{/if}
             {/if}
-            <div class="computed-row"><span>Ontwikkelde looplengte</span><b>{dimensions.totalRun.toLocaleString('nl-NL',{maximumFractionDigits:1})} mm</b></div><div class="computed-row"><span>{dimensions.dimensioned ? 'Gemiddelde hellingshoek' : 'Hellingshoek'}</span><b>{dimensions.pitch.toFixed(1)}°</b></div>
+            <div class="computed-row"><span>Ontwikkelde looplengte</span><b>{dimensions.totalRun.toLocaleString('nl-NL',{maximumFractionDigits:1})} mm</b></div><div class="computed-row"><span>{dimensions.dimensioned || fixedLanding ? 'Gemiddelde hellingshoek' : 'Hellingshoek'}</span><b>{dimensions.pitch.toFixed(1)}°</b></div>
           </div>
           <div class="property-section"><h3>Constructie <span>⌃</span></h3>
             {#if timberSystem}
               <label for="material">Houtsoort</label><select id="material" value={model.stair.material} onchange={e => update('material', e.currentTarget.value)}><option>Eiken · massief</option><option>Vuren · gelamineerd</option><option>Beuken · massief</option></select>
-              <label for="stringer-left">Boom links bij oplopen</label><select id="stringer-left" value={model.stair.stringerLeft} onchange={e=>update('stringerLeft',e.currentTarget.value)}><option value="housed">Ingekroosde boom</option><option value="cut" disabled={dimensions.family.winder}>Uitgezaagde keepboom</option></select>
-              <label for="stringer-right">Boom rechts bij oplopen</label><select id="stringer-right" value={model.stair.stringerRight} onchange={e=>update('stringerRight',e.currentTarget.value)}><option value="housed">Ingekroosde boom</option><option value="cut" disabled={dimensions.family.winder}>Uitgezaagde keepboom</option></select>
-              {#if dimensions.family.winder}<p class="reference-note">Verdreven trappen gebruiken gesegmenteerde ingekroosde bomen met verstek. Keepbomen voor verdreven treden vragen nog een afzonderlijke keepverdeling.</p>{/if}
+              <label for="stringer-left">Boom links bij oplopen</label><select id="stringer-left" value={model.stair.stringerLeft} onchange={e=>update('stringerLeft',e.currentTarget.value)}><option value="housed">Ingekroosde boom</option>{#if !dimensions.family.winder}<option value="cut">Uitgezaagde keepboom</option>{/if}</select>
+              <label for="stringer-right">Boom rechts bij oplopen</label><select id="stringer-right" value={model.stair.stringerRight} onchange={e=>update('stringerRight',e.currentTarget.value)}><option value="housed">Ingekroosde boom</option>{#if !dimensions.family.winder}<option value="cut">Uitgezaagde keepboom</option>{/if}</select>
+              {#if aaQuarter}
+                <div class="computed-row"><span>Wangen in deze uitvoering</span><b>{geometry.stringers.length}</b></div>
+              {:else if isSurveyedQuarter(model.stair)}
+                <label for="quarter-corner-rebate">Sponningdiepte buitenhoek</label>
+                <div class="numeric-input"><input id="quarter-corner-rebate" type="number" min="0.1" max={model.stair.stringerThickness-0.1} step="any" value={model.stair.winderCornerRebate} onchange={e=>update('winderCornerRebate',e.currentTarget)}/><span>mm</span></div>
+                <p class="reference-note">De buitenwangen grijpen in de hoek in elkaar. Beide binnenwangen sluiten aan op de hoekspil.</p>
+              {:else if dimensions.dimensioned}
+                <label for="winder-stringer-profile">Verloop van de wangen</label>
+                <select id="winder-stringer-profile" value={model.stair.winderStringerProfile} onchange={e=>update('winderStringerProfile',e.currentTarget.value)}>
+                  <option value="automatic">Zaaglijn per wangsegment</option>
+                  <option value="surveyed-open" disabled={!surveyedStringsAvailable(model.stair)}>Open tweekwart · vier getoogde wangdelen</option>
+                </select>
+                {#if model.stair.winderStringerProfile==='surveyed-open' && surveyedStringsAvailable(model.stair)}
+                  <label for="winder-corner-rebate">Sponningdiepte buitenhoek</label>
+                  <div class="numeric-input"><input id="winder-corner-rebate" type="number" min="0.1" max={model.stair.stringerThickness-0.1} step="0.1" value={model.stair.winderCornerRebate} onchange={e=>update('winderCornerRebate',e.currentTarget)}/><span>mm</span></div>
+                  <p class="reference-note">De buitenwang langs de tussenloop steekt aan beide koppen in een sponning. De binnenwang eindigt tegen de twee spilvlakken. Bij 280 mm nominale wanghoogte geldt de gemeten verhouding tussen boven- en onderlijn.</p>
+                {:else if !surveyedStringsAvailable(model.stair)}
+                  <p class="reference-note">De vier getoogde wangdelen horen bij een open trap met twee spillen en een verdeling van 5 verdreven, 5 rechte en 5 verdreven treden. Hier volgt de zaaglijn de wangsegmenten.</p>
+                {/if}
+              {:else if dimensions.family.winder}<p class="reference-note">Bij verdreven treden kun je ingekroosde bomen met verstek of, bij kwart- en halfslag, gebogen gelamineerde bomen kiezen.</p>{/if}
               {#if !dimensions.family.winder && (model.stair.stringerLeft==='cut'||model.stair.stringerRight==='cut')}<label for="stringer-overhang">Trederand t.o.v. keepboom (+ buiten, − binnen)</label><div class="numeric-input"><input id="stringer-overhang" type="number" min="-60" max="60" step="5" value={model.stair.stringerOverhang} onchange={e=>update('stringerOverhang',e.currentTarget)} /><span>mm</span></div>{/if}
             {:else}<p class="reference-note">De contour en referentiewangen bepalen de gereserveerde ruimte. Leg oplegging en productopbouw vast in Engineering.</p>{/if}
-            <label for="stringer-depth">{dimensions.family.winder ? 'Verticale wanghoogte' : model.stair.stringerLeft==='cut'||model.stair.stringerRight==='cut' ? 'Minimale keepboomrug / boomhoogte' : 'Wanghoogte'}</label><div class="numeric-input"><input id="stringer-depth" type="number" min="100" max="1000" step="10" value={model.stair.stringerDepth} onchange={e => update('stringerDepth',e.currentTarget)} /><span>mm</span></div>
-            <label for="stringer-thickness">Wangdikte</label><div class="numeric-input"><input id="stringer-thickness" type="number" min="20" max="150" step="any" value={model.stair.stringerThickness} onchange={e => update('stringerThickness',e.currentTarget)} /><span>mm</span></div>
+            <label for="stringer-depth">{timberSystem && (aaQuarter || isSurveyedQuarter(model.stair) || model.stair.winderStringerProfile==='surveyed-open' && surveyedStringsAvailable(model.stair)) ? 'Nominale wanghoogte' : dimensions.family.winder ? 'Verticale wanghoogte' : model.stair.stringerLeft==='cut'||model.stair.stringerRight==='cut' ? 'Minimale keepboomrug / boomhoogte' : 'Wanghoogte'}</label><div class="numeric-input"><input id="stringer-depth" type="number" min="100" max="1000" step="10" value={model.stair.stringerDepth} onchange={e => update('stringerDepth',e.currentTarget)} /><span>mm</span></div>
+            <label for="stringer-thickness">Wangdikte</label><div class="numeric-input"><input id="stringer-thickness" readonly={aaQuarter} type="number" min="20" max="150" step="any" value={model.stair.stringerThickness} onchange={e => update('stringerThickness',e.currentTarget)} /><span>mm</span></div>
             {#if timberSystem && geometry.stringers.some(beam=>beam.profile!=='cut')}
               <label for="stringer-upstand">Verhoging bovenlijn gesloten boom</label><div class="numeric-input"><input id="stringer-upstand" type="number" min="0" max="150" step="1" value={model.stair.stringerUpstand} onchange={e=>update('stringerUpstand',e.currentTarget)} /><span>mm</span></div>
               <label for="stringer-foot-extension">Voetuitloop vóór de eerste neus</label>
               <div class="numeric-input"><input id="stringer-foot-extension" type="number" min="0" max="200" step="any"
                 disabled={dimensions.dimensioned} value={dimensions.dimensioned?0:model.stair.stringerFootExtension} onchange={e=>update('stringerFootExtension',e.currentTarget)} /><span>mm</span></div>
-              {#if dimensions.dimensioned}<small>Bij deze tweekwartstrap bepaalt de vaste buitenmaat de positie van de voet.</small>{/if}
+              {#if dimensions.dimensioned}<small>De vaste buitenmaat bepaalt de positie van de wangvoet.</small>{/if}
               <label for="stringer-top-finish">Kop aan de verdiepingsvloer</label>
               <select id="stringer-top-finish" value={model.stair.stringerTopFinish} onchange={e=>update('stringerTopFinish',e.currentTarget.value)}>
                 <option value="plumb">Schuine bovenlijn tot de loodrechte kop</option>
@@ -955,18 +1089,18 @@
             <div class="property-section">
               <h3>BIM-materiaal en classificatie <span>⌃</span></h3>
               <label for="naakt-name">Materiaalnaam · NAA.K.T.</label>
-              <input class="text-field" id="naakt-name" value={model.stair.materialName} placeholder="bijv. eikenhout" oninput={e => update('materialName', e.currentTarget.value)} />
+              <input class="text-field" id="naakt-name" value={naakt.materialName} placeholder="bijv. eikenhout" oninput={e => update('materialName', e.currentTarget.value)} />
               <label for="naakt-feature">Kenmerk</label>
-              <input class="text-field" id="naakt-feature" value={model.stair.materialFeature} placeholder="bijv. massief" oninput={e => update('materialFeature', e.currentTarget.value)} />
+              <input class="text-field" id="naakt-feature" value={naakt.materialFeature} placeholder="bijv. massief" oninput={e => update('materialFeature', e.currentTarget.value)} />
               <label for="naakt-application">Toepassing</label>
-              <input class="text-field" id="naakt-application" value={model.stair.materialApplication} placeholder="bijv. trapvlucht en bordes" oninput={e => update('materialApplication', e.currentTarget.value)} />
+              <input class="text-field" id="naakt-application" value={naakt.materialApplication} placeholder="bijv. trapvlucht en bordes" oninput={e => update('materialApplication', e.currentTarget.value)} />
               <label for="nlsfb-code">NL-SfB-elementcode</label>
               <input class="text-field" id="nlsfb-code" value={model.stair.nlsfbCode} placeholder="00.00" onchange={e => update('nlsfbCode', e.currentTarget.value)} />
               <label for="nlsfb-landing">NL-SfB bordes · optioneel</label>
               <input class="text-field" id="nlsfb-landing" value={model.stair.nlsfbLandingCode} placeholder="volgt hoofdcode" onchange={e => update('nlsfbLandingCode', e.currentTarget.value)} />
               <label for="nlsfb-railing">NL-SfB leuning · optioneel</label>
               <input class="text-field" id="nlsfb-railing" value={model.stair.nlsfbRailingCode} placeholder="volgt hoofdcode" onchange={e => update('nlsfbRailingCode', e.currentTarget.value)} />
-              <small class="context-note">Vul alle drie materiaalvelden in voor de IFC-materiaalnaam. Controleer de gekozen NL-SfB-codes met het projectteam.</small>
+              <small class="context-note">Naam, kenmerk en toepassing volgen automatisch de houtsoort en trapvorm. Een handmatig ingevulde waarde heeft voorrang. Controleer de gekozen NL-SfB-codes met het projectteam.</small>
             </div>
           {/if}
           {#if timberSystem && activeView !== 'Wangbladen' && activeView !== 'CNC-machine'}<button class="check-model" onclick={showWangbladen}><Icon name="frame.editor" /> Tredeverbindingen en wangbladen <span>→</span></button>{/if}
@@ -987,3 +1121,9 @@
     </div>
   </dialog>
 </div>
+
+<style>
+  .sawn-operations{display:flex;gap:6px;flex-wrap:wrap;padding:6px 10px;background:var(--oa-panel);border-bottom:1px solid var(--oa-border)}
+  .sawn-operations button[aria-pressed="true"]{font-weight:600;background:var(--oa-hover)}
+  @media print{.sawn-operations{display:none}}
+</style>

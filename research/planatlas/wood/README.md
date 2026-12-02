@@ -1,5 +1,9 @@
 # Houten trappen in bovenaanzicht
 
+De [uitvoeringsvergelijking van houten trappen](uitvoeringsvergelijking.html) zet de zeven houten vluchtvormen uit Trapontwerp, de klassieke instap en de aanvullende houtuitvoeringen naast originele fabrikantmodellen, projectfoto’s en maatbladen. Open de HTML in een browser om de figuren en bronlinks te bekijken. De gekoppelde .oss.json-projecten zijn bewerkbaar in Studio. De maatvergelijking van de vloeraansluiting omvat beide wangprofielen, de tredebladen, het welstuk en de stootborden van de open en gesloten De Vries-steektrap.
+
+Met `npm run verify:praktijk` zijn de modelcontroles en de actualiteit van de vergelijkingen te toetsen. Na een wijziging maakt `node research/planatlas/wood/vergelijk-uitvoering.mjs` de HTML opnieuw. [Bronmetingen van zeven IFC-bestanden](praktijkplattegronden.json) · [Opleggingen en bordessen](bordes-praktijk.md) · [Voorhout van verdreven trappen](winders-praktijk.md) · [Houten toegangstrappen](houten-componenten-praktijk.md)
+
 De atlas bevat 1.341 te herleiden tekeningen, waaronder 213 steektrappen. Per record opent `url` het oorspronkelijke PDF-blad of het gebouwde project. Bij projectfoto’s en tekeningen van Pear Stairs opent `assetUrl` rechtstreeks het gekozen bovenaanzicht.
 
 | Uitgever | Tekeningen | Herkomst |

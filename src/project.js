@@ -4,7 +4,9 @@ import { isWinder } from './winder.js';
 import { readWell } from './stairwell.js';
 import { ifcModelId } from './ifc-identity.js';
 import {timberDimensions, timberStyles, noseNames} from './timber-settings.js';
-import {devriesIfcDepth, devriesDistributedSettings, equalQuarterAngles, newelDimensions, quarterAngleError, quarterOffsetError} from './two-quarter-settings.js';
+import {devriesSingleQuarterSettings} from './single-quarter-settings.js';
+import {aaQuarterSettings} from './aa-quarter-settings.js';
+import {devriesIfcDepth, devriesDistributedSettings, devriesOpenTwoQuarterSettings, equalQuarterAngles, newelDimensions, quarterAngleError, quarterOffsetError} from './two-quarter-settings.js';
 import { validateCamField } from './housing-cam.js';
 import { validateTreadCamField } from './tread-cam.js';
 import { validateRiserCamField } from './riser-board-settings.js';
@@ -16,6 +18,7 @@ const systemFields = ['support', 'sourceProduct', 'productBasis', 'arrangement',
 const systemValues = engineering => Object.fromEntries(systemFields.map(key => [key, engineering[key]]));
 const newelFields = ['lower','upper'].flatMap(corner => newelDimensions.map(field => ({...field, key:corner+'Newel'+field.suffix})));
 const ranges = {
+  aaHousingDepth:[0,24],
   ...Object.fromEntries(newelFields.map(f => [f.key,[f.min,f.max]])),
   ...Object.fromEntries(timberDimensions.map(f=>[f.key,[f.min,f.max]])), noseSize:[0.5,25],wellatWidth:[3,35],wellatHeight:[5,45],
   railHeight:[650,1350], riserThickness:[8,42], riserTopInset:[0,80], riserBottomInset:[8,100],
@@ -28,7 +31,8 @@ const ranges = {
   originRotationDeg: [-360, 360],
   windersPerQuarter: [2, 8], middleSteps: [1, 35], entrySteps: [-1, 39],
   outerLength: [1, 30000], outerDepth: [1, 30000], middleOffset: [-15000,15000],
-  landingLength: [300, 5000], returnFlightOffset:[-5000,5000], landingRiser: [0, 39], landingThickness: [20, 300], stringerThickness: [20, 150], stringerDepth: [100, 1000], stringerOverhang:[-60,60],
+  landingElevationMm: [0, 10000],
+  landingLength: [300, 5000], returnFlightOffset:[-5000,5000], quarterDepartureOffset:[-5000,5000], landingRiser: [0, 39], landingThickness: [20, 300], stringerThickness: [20, 150], stringerDepth: [100, 1000], stringerOverhang:[-60,60],
   landingFrameWidth: [40, 150], landingFrameDepth: [80, 300],
   landingScrewsPerJoint: [0, 4], landingScrewDiameter: [5, 12], landingScrewLength: [40, 250],
   landingScrewShearRd: [0, 1000], fastenerUnitPrice: [0, 1000],
@@ -36,6 +40,7 @@ const ranges = {
   nosing: [-60, 100], wel: [0, 100], cltWel: [0, 100], treadThickness: [10], wasteFactor: [1, 3], marginPercent: [0, 99]
 };
 const labels = {
+  aaHousingDepth:'Insteekdiepte in de wang',
   stringerFootExtension:'Voetuitloop vóór eerste neus',
   landingCurveRadius:'Binnenstraal bordesboog', landingCurveTail:'Horizontaal uiteinde', landingLamellaThickness:'Maximale lameldikte',
   landingMouldPlate:'Plaatdikte malrib', landingMouldBack:'Rugbreedte malrib', landingLamellaTrim:'Zaagtoeslag per kopeinde',
@@ -47,7 +52,8 @@ const labels = {
   originRotationDeg: 'Rotatie projectassen',
   windersPerQuarter: 'Treden per kwartslag', middleSteps: 'Rechte treden tussen de kwarten', entrySteps: 'Treden vóór de boog',
   outerLength: 'Buitenlengte', outerDepth: 'Buitendiepte', middleOffset: 'Verschuiving tussenstuk',
-  landingLength: 'Bordeslengte', returnFlightOffset:'Verspringing retourvlucht', landingRiser:'Optrede op bordes', landingThickness: 'Bordesdikte', stringerThickness: 'Wangdikte', stringerDepth: 'Wanghoogte', stringerOverhang:'Trederand t.o.v. keepboom',
+  landingElevationMm: 'Vrije bordeshoogte',
+  landingLength: 'Bordeslengte', returnFlightOffset:'Verspringing retourvlucht', quarterDepartureOffset:'Verspringing bovenste vlucht', landingRiser:'Optrede op bordes', landingThickness: 'Bordesdikte', stringerThickness: 'Wangdikte', stringerDepth: 'Wanghoogte', stringerOverhang:'Trederand t.o.v. keepboom',
   landingFrameWidth: 'Bordesliggerbreedte', landingFrameDepth: 'Bordesliggerhoogte',
   landingScrewsPerJoint: 'Schroeven per stuiknaad', landingScrewDiameter: 'Schroefdiameter', landingScrewLength: 'Schroeflengte',
   landingScrewShearRd: 'Opgegeven schuifweerstand schroef', fastenerUnitPrice: 'Schroefprijs',
@@ -64,6 +70,14 @@ const quarterOffsetFields = {firstQuarterAngles:'firstQuarterOffsets', secondQua
 
 function readField(section, key, value) {
   const prototype = starterProject[section][key];
+  if(section==='stair' && key==='singleQuarterModel' &&
+    !(typeof value==='string' && (['automatic','upper','lower'].includes(value) || Object.hasOwn(aaQuarterSettings,value))))
+    throw new Error('Kies een bekende kwartslaguitvoering.');
+  if(section==='stair' && ['singleQuarterOffsets','singleQuarterRotations'].includes(key)){
+    if(!Array.isArray(value) || ![0,16].includes(value.length) || !Array.from(value).every(Number.isFinite))
+      throw new Error('Geef voor elk van de zestien stootbordlijnen een geldige waarde op.');
+    return [...value];
+  }
   if (section === 'stair' && Object.values(quarterOffsetFields).includes(key)) {
     const issue = quarterOffsetError(value);
     if (issue) throw new Error(issue);
@@ -86,6 +100,8 @@ function readField(section, key, value) {
   if (section === 'stair' && key === 'landingFrame' && !['none', 'perimeter'].includes(value)) throw new Error('Onbekend bordesraam.');
   if (section === 'stair' && key === 'landingStringerJoint' && !['deck','frame'].includes(value)) throw new Error('Onbekende boomaansluiting aan het bordes.');
   if (section === 'stair' && key === 'landingCurveSide' && !['none','left','right','both'].includes(value)) throw new Error('Kies de zijde van de gelamineerde boom bij oplopen.');
+  if (section==='stair' && key==='winderStringerProfile' && !['automatic','surveyed-open'].includes(value))
+    throw new Error('Kies een zaaglijn per wangsegment of vier getoogde wangdelen.');
   if (section === 'stair' && key === 'winderCurveSide' && !['none','inner','outer','both'].includes(value))
     throw new Error('Kies de binnenboom, de buitenboom of beide bomen voor de bocht in plattegrond.');
   if (section === 'stair' && key === 'stringerTopFinish' && !['plumb','floor-flush'].includes(value)) throw new Error('Onbekende bovenaansluiting van de boom.');
@@ -97,7 +113,7 @@ function readField(section, key, value) {
   if (section==='stair' && key==='wellatType' && !['none','chamfered'].includes(value)) throw new Error('Onbekende wellat.');
   if (section==='stair' && key==='railSide' && !['none','left','right','both'].includes(value)) throw new Error('Kies de zijde van de leuning.');
   if (section==='stair' && key==='riserBoards' && !['none','closed'].includes(value)) throw new Error('Kies open treden of stootborden.');
-  if (section==='stair' && key==='riserJoint' && !['butt','housed','rear-fixed','full-contour'].includes(value)) throw new Error('Onbekende stootbordverbinding.');
+  if (section==='stair' && key==='riserJoint' && !['butt','rear-butt','housed','rear-fixed','full-contour'].includes(value)) throw new Error('Onbekende stootbordverbinding.');
   if (section==='stair' && key==='riserPosition' && !['auto','manual'].includes(value)) throw new Error('Kies automatische of handmatige stootbordpositie.');
   if (section==='stair' && ['stringerLeft','stringerRight'].includes(key) && !['housed','cut'].includes(value)) throw new Error('Kies een ingekroosde boom of een keepboom.');
   if (section === 'joinery' && key === 'type' && !['none', 'housed', 'full-contour'].includes(value)) throw new Error('Onbekende tredeverbinding.');
@@ -171,6 +187,10 @@ export function readProject(raw) {
       if (Object.hasOwn(raw[section], key)) model[section][key] = readField(section, key, raw[section][key]);
     }
   }
+  if (raw.regulatory && !Object.hasOwn(raw.regulatory, 'construction')) {
+    const profile = ruleProfiles.find(p => p.id === model.regulatory.profile);
+    if (profile?.construction) model.regulatory.construction = profile.construction;
+  }
   for (const [angles, offsets] of Object.entries(quarterOffsetFields)) {
     const issue = quarterOffsetError(model.stair[offsets], model.stair[angles].length);
     if (issue) throw new Error(issue);
@@ -182,7 +202,13 @@ export function readProject(raw) {
     const previousScope = model.project.number || model.stairwell.instances[0].id;
     model.stairwell.uid = /^[\w-]{1,64}$/.test(previousScope) ? previousScope : model.bim.modelId;
   }
-  if (isWinder(model.stair.type)) model.stair.riserPosition = 'auto';
+  if (isWinder(model.stair.type)) {
+    model.stair.riserPosition = 'auto';
+    // Older files could retain a keepboom after a type change. The winder UI
+    // no longer offers that unsupported section, so migrate both sides here.
+    if (model.stair.stringerLeft === 'cut') model.stair.stringerLeft = 'housed';
+    if (model.stair.stringerRight === 'cut') model.stair.stringerRight = 'housed';
+  }
   if (!raw.engineering && model.regulatory.profile === 'NL_NEW_EGRESS') model.engineering.use = 'escape-only';
   if (Object.hasOwn(raw, 'engineeringVariants')) {
     if (!isRecord(raw.engineeringVariants)) throw new Error('De productdossiers zijn ongeldig.');
@@ -210,6 +236,10 @@ export function startSession(model, saved = true) {
 export function editSession(session, section, key, value) {
   if (Object.is(session.model[section][key], value) && !(section === 'stair' && key === 'type' && !session.model.stairEnabled)) return session;
   const model = { ...session.model, [section]: { ...session.model[section], [key]: value } };
+  if (section === 'regulatory' && key === 'profile') {
+    const profile = ruleProfiles.find(p => p.id === value);
+    if (profile?.construction) model.regulatory.construction = profile.construction;
+  }
   if (section === 'stair' && Object.hasOwn(quarterOffsetFields,key) && value.length !== session.model.stair[key].length)
     model.stair[quarterOffsetFields[key]] = [];
   if (section === 'stair' && Object.values(quarterOffsetFields).includes(key)) {
@@ -217,6 +247,12 @@ export function editSession(session, section, key, value) {
     if (issue) throw new Error(issue);
   }
   if (section === 'stair' && key === 'type') model.stairEnabled = true;
+  if (section === 'stair' && key === 'type' && isWinder(value)) {
+    // A sawn keepboom has no valid rail section for winding treads. Reset the
+    // now-hidden choice in the same undoable design change.
+    if (model.stair.stringerLeft === 'cut') model.stair.stringerLeft = 'housed';
+    if (model.stair.stringerRight === 'cut') model.stair.stringerRight = 'housed';
+  }
   if (section === 'stair' && key === 'type' && !['quarter_winder','half_winder'].includes(value)) model.stair.winderCurveSide='none';
   if (section === 'stair' && key === 'landingCurveSide' && value !== 'none') {
     model.stair.landingFrame = 'perimeter';
@@ -249,7 +285,7 @@ export function editSession(session, section, key, value) {
   if(section==='stair'&&key==='riserPosition'&&value==='manual') model.stair.riserJoint='butt';
   // Surveyed widths refer to a particular stair layout. Undo restores both
   // the geometry and the measurements for that layout together.
-  if (section === 'stair' && (/^(lower|upper)Newel/.test(key) || ['width', 'stringerThickness', 'stringerLeft','stringerRight','stringerOverhang','winderCurveSide','type', 'turnDirection', 'outerShape', 'twoQuarterLayout', 'outerLength', 'outerDepth', 'middleOffset', 'firstQuarterAngles', 'secondQuarterAngles', 'firstQuarterOffsets','secondQuarterOffsets','laneGap', 'going', 'risers', 'windersPerQuarter', 'middleSteps', 'entrySteps', 'nosing', 'wel', 'landingLength','landingRiser','returnFlightOffset'].includes(key))) {
+  if (section === 'stair' && (/^(lower|upper)Newel/.test(key) || ['width', 'stringerThickness', 'stringerLeft','stringerRight','stringerOverhang','winderCurveSide','type', 'turnDirection', 'outerShape', 'twoQuarterLayout', 'outerLength', 'outerDepth', 'middleOffset', 'firstQuarterAngles', 'secondQuarterAngles', 'firstQuarterOffsets','secondQuarterOffsets','singleQuarterModel','singleQuarterOffsets','singleQuarterRotations','laneGap', 'going', 'risers', 'windersPerQuarter', 'middleSteps', 'entrySteps', 'nosing', 'wel', 'landingLength','landingRiser','landingElevationMm','returnFlightOffset','quarterDepartureOffset'].includes(key))) {
     model.engineering = { ...model.engineering, escapeWinderWidth: null };
     if (['type', 'width', 'stringerThickness'].includes(key)) model.engineering.escapeWidth = null;
   }
@@ -263,11 +299,34 @@ export function editSession(session, section, key, value) {
   return { ...session, model, history: [...session.history.slice(-49), session.model], future: [] };
 }
 
+export function applySingleQuarterReference(session, kind) {
+  if(kind==='automatic') return editSession(session,'stair','singleQuarterModel','automatic');
+  const presets=Object.hasOwn(aaQuarterSettings,kind)?aaQuarterSettings:devriesSingleQuarterSettings;
+  if(!Object.hasOwn(presets,kind)) throw new Error('Onbekende kwartslaguitvoering.');
+  const preset=presets[kind];
+  const previous=session.model;
+  const model={...previous,stairEnabled:true,stair:{...previous.stair,...structuredClone(preset)},
+    joinery:{...previous.joinery,type:'none'},treadCam:{...previous.treadCam,toolDiameter:4},
+    engineering:{...previous.engineering,escapeWidth:null,escapeWinderWidth:null}};
+  return {...session,model,history:[...session.history.slice(-49),previous],future:[]};
+}
+
+export function aaQuarterExample(code) {
+  if(!Object.hasOwn(aaQuarterSettings,code)) throw new Error('Onbekende cataloguscode van AA Trappen.');
+  const name=(code.startsWith('AA-BK-')?'Open bovenkwart':'Open onderkwart')+' · '+code;
+  return {app:starterProject.app,units:'mm',project:{number:code,name,revision:'A'},
+    stair:{...structuredClone(aaQuarterSettings[code]),mark:code,name},
+    joinery:{type:'none'},treadCam:{toolDiameter:4}};
+}
+
 export function applyTwoQuarterReference(session, size = 'nominal') {
+  const open=size==='open-ifc';
+  const preset=open ? devriesOpenTwoQuarterSettings :
+    {...devriesDistributedSettings, floorNosing:false, winderStringerProfile:'automatic', outerDepth:size==='ifc' ? devriesIfcDepth : devriesDistributedSettings.outerDepth};
   const model = {...session.model, stairEnabled: true,
-    stair: {...session.model.stair, ...structuredClone(devriesDistributedSettings), landingCurveSide:'none', winderCurveSide:'none',
-      outerDepth:size==='ifc' ? devriesIfcDepth : devriesDistributedSettings.outerDepth},
+    stair: {...session.model.stair, ...structuredClone(preset), landingCurveSide:'none', winderCurveSide:'none'},
     joinery: {...session.model.joinery, type: 'none'},
+    treadCam: open ? {...session.model.treadCam, toolDiameter:4} : session.model.treadCam,
     engineering: {...session.model.engineering, escapeWidth: null, escapeWinderWidth: null}};
   return {...session, model, history: [...session.history.slice(-49), session.model], future: []};
 }

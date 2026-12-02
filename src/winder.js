@@ -8,6 +8,13 @@ import { dimensionedRoute, usesOuterDimensions } from './dimensioned-winder.js';
 import { quarterAngleError, quarterOffsetError } from './two-quarter-settings.js';
 import { finishNewels, fitRiserAtNewels, trimAtNewels } from './quarter-newels.js';
 import { planSideSelected, planChordTolerance, uniqueStations, planBeam } from './plan-laminated-stringer.js';
+import {surveyedStringsAvailable, surveyedWinderStrings} from './surveyed-winder-strings.js';
+import {isSurveyedQuarter} from './single-quarter-settings.js';
+import {singleQuarterLayout} from './single-quarter-layout.js';
+import {buildSingleQuarterStringers} from './single-quarter-stringers.js';
+import {isAaQuarter} from './aa-quarter-settings.js';
+import {aaQuarterLayout,finishAaPosts} from './aa-quarter-layout.js';
+import {buildAaQuarterStringers,aaPostStringerCuts} from './aa-quarter-stringers.js';
 
 const quarter = Math.PI / 2;
 const epsilon = 1e-7;
@@ -21,6 +28,26 @@ const svgPoints = points => points.map(p => `${p.x.toFixed(2)},${p.y.toFixed(2)}
 const polygonArea = points => points.reduce((sum, p, i) => sum + cross(p, points[(i + 1) % points.length]), 0) / 2;
 export const isWinder = type => ['quarter_winder', 'half_winder', 'two_quarter_winder'].includes(type);
 const fittedCuts = new WeakMap();
+let rustWinderBase = null;
+let rustWinderBeam = null;
+let rustWinderMitre = null;
+let rustWinderRailCut = null;
+
+export function registerWinderCore(derive) {
+  rustWinderBase = derive;
+}
+
+export function registerWinderBeamCore(generate) {
+  rustWinderBeam = generate;
+}
+
+export function registerWinderMitreCore(generate) {
+  rustWinderMitre = generate;
+}
+
+export function registerWinderRailCutCore(intersect) {
+  rustWinderRailCut = intersect;
+}
 
 function edgeClearance(a, b, c, d) {
   const u=sub(b,a), v=sub(d,c), w=sub(c,a), determinant=cross(u,v);
@@ -56,11 +83,29 @@ export function deriveWinder(stair, family) {
     ? (radius + clearWidth / 2) * facetCosine - radius
     : clearWidth / 2;
   const flight = { index: 0, firstRiser: 0, label: 'Doorlopende vlucht', risers, treadCount,
-    origin: { x: 0, y: 0 }, direction: { x: 1, y: 0 } };
-  const dimensions = { family, risers, treadCount, flightCount: 1, flightRisers: [risers], flightHeights: [Number(stair.floorHeight)],
-    rise, totalRun: treadCount * going, pitch: Math.atan2(rise, going) * 180 / Math.PI, flights: [flight],
+    origin: { x: 0, y: 0 }, direction: { x: 1, y: 0 }, rise, baseElevation: 0, topElevation: Number(stair.floorHeight) };
+  const dimensions = rustWinderBase ? rustWinderBase(stair) : { family, risers, treadCount, flightCount: 1, flightRisers: [risers], flightHeights: [Number(stair.floorHeight)],
+    flightRises: [rise], rise, totalRun: treadCount * going, pitch: Math.atan2(rise, going) * 180 / Math.PI, flights: [flight],
     landingTravel: 0, perQuarter, turnSteps, middleSteps, entrySteps, exitSteps: remaining - entrySteps, radius,
     clearWidth, walklineClearance, angle: quarters * quarter };
+  if(isSurveyedQuarter(stair)||isAaQuarter(stair)){
+    const layout=isAaQuarter(stair)?aaQuarterLayout(stair):singleQuarterLayout(stair);
+    fittedCuts.set(dimensions,layout);
+    Object.assign(dimensions,{dimensioned:true,radius:null,walklineClearance:0,walklineStations:[]});
+    if(layout.issue)return dimensions;
+    const stations=[0];let clearance=Infinity;
+    for(let i=1;i<layout.walkline.length;i++){
+      const a=layout.walkline[i-1],b=layout.walkline[i];
+      stations.push(stations.at(-1)+mag(sub(b,a)));
+      for(const rail of layout.rails)for(let j=1;j<rail.length;j++)
+        clearance=Math.min(clearance,edgeClearance(a,b,rail[j-1],rail[j]));
+    }
+    dimensions.walklineStations=stations;
+    dimensions.walklineClearance=clearance;
+    dimensions.totalRun=stations.at(-1);
+    dimensions.pitch=Math.atan2(stair.floorHeight-rise,dimensions.totalRun)*180/Math.PI;
+    return dimensions;
+  }
   if (!dimensioned) return dimensions;
   Object.assign(dimensions,{dimensioned:true,upperCount,radius:null,walklineClearance:0,walklineStations:[]});
   if (basicIssues(stair,dimensions).length) return dimensions;
@@ -193,7 +238,8 @@ function makeRoute(stair, d) {
 
 // Intersect an entire tread edge with the two faceted rails. On a return
 // stair a line can also meet the other arm, so select its local chainage.
-function cutRail(rail, stations, cut) {
+export function cutRail(rail, stations, cut) {
+  if(rustWinderRailCut) return rustWinderRailCut({rail,stations,cut}) ?? undefined;
   let best;
   let error = Infinity;
   for (let i = 0; i + 1 < rail.length; i++) {
@@ -284,13 +330,18 @@ function makeCuts(stair, d) {
       [nose.point,noses[i-1].hits[side].point].every(p=>p.x>=post.xMin-epsilon && p.x<=post.xMax+epsilon &&
         p.y>=post.yMin-epsilon && p.y<=post.yMax+epsilon));
     if (i && ((!noseInside && nose.index<=noses[i-1].hits[side].index+epsilon) ||
-        (!atPost && face.index<=boardBacks[i-1].hits[side].index+epsilon))) return null;
+        (!atPost && boards && face.index<=boardBacks[i-1].hits[side].index+epsilon) ||
+        (!atPost && !boards && face.index<=noses[i-1].hits[side].index+epsilon))) return null;
     if (!d.dimensioned && stair.wel==null && i && nose.index<=seatEnds[i-1].hits[side].index+epsilon) return null;
   }
   if (route.distributions?.length) {
     for (let i=1; i<noses.length; i++) {
+      // Open treads overlap the next nose by the wel. Rear saw lines of
+      // separate boards may cross in plan at different elevations. Check
+      // each physical plank between its own front and rear boundaries.
+      const previous=boards ? faces[i-1] : noses[i-1];
       if (exposedCutsCross(noses[i-1],noses[i],route.posts) ||
-          exposedCutsCross(faces[i-1],faces[i],route.posts))
+          exposedCutsCross(previous,faces[i],route.posts))
         return {issue:'De grensverschuiving of draaihoek laat de snijlijnen bij trede '+i+' kruisen. Verklein de correctie of verander de draaihoek.'};
     }
   }
@@ -329,6 +380,12 @@ function makeCuts(stair, d) {
 }
 
 function basicIssues(stair, d) {
+  if(stair.winderStringerProfile==='surveyed-open' && surveyedStringsAvailable(stair) &&
+      !((stair.winderCornerRebate??12)>0 && (stair.winderCornerRebate??12)<stair.stringerThickness))
+    return ['De sponningdiepte bij de buitenhoeken moet kleiner zijn dan de wangdikte en groter dan nul.'];
+  if(stair.winderStringerProfile==='surveyed-open' && surveyedStringsAvailable(stair) &&
+      stair.stringerTopFinish==='floor-flush' && stair.stringerUpstand>=250.529*stair.stringerDepth/280)
+    return ['De vloersnede onderbreekt de kop van de buitenwang in het bovenkwart. Verklein de bovenlijnverhoging of vergroot de wanghoogte.'];
   if (![stair.width, stair.floorHeight, stair.going, stair.treadThickness, stair.stringerDepth, stair.stringerThickness].every(x => Number.isFinite(x) && x > 0)
     || !Number.isFinite(stair.nosing) || stair.nosing < -60 || stair.nosing > 100 || !Number.isInteger(stair.risers) || stair.risers < 2 || stair.risers > 80) return ['Vul geldige trap- en houtmaten en een geldige neuspositie in.'];
   if (stair.turnDirection && !['left','right'].includes(stair.turnDirection)) return ['Kies linksom of rechtsom.'];
@@ -358,6 +415,10 @@ function basicIssues(stair, d) {
 }
 
 export function winderIssues(stair) {
+  if(isSurveyedQuarter(stair)||isAaQuarter(stair)){
+    const {issue}=isAaQuarter(stair)?aaQuarterLayout(stair):singleQuarterLayout(stair);
+    return issue?[issue]:[];
+  }
   const d = deriveWinder(stair);
   const issues = basicIssues(stair, d);
   if (issues.length) return issues;
@@ -374,7 +435,9 @@ export function winderIssues(stair) {
 // Offsetting consecutive rail facets by the actual board thickness gives a
 // shared vertical mitre at every joint. The offset is built once for each
 // station so both adjacent boards use identical coordinates and levels.
-function offsetJoints(nodes, side, thickness) {
+export function offsetJoints(nodes, side, thickness) {
+  if(rustWinderMitre) return rustWinderMitre({nodes,side,thickness,
+    runs:nodes.slice(1).map((p,i)=>mag(sub(p,nodes[i])))});
   const normals = nodes.slice(1).map((p,i) => {
     const along = sub(p,nodes[i]);
     const run = mag(along);
@@ -388,7 +451,12 @@ function offsetJoints(nodes, side, thickness) {
   });
 }
 
-function beamBetween(a, b, outerA, outerB, side, stair, number) {
+export function beamBetween(a, b, outerA, outerB, side, stair, number, soffit) {
+  if(rustWinderBeam) {
+    const delta=sub(b,a), run=mag(delta);
+    return rustWinderBeam({a,b,outerA,outerB,side,stair,number,soffit,
+      _run:run,_axisLength:Math.hypot(run,b.z-a.z)});
+  }
   const delta = sub(b,a);
   const run = mag(delta), dz = b.z-a.z;
   const axisLength = Math.hypot(run,dz);
@@ -397,15 +465,15 @@ function beamBetween(a, b, outerA, outerB, side, stair, number) {
   const down = { x:tangent.x*axis.z, y:tangent.y*axis.z, z:-run/axisLength };
   const sideAxis = { x:-tangent.y, y:tangent.x, z:0 };
   const top = [a,b,outerB,outerA];
-  const bottom = top.map(p=>({ ...p,z:Math.max(0, p.z-stair.stringerDepth) }));
+  const [lowA,lowB]=soffit??[a.z-stair.stringerDepth,b.z-stair.stringerDepth];
+  const bottom = [lowA,lowB,lowB,lowA].map((z,i)=>({ ...top[i],z:Math.max(0,z) }));
   const vertices = [...top,...bottom];
   // The underside follows two planes when mitred ends twist the top. Preserve
   // their common diagonal when cutting the entire solid at the finished floor.
-  const startsBelow = a.z < stair.stringerDepth - epsilon;
-  const crossesFloor = startsBelow && b.z > stair.stringerDepth + epsilon;
+  const crossesFloor = lowA < -epsilon && lowB > epsilon;
   let faces, housingOutline;
   if (crossesFloor) {
-    const fraction = (stair.stringerDepth - a.z) / dz;
+    const fraction = -lowA / (lowB-lowA);
     const floorPoint = (start, end) => ({...add(start, sub(end, start), fraction), z:0});
     vertices.push(floorPoint(a,b), floorPoint(outerA,outerB), floorPoint(a,outerB));
     // 8 and 9 are the inner and outer knees; 10 is on the original mesh diagonal.
@@ -441,8 +509,8 @@ function railStock(rail, sideIndex, cuts, thickness) {
   // Offset the sawn rail once, checking that each mitre still has material on
   // both sides when a moved end plane falls very close to a bend.
   const fitted = cuts.route.dimensioned;
-  const hits = cuts.fronts.map((front,i) =>
-    (fitted || i===cuts.fronts.length-1 ? cuts.faces[i] : front).hits[sideIndex]);
+  const hits = cuts.noses.map((nose,i) =>
+    (i===cuts.noses.length-1 ? cuts.faces[i] : nose).hits[sideIndex]);
   const endCut = i => {
     const a=rail[i], b=rail[i+1];
     const fraction=(cuts.route.minX-a.x)/(b.x-a.x);
@@ -482,6 +550,8 @@ function railStock(rail, sideIndex, cuts, thickness) {
 }
 
 function makeBeams(cuts, stair, rise, reflect) {
+  if(stair.winderStringerProfile==='surveyed-open' && surveyedStringsAvailable(stair))
+    return surveyedWinderStrings(stair,cuts);
   const beams = [];
   for (const [sideIndex, data] of cuts.rails.entries()) {
     if(data.planCurve) {
@@ -508,6 +578,36 @@ function makeBeams(cuts, stair, rise, reflect) {
       if (cuts.route.dimensioned) fraction = clamp(fraction,0,1);
       return { ...reflect(joint.point), z: (i + 1 + fraction) * rise + (Number(stair.stringerUpstand)||0) };
     });
+    // Keep the lower saw line at its setting-out height where a riser
+    // enters the timber. Additional wood over a nose must not raise the
+    // soffit through the tongue of the board below the following tread.
+    const soffit= !cuts.route.dimensioned && (housedRisers(stair) || rearFixedRisers(stair))
+      ? nodes.map(n=>n.z-stair.stringerDepth) : null;
+    if (!cuts.route.dimensioned) {
+      // On a straight sawn facet the nosings of a winder do not lie on a
+      // straight pitch line. Set out the upper arris above every actual
+      // nose. A common correction at a mitre keeps adjacent faces fitted.
+      const jointsAt=joints.map(j=>chainage(j.index));
+      const lift=nodes.map(()=>0);
+      const upstand=Number(stair.stringerUpstand)||0;
+      treadStations.slice(0,-1).forEach((at,i)=>{
+        const end=jointsAt.findIndex(s=>s>=at-epsilon);
+        if(end<=0)return;
+        const start=end-1,span=jointsAt[end]-jointsAt[start];
+        const t=clamp((at-jointsAt[start])/span,0,1);
+        const shortfall=(i+1)*rise+upstand-(nodes[start].z*(1-t)+nodes[end].z*t);
+        if(shortfall<=epsilon)return;
+        // Retain the first and final cuts at their drawing levels. Raising
+        // the other end by this amount gives the required rise at the nose.
+        if(start===0 && t>epsilon) lift[end]=Math.max(lift[end],shortfall/t);
+        else if(end===nodes.length-1 && 1-t>epsilon) lift[start]=Math.max(lift[start],shortfall/(1-t));
+        else {
+          lift[start]=Math.max(lift[start],shortfall);
+          lift[end]=Math.max(lift[end],shortfall);
+        }
+      });
+      for(const [i,node] of nodes.entries())node.z+=lift[i];
+    }
     const side = (sideIndex === 0 ? 1 : -1) * (stair.turnDirection === 'right' ? -1 : 1);
     const offset = outside.map((p,i)=>{
       const face=joints[i].point;
@@ -530,7 +630,7 @@ function makeBeams(cuts, stair, rise, reflect) {
       let span=[nodes[from],nodes[j],offset[from],offset[j]];
       if (sideIndex===0 && cuts.route.posts?.length) span=spanToPost(span,cuts.route,reflect);
       if (span) {
-        const beam=beamBetween(...span,side,stair,++number);
+        const beam=beamBetween(...span,side,stair,++number,soffit && [soffit[from],soffit[j]]);
         beams.push(finishTimberStringer(beam,stair,{foot:from===0,head:j===nodes.length-1,
           trimHead:j===nodes.length-1 || span[1].z>stair.floorHeight}));
       }
@@ -569,6 +669,17 @@ function spanToPost([a,b,c,d],route,reflect) {
 
 export function generateWinderGeometry(stair, family, options) {
   const dimensions = deriveWinder(stair, family);
+  if(isSurveyedQuarter(stair)||isAaQuarter(stair)){
+    const source=fittedCuts.get(dimensions);
+    const {treads=[],newels=[],walkline=[],floorNosingPlan}=source;
+    const aa=isAaQuarter(stair);
+    const stringers=source.issue?[]:aa?buildAaQuarterStringers(stair,treads,source):
+      buildSingleQuarterStringers(stair,stair.singleQuarterModel,treads,source.map);
+    if(aa && !source.issue)finishAaPosts(source,stair,stringers,aaPostStringerCuts);
+    const layout={treads,stringers,newels,landings:[]};
+    return {...layout,walkline,dimensions,flights:dimensions.flights,floorNosingPlan,
+      ...buildStairViews(layout,stair.width,options),...buildWinderSchedule(treads,stringers,newels)};
+  }
   const { rise, treadCount } = dimensions;
   const candidate = dimensions.dimensioned ? fittedCuts.get(dimensions) :
     basicIssues(stair, dimensions).length ? null : makeCuts(stair, dimensions);

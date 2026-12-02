@@ -140,7 +140,7 @@ export function buildViewportMesh(geometry, system = 'timber') {
     prism(top, bottom, color);
   }
   for (const stringer of geometry.stringers ?? []) {
-    const finished=geometry.finishedTimber?.get(stringer.id);
+    const finished=stringer.aaFinished??geometry.finishedTimber?.get(stringer.id);
     if(finished){mesh(finished.faces,stringerColor);continue;}
     const stock = geometry.riserJoinery && geometry.housings?.beams.find(b=>b.id===stringer.id);
     if (stock?.pockets.length && stringer.meshFaces && !stock.issues.some(i=>i.level==='error')) {

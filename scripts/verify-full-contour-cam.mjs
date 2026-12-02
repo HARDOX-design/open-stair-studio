@@ -89,6 +89,48 @@ for(const type of ['quarter_turn','quarter_winder','half_winder','two_quarter_wi
   assert(boardJob.setups.every(s=>!['bovenkant','voet'].includes(s.id)),'whole board seats without reduced top or foot');
 }
 
+// On this job the 65 mm deck is thicker than the 40 mm treads.
+// Check the first outgoing board's cut stock, then read the toolpath for
+// the corresponding housing from each of the two second-flight stringers.
+for (const turnDirection of ['left','right']) {
+  const model=structuredClone(sample);
+  Object.assign(model.stair,{turnDirection,landingElevationMm:1350,landingRiser:0});
+  const shop=buildWorkshop(generateStairGeometry(model.stair),model);
+  const boardId=model.stair.mark+'-TD-08-SB';
+  const board=shop.detailParts.find(b=>b.id===boardId);
+  const job=compileRiserBoardJob(board,model.riserCam);
+  const bottom=1350-65, shoulder=1350+153-40;
+  assert.equal(board.riserFrame.origin.z,bottom);
+  assert.equal(board.heightMm,shoulder-bottom);
+  assert(Math.abs(job.stock.height-(shoulder-bottom+8-.2))<1e-7);
+  assert.deepEqual(checkRiserBoardFit(board,shop,model).problems,[]);
+  const beams=shop.housings.beams.filter(b=>b.flightIndex===1);
+  assert.equal(beams.length,2);
+  for (const beam of beams) {
+    const pocket=beam.pockets.find(p=>p.riserId===boardId);
+    checkMouth(beam,pocket,model.cam);
+    jobs++;
+  }
+}
+
+// A correctly cut cheek still cannot seat a board against a lifted or shifted tread.
+const wattjes=readProject(JSON.parse(readFileSync(new URL('../examples/kwartslag-bordes-1350-wattjes.oss.json',import.meta.url))));
+for (const hand of ['left','right']) {
+  const model=structuredClone(wattjes);
+  model.stair.turnDirection=hand;
+  const shop=buildWorkshop(generateStairGeometry(model.stair),model);
+  const board=shop.detailParts.find(b=>b.id==='HT-01-TD-08-SB');
+  const upper=shop.treads.find(t=>t.id===board.upperButtHostId);
+  assert.deepEqual(checkRiserBoardFit(board,shop,model).problems,[]);
+  for(const displaced of [
+    {...upper,elevation:upper.elevation+1},
+    {...upper,points:upper.points.map(p=>({x:p.x+40*upper.direction.x,y:p.y+40*upper.direction.y}))}
+  ]) {
+    const changed={...shop,treads:shop.treads.map(t=>t===upper?displaced:t)};
+    assert(checkRiserBoardFit(board,changed,model).problems.some(message=>message.includes('bovenrand')));
+  }
+}
+
 // This oblique nose puts the tool's nearest runout in waste. A corner
 // reached only from that lobe leaves a scallop inside the mating contour.
 const oblique=structuredClone(sample);

@@ -90,6 +90,31 @@ for (const [type,hand,nose] of [['straight','left',25],['quarter_turn','left',-2
     'IFCX first tread elevation in metres, Z up: ' + top);
 }
 
+// Flight rises / landing peils are relative to the stair. Exchange geometry
+// must still honour the project Z offset.
+for (const hand of ['left','right']) {
+  const model = structuredClone(starterProject);
+  Object.assign(model.stair,{type:'quarter_turn',turnDirection:hand,landingElevationMm:1350,landingRiser:0});
+  model.bim.originZ = 620;
+  const bytes = createIfc4WithApi(api,model,generateStairGeometry(model.stair)).bytes;
+  const layer = check('bordespeil-'+hand,bytes);
+  const elements = type => layer.data.filter(n => n.attributes['bsi::ifc::class'].code === type);
+  const design = source(elements('IfcStair')[0]).propertySets;
+  assert.equal(design.Pset_OpenStairStudio_Design.LandingElevation_mm.value,1350);
+  assert(!('RiserHeight' in design.Pset_StairCommon));
+  assert(!('RiserHeight_mm' in design.Pset_OpenStairStudio_Design));
+  const flights = elements('IfcStairFlight').map(source).sort((a,b)=>a.Tag.localeCompare(b.Tag));
+  assert.deepEqual(flights.map(f=>f.NumberOfRisers),[8,10]);
+  assert.deepEqual(flights.map(f=>f.RiserHeight),[.16875,.153]);
+  assert.deepEqual(flights.map(f=>f.propertySets.Pset_StairFlightCommon.RiserHeight.value),[.16875,.153]);
+  const [deck] = elements('IfcSlab');
+  assert.equal(source(deck).propertySets.OSS_Bordespeil.TopElevation_mm.value,1350);
+  const top = Math.max(...meshOf(deck).points.map(p=>p[2]));
+  assert(Math.abs(top - 1.970) < 1e-6);
+  model.stair.landingElevationMm = model.stair.floorHeight;
+  assert.throws(()=>createIfc4WithApi(api,model,generateStairGeometry(model.stair)),/tussen de ondervloer/);
+}
+
 const concrete = JSON.parse(readFileSync(new URL('../examples/prefab-elementhijsplannen.oss.json',import.meta.url)));
 const well = check('prefab',await createStairwellIfc(concrete.project,concrete.stairwell));
 assert(well.data.some(node => node.attributes['bsi::ifc::class'].code === 'IfcReinforcingBar'));

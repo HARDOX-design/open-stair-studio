@@ -107,3 +107,40 @@ for(const type of ['straight','quarter_turn','half_turn','quarter_winder','half_
   }
 }
 console.log('Onafhankelijke wel, tredepositie, bordescontour, wellat en '+fits+' CNC-verbindingen gecontroleerd.');
+
+// Wattjes figs. 93a/b distinguish setting out riser fronts from tread noses.
+// Measure the normal going between successive finite noses at the walking line.
+const wedgeResults=[];
+const diff=(a,b)=>({x:a.x-b.x,y:a.y-b.y});
+const cross=(a,b)=>a.x*b.y-a.y*b.x;
+for(const turnDirection of ['left','right']){
+  const stair=project({type:'quarter_winder',turnDirection,entrySteps:5,windersPerQuarter:4,
+    nosing:0,wel:0,riserJoint:'housed'}).stair;
+  const before=generateStairGeometry(stair);
+  const adjusted={...stair,wel:35}, after=generateStairGeometry(adjusted);
+  const boards=buildStairDetails(adjusted,after);
+  const measured=[];
+  for(const [i,t] of before.treads.entries()){
+    if(!t.isWinder) continue;
+    const [a,b]=t.frontEdge, edge=diff(b,a), length=Math.hypot(edge.x,edge.y);
+    const station=before.walkline.find(p=>Math.abs(cross(diff(p,a),edge)/length)<1e-6);
+    assert(station,t.id+' point on walking line');
+    let normal={x:-edge.y/length,y:edge.x/length};
+    if(normal.x*t.direction.x+normal.y*t.direction.y<0) normal={x:-normal.x,y:-normal.y};
+    const [c,d]=before.treads[i+1].frontEdge, next=diff(d,c);
+    const fromStation=diff(c,station), determinant=cross(normal,next);
+    const fraction=cross(fromStation,normal)/determinant;
+    assert(fraction>=0 && fraction<=1,t.id+' intersection on next nose');
+    const going=cross(fromStation,next)/determinant;
+    near(going,t.goingAtWalkline,t.id+' loodrechte aantrede');
+    assert.deepEqual(t.frontEdge,after.treads[i].frontEdge);
+    const board=boards.find(p=>p.id===t.id+'-SB');
+    near(measuredWel(after.treads[i],board),35,t.id+' wel bij ongewijzigde neuslijn');
+    measured.push(going);
+  }
+  assert.equal(measured.length,8);
+  wedgeResults.push(measured);
+}
+assert.deepEqual(wedgeResults[0],wedgeResults[1]);
+console.log('Wattjes fig. 93a/b: acht verdreven neuslijnen gespiegeld gecontroleerd, loodrechte aantredes '+
+  Math.min(...wedgeResults[0]).toFixed(3)+'–'+Math.max(...wedgeResults[0]).toFixed(3)+' mm, wel 35 mm.');

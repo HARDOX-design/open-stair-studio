@@ -1,0 +1,11 @@
+# Constructieve status houten trappen
+
+De geometrische passing van treden, stootborden, wangen en spillen is een werkplaatscontrole. Het Engineeringdossier geeft voor massiefhouten treden nog geen sterkte- of doorbuigingsberekening. Ook de weerstand van ingefreesde wangen, de aansluiting op de spil en de verankering in het gebouw zijn open. De De Vries-boven- en onderkwarten staan daarom op **Constructieve verificatie open**.
+
+Voor het houten bordesraam berekent de Studio een voorlopige verdeling over vier eenvoudig opgelegde randliggers en de opgegeven schroeven. Sinds 0.13.36 gebruikt de buig- en schroefbelasting de ingevoerde UGT-factoren voor permanente en veranderlijke belasting. De elastische doorbuiging gebruikt de karakteristieke lasten. Zonder opgegeven permanent gewicht en beide factoren blijft de status open. Het bordesdek, de feitelijke krachtsverdeling, excentriciteit, uittrekweerstand en de gebouwankers vragen een projectberekening.
+
+Sinds 0.13.37 vergelijkt de bordesraamtoets `G + q` en `G + P` als afzonderlijke belastinggevallen. De maatgevende ontwerpbelasting en het geval staan op het bordeswerkblad en in IFC4. Ongeldige of niet-eindige lasten en materiaalwaarden houden de toets open; een berekende overschrijding blijft als overschrijding zichtbaar, ook wanneer een ander gegeven ontbreekt. De stuiknaad met de minste schroeven bepaalt de vraag per schroef; een naad zonder schroeven houdt de toets open. De gelijke verdeling over vier randliggers en schroefgroepen blijft een voorlopige aanname en is geen bewijs van een veilige bordesconstructie.
+
+De historische doorsneden in Zwiers en Wattjes zijn constructiedetails uit hun eigen tijd. Hun maat voor voor- en achterhout wordt als projectmaat getoond. De huidige houten kwarttrappen frezen bij inschakelen van een wellat nog geen afzonderlijk huis voor de lat in de wang. Dit detail vraagt een afzonderlijke werkplaatsuitwerking.
+
+Bij de De Vries-voorbeelden is de standaardregelcontext niet ingesteld. Als het profiel voor een reguliere nieuwbouwwoning wordt gekozen, meldt de app bij het bovenkwart een minimale aantrede van 165,3 mm en bij het onderkwart 166,8 mm op de gemodelleerde klimlijn. De gekozen gebruiksfunctie en bouwsituatie bepalen het toepasselijke maatprofiel.

@@ -4,6 +4,7 @@ import { buildStairDetails } from '../src/stair-details.js';
 import { buildWorkshop } from '../src/workshop.js';
 import { timberDefaults } from '../src/timber-settings.js';
 import { timberSheetParts, timberViews, viewBounds, layoutTimberView, timberDetailDxf } from '../src/timber-sheet.js';
+import { stringerScribingTemplate } from '../src/stringer-scribing-template.js';
 
 const near = (a,b) => assert.ok(Math.abs(a-b)<1e-6,a+' differs from '+b);
 let count=0;
@@ -46,3 +47,51 @@ for(const [noseProfile,timberDetail,turnDirection] of [['round','classic','left'
   for(const type of ['riser','nosingStrip']) assert.ok(rows.some(r=>r.type===type),type);
 }
 console.log(count+' houten onderdeelbladen gecontroleerd op profielvorm, insteeklippen, schaal, ruwmaten en DXF-eenheden.');
+
+// Verify the physical placement on BOTH assembled cheeks at each step. The
+// two ends of the stop must sit on the inclined face; f must touch the next
+// upright board when the jig's lower edge is placed at tread-top elevation.
+let stations = 0;
+for (const [going, floorHeight, wel, upstand, floorNosing, stringerTopFinish] of [
+  [220, 3000, 45, 19.705, true, 'floor-flush'], [275, 2680, 12, 8, true, 'floor-flush'],
+  [250, 2880, 0, 0, true, 'floor-flush'], [220, 3000, 45, 19.705, false, 'floor-flush'],
+  [220, 3000, 45, 19.705, false, 'plumb']
+]) {
+  const stair = { ...starterProject.stair, risers: 16, riserBoards: 'closed', riserJoint: 'rear-butt',
+    going, floorHeight, wel, stringerUpstand: upstand, floorNosing, stringerTopFinish };
+  const geometry = generateStairGeometry(stair);
+  const details = buildStairDetails(stair, geometry);
+  for (const [index, tread] of geometry.treads.entries()) {
+    const mal = stringerScribingTemplate(stair, geometry, details, tread.id);
+    const rise = floorHeight / 16;
+    near(mal.base, going + wel + upstand * going / rise);
+    near(mal.rise, rise);
+    near(mal.top, wel + upstand * going / rise);
+    const e = tread.frontEdge[0].x - mal.forewood;
+    for (const beam of geometry.stringers) {
+      const [a, b] = beam.topEdge ?? beam.vertices;
+      assert(Math.min(b.x,e+going) > Math.max(a.x,e), 'Guide must overlap the actual pitched arris');
+      for (const [x, z] of mal.guide) near(a.z + (e + x - a.x) * (b.z - a.z) / (b.x - a.x), tread.elevation + z);
+    }
+    const nextTread = geometry.treads[index + 1];
+    const nextRiserId = nextTread ? nextTread.id + '-SB' : stair.mark + '-V1-UIT-SB';
+    const next = details.find(part => part.id === nextRiserId);
+    near(e + mal.base, next.riserFrame.origin.x);
+    assert.equal(mal.outline.length, wel || upstand ? 4 : 3);
+    stations++;
+  }
+  const first = geometry.treads[0].id;
+  assert.equal(stringerScribingTemplate({...stair, riserPosition:'manual'}, geometry, details, first), null);
+  assert.equal(stringerScribingTemplate({...stair, type:'half_winder'}, geometry, details, first), null);
+  assert.equal(stringerScribingTemplate({...stair, riserBoards:'none'}, geometry, details, first), null);
+  const cut = {...geometry, stringers: geometry.stringers.map(b => ({...b, profile:'cut'}))};
+  assert.equal(stringerScribingTemplate(stair, cut, details, first), null);
+  const [left,right] = geometry.stringers;
+  const [foot,head] = left.topEdge ?? left.vertices;
+  for (const [footLift, reason] of [[0, /lopen uiteen/], [4, /verschillend voorhout/]]) {
+    const changed = {...left, topEdge:[{...foot,z:foot.z+footLift}, {...head,z:head.z+4}]};
+    const differentCheeks = {...geometry, stringers:[changed,right]};
+    assert.match(stringerScribingTemplate(stair,differentCheeks,details,first).issue, reason);
+  }
+}
+console.log('Afschrijfmal fig. 709 getoetst op '+stations+' tredeposities op beide wangen, inclusief sluitborden, met en zonder welstuk.');

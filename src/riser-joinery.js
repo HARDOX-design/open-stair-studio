@@ -1,6 +1,6 @@
 import { buildWinderRiserJoinery } from './winder-riser-joinery.js';
 import { insideFinishedContour } from './housing-cam.js';
-import { rearFixedRisers, usesRiserGrooves } from './timber-riser.js';
+import { rearButtCheekHousings, rearFixedRisers, usesRiserGrooves } from './timber-riser.js';
 import { buildFullRiserJoinery } from './full-riser-joinery.js';
 import { insetLineRange } from './clipper-paths.js';
 
@@ -22,12 +22,16 @@ const local = (frame,p) => {
 // Orthogonal millimetre cells share their boundaries. Emit only external
 // faces, including split edges where a shoulder joins a tongue.
 function boardMesh(boxes,world) {
-  const cuts=[0,1,2].map(axis=>[...new Set(boxes.flatMap(b=>b.slice(2*axis,2*axis+2)))].sort((a,b)=>a-b));
+  // Opposite cheek cuts can arrive at the same shoulder via different
+  // coordinate transforms. Snap once on the IFC vertex grid so both the
+  // cut stations and the cell membership use the same physical boundary.
+  const stock=boxes.map(box=>box.map(v=>Math.round(v*1e6)/1e6));
+  const cuts=[0,1,2].map(axis=>[...new Set(stock.flatMap(b=>b.slice(2*axis,2*axis+2)))].sort((a,b)=>a-b));
   const cells=new Set();
   const key=(a,b,c)=>[a,b,c].join(',');
   const [x,y,z]=cuts;
   for(let i=0;i<x.length-1;i++) for(let j=0;j<y.length-1;j++) for(let k=0;k<z.length-1;k++){
-    if(boxes.some(b=>x[i]>=b[0] && x[i+1]<=b[1] && y[j]>=b[2] && y[j+1]<=b[3] && z[k]>=b[4] && z[k+1]<=b[5]))
+    if(stock.some(b=>x[i]>=b[0] && x[i+1]<=b[1] && y[j]>=b[2] && y[j+1]<=b[3] && z[k]>=b[4] && z[k+1]<=b[5]))
       cells.add(key(i,j,k));
   }
   const faces=[];
@@ -118,7 +122,12 @@ function landingGrooveSpan(beams,frame,x0,x1,z0,z1,lo,hi) {
 
 export function buildRiserJoinery(geometry,stair,housings,detailParts) {
   const pockets=[],issues=[],result={parts:detailParts,pockets,issues};
-  if(!usesRiserGrooves(stair)||!geometry.treads.length) return result;
+  const buttCheeks=rearButtCheekHousings(stair,housings?.settings);
+  if(!(usesRiserGrooves(stair)||buttCheeks)||!geometry.treads.length) return result;
+  if(buttCheeks) {
+    const stockErrors=housings.issues.filter(i=>['settings','through','empty-stock'].includes(i.code));
+    if(stockErrors.length) return {...result,issues:stockErrors};
+  }
   const error=(code,message,riserId,hostId)=>issues.push({level:'error',code,message,riserId,hostId});
   if(stair.riserPosition==='manual'){
     error('riser-profile','Stootbordgroeven vragen een verticaal stootbord. Kies de automatische stootbordpositie.');
@@ -126,11 +135,11 @@ export function buildRiserJoinery(geometry,stair,housings,detailParts) {
   }
   const grooveDepth=Number(stair.riserGrooveDepth??8),clearance=housings?.settings.clearance??0.4;
   const endRelief=3+clearance/2;
-  if(!(grooveDepth>0) || !Number.isFinite(grooveDepth) || !Number.isFinite(clearance) || clearance<0){
+  if((!buttCheeks && (!(grooveDepth>0) || !Number.isFinite(grooveDepth))) || !Number.isFinite(clearance) || clearance<0){
     error('riser-settings','Controleer groefdiepte en passpeling van de stootbordverbinding.');
     return result;
   }
-  if(stair.riserJoint==='full-contour')
+  if(stair.riserJoint==='full-contour' || buttCheeks)
     return buildFullRiserJoinery(geometry,stair,housings,detailParts,grooveDepth,clearance);
   if(geometry.dimensions.family.winder)
     return buildWinderRiserJoinery(geometry,stair,housings,detailParts,grooveDepth,clearance);

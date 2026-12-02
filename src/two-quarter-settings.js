@@ -1,7 +1,8 @@
 export const twoQuarterDefaults = {
   twoQuarterLayout: 'automatic', outerLength: null, outerDepth: null, middleOffset: 0,
   firstQuarterAngles: [22.5,22.5,22.5,22.5], secondQuarterAngles: [22.5,22.5,22.5,22.5],
-  firstQuarterOffsets: [], secondQuarterOffsets: []
+  firstQuarterOffsets: [], secondQuarterOffsets: [],
+  winderStringerProfile:'automatic', winderCornerRebate:12
 };
 
 export const devriesTwoQuarterSettings = {
@@ -48,6 +49,22 @@ export const devriesDistributedSettings = {
   // The two boundaries of the straight middle flight remain anchored.
   firstQuarterOffsets:[-0.105,-0.099281,-11.220944,-15.248126,-18.630004],
   secondQuarterOffsets:[3.135189,-0.011552,7.868482,0.000061,0]
+};
+
+// The open supplier design has its own dividing planes and lower newel.
+// The straight middle flight fixes both the going and the stations of its
+// neighbouring quarter ends. The remaining offsets move each shared plane
+// along its normal, keeping the 45 mm wel and the post notches editable.
+export const devriesOpenTwoQuarterSettings = {
+  ...devriesNewelSettings, outerDepth:984.372, going:220, middleOffset:23.898,
+  riserBoards:'none', floorNosing:true, lowerNewelTop:2180.911, stringerUpstand:0, stringerDepth:280,
+  stringerTopFinish:'floor-flush', stringerFootExtension:0, winderCornerRebate:12,
+  lowerNewelEndGoing:8.8862204, upperNewelEndGoing:27.5441221,
+  firstQuarterAngles:[19.08170394,18.94198403,17.71930407,18.77297040,15.48403755],
+  secondQuarterAngles:[16.53060012,17.70687756,17.88346431,19.04406353,18.83499448],
+  firstQuarterOffsets:[-5.372,0,-9.1373304,-10.7851426,-25.9921285],
+  secondQuarterOffsets:[15.0153630,12.5072391,9.6379311,0,-13],
+  winderStringerProfile:'surveyed-open'
 };
 
 export function quarterOffsetError(offsets, treadCount) {

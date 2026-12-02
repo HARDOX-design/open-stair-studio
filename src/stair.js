@@ -1,9 +1,10 @@
+import { ruleProfiles } from './bbl-profiles.js';
 import { geometryErrors } from './stair-validity.js';
 import { emptyWell } from './stairwell.js';
 import { buildStairDetails, detailDefaults } from './stair-details.js';
 import { timberDefaults } from './timber-settings.js';
 import { newelDefaults, twoQuarterDefaults } from './two-quarter-settings.js';
-import { housedRisers, legacyFrontLip, rearFixedRisers, riserPlaneOffset } from './timber-riser.js';
+import { housedRisers, legacyFrontLip, rearFixedRisers, riserPlaneOffset, supportsFloorNosing } from './timber-riser.js';
 import { buildStairViews } from './stair-views.js';
 import { buildLandingFrame } from './landing-frame.js';
 import { rearFixedLandingPoints, unsupportedLandingCheeks } from './landing-plate.js';
@@ -17,6 +18,8 @@ import { defaultTreadCam } from './tread-cam.js';
 import { defaultEngineering } from './engineering.js';
 import { defaultHousingSettings } from './housings.js';
 import { deriveWinder, generateWinderGeometry, isWinder } from './winder.js';
+import {singleQuarterDefaults} from './single-quarter-settings.js';
+import {isAaQuarter} from './aa-quarter-settings.js';
 
 export const stairFamilies = [
   { id: 'straight', label: 'Steektrap', icon: '↗', flights: 1 },
@@ -28,20 +31,12 @@ export const stairFamilies = [
   { id: 'two_quarter_winder', label: 'Tweekwartstrap met recht tussenstuk', icon: '↶', flights: 1, winder: true }
 ];
 
-export const ruleProfiles = [
-  { id: 'NL_NEW_HOME', label: 'Nederland · nieuwbouw · woonfunctie', article: 'Bbl art. 4.24–4.28, tabel 4.26', source: 'https://iplo.nl/regelgeving/regels-voor-activiteiten/technische-bouwactiviteit/nieuwbouw/rijksregels/trappen/',
-    minWidth: 800, minGoing: 220, minTreadDepth: 230, maxRise: 188, minHeadroom: 2300, maxFlightHeight: 4000 },
-  { id: 'NL_NEW_GENERAL', label: 'Nederland · nieuwbouw · overige gebruiksfunctie', article: 'Bbl art. 4.24–4.28, tabel 4.26', source: 'https://iplo.nl/regelgeving/regels-voor-activiteiten/technische-bouwactiviteit/nieuwbouw/rijksregels/trappen/',
-    minWidth: 800, minGoing: 185, minTreadDepth: 230, maxRise: 210, minHeadroom: 2100, maxFlightHeight: 4000 },
-  { id: 'NL_NEW_EGRESS', label: 'Nederland · nieuwbouw · uitsluitend ontvluchten', article: 'Bbl art. 4.24–4.28, tabel 4.26', source: 'https://iplo.nl/regelgeving/regels-voor-activiteiten/technische-bouwactiviteit/nieuwbouw/rijksregels/trappen/',
-    minWidth: 800, minGoing: 185, minTreadDepth: 230, maxRise: 210, minHeadroom: 2100, maxFlightHeight: 4000 },
-  { id: 'UNSET', label: 'Geen regelprofiel', article: 'Niet van toepassing', source: '', minWidth: null, minGoing: null, minTreadDepth: null, maxRise: null, minHeadroom: null, maxFlightHeight: null }
-];
+export { ruleProfiles } from './bbl-profiles.js';
 
 export const starterProject = {
   schema: 'https://openaec.foundation/schemas/open-stair-studio/project-0.13.json',
   app: 'Open Stair Studio',
-  version: '0.13.26',
+  version: '0.13.38',
   stairEnabled: true,
   stairwell: structuredClone(emptyWell),
   treadCam: { ...defaultTreadCam },
@@ -59,16 +54,17 @@ export const starterProject = {
     ...detailDefaults,
     ...timberDefaults,
     ...twoQuarterDefaults,
+    ...singleQuarterDefaults,
     ...newelDefaults,
     riserJoint: 'butt', riserGrooveDepth: 8,
     mark: 'TR-01', name: 'Hoofdtrap', type: 'straight', material: 'Eiken · massief',
     materialName:'', materialFeature:'', materialApplication:'', nlsfbCode:'', nlsfbLandingCode:'', nlsfbRailingCode:'',
     floorHeight: 2880, width: 900, going: 250, risers: 18, nosing: 25, cltWel: 0,
-    landingLength: 1000, landingRiser: 0, landingThickness: 40,
+    landingLength: 1000, landingRiser: 0, landingElevationMm: 0, landingThickness: 40,
     landingFrame: 'none', landingFrameWidth: 70, landingFrameDepth: 160,
     landingScrewsPerJoint: 2, landingScrewDiameter: 8, landingScrewLength: 120, landingScrewShearRd: 0,
     landingTimberE: 0, landingTimberFmRd: 0, landingDeflectionRatio: 300,
-    laneGap: 100, returnFlightOffset: 0, treadThickness: 40,
+    laneGap: 100, returnFlightOffset: 0, quarterDepartureOffset: 0, treadThickness: 40,
     windersPerQuarter: 4, turnDirection: 'left', entrySteps: -1, middleSteps: 5, outerShape: 'square',
     stringerDepth: 280, stringerThickness: 50, stringerUpstand: 0,
     stringerLeft: 'housed', stringerRight: 'housed', stringerOverhang: 20,
@@ -85,6 +81,29 @@ const splitCounts = (total, count) => {
   const remainder = total % count;
   return Array.from({ length: count }, (_, i) => base + (i < remainder ? 1 : 0));
 };
+let rustDeriveStair = null;
+let rustCalculateEstimate = null;
+let rustStraightTreads = null;
+let rustStandardLandings = null;
+let rustClosedStringer = null;
+
+// The browser and Tauri WebView share the same Rust/WASM dimension kernel.
+// The JavaScript calculation remains available to Node-based legacy checks.
+export function registerStairCore(derive) {
+  rustDeriveStair = derive;
+}
+export function registerEstimateCore(calculate) {
+  rustCalculateEstimate = calculate;
+}
+export function registerStraightTreadCore(generate) {
+  rustStraightTreads = generate;
+}
+export function registerStandardLandingCore(generate) {
+  rustStandardLandings = generate;
+}
+export function registerClosedStringerCore(generate) {
+  rustClosedStringer = generate;
+}
 const add = (a, b) => ({ x: a.x + b.x, y: a.y + b.y });
 const scale = (a, amount) => ({ x: a.x * amount, y: a.y * amount });
 const rectPoints = (minX, minY, maxX, maxY) => [
@@ -93,24 +112,36 @@ const rectPoints = (minX, minY, maxX, maxY) => [
 ];
 const pointString = points => points.map(point => `${point.x.toFixed(2)},${point.y.toFixed(2)}`).join(' ');
 
-function makeFlights(stair, risers) {
+function makeFlights(stair, risers, height) {
   const family = familyFor(stair.type);
-  const counts = family.flights === 2 && stair.landingRiser > 1 && stair.landingRiser < risers-1
-    ? [stair.landingRiser, risers-stair.landingRiser] : splitCounts(risers, family.flights);
+  const counts = splitCounts(risers, family.flights);
+  const target = Number(stair.landingElevationMm);
+  const fixedElevation = family.flights === 2 && risers >= 4 && target > 0 && target < height;
+  const selected = Number(stair.landingRiser);
+  if (family.flights === 2 && risers >= 4) {
+    if (Number.isInteger(selected) && selected >= 2 && selected <= risers - 2) counts[0] = selected;
+    else if (fixedElevation) counts[0] = clampInt(risers * target / height, 2, risers - 2);
+    counts[1] = risers - counts[0];
+  }
+  const nominalRise = height / risers;
+  const landingElevation = fixedElevation ? target : counts[0] * nominalRise;
   const width = Number(stair.width) || 0;
   const going = Number(stair.going) || 0;
   const landing = Math.max(width, Number(stair.landingLength) || width);
   const gap = Math.max(0, Number(stair.laneGap) || 0);
   const turnX = Math.max(0, counts[0] - 1) * going;
-  const flight = (index, firstRiser, count, origin, direction) => ({
-    index, label: `Vlucht ${index + 1}`, firstRiser, risers: count,
-    treadCount: count - 1, origin, direction
-  });
+  const flight = (index, firstRiser, count, origin, direction) => {
+    const baseElevation = index === 0 ? 0 : landingElevation;
+    const topElevation = index === family.flights - 1 ? height : landingElevation;
+    const rise = fixedElevation ? (topElevation - baseElevation) / count : nominalRise;
+    return { index, label: `Vlucht ${index + 1}`, firstRiser, risers: count,
+      treadCount: count - 1, origin, direction, baseElevation, topElevation, rise };
+  };
   if (family.flights === 1) return [flight(0, 0, counts[0], { x: 0, y: 0 }, { x: 1, y: 0 })];
   const mirror=stair.turnDirection==='right' ? -1 : 1;
   if (stair.type === 'quarter_turn') return [
     flight(0, 0, counts[0], { x: 0, y: 0 }, { x: 1, y: 0 }),
-    flight(1, counts[0], counts[1], { x: turnX + width / 2, y: mirror*(landing - width / 2) }, { x: 0, y: mirror })
+    flight(1, counts[0], counts[1], { x: turnX + width / 2, y: mirror*(landing + (Number(stair.quarterDepartureOffset)||0) - width / 2) }, { x: 0, y: mirror })
   ];
   if (stair.type === 'landing') return [
     flight(0, 0, counts[0], { x: 0, y: 0 }, { x: 1, y: 0 }),
@@ -124,12 +155,13 @@ function makeFlights(stair, risers) {
 
 export function deriveStair(stair) {
   if (isWinder(stair.type)) return deriveWinder(stair, familyFor(stair.type));
+  if (rustDeriveStair) return rustDeriveStair(stair);
   const risers = clampInt(stair.risers, 2, 80);
   const height = Number(stair.floorHeight) || 0;
   const going = Number(stair.going) || 0;
   const width = Number(stair.width) || 0;
   const family = familyFor(stair.type);
-  const flights = makeFlights(stair, risers);
+  const flights = makeFlights(stair, risers, height);
   const treadCount = flights.reduce((sum, flight) => sum + flight.treadCount, 0);
   const landingLength = family.flights > 1 ? Math.max(width, Number(stair.landingLength) || width) : 0;
   // Follow the midline between flights using right-angle turns at the landing.
@@ -139,13 +171,15 @@ export function deriveStair(stair) {
   // Cross halfway along the platform shared by both flights. Measure from
   // the incoming station to the crossing, then back to the departing one.
   const crossingStation=(Math.max(0,returnOffset)+landingLength)/2;
-  const landingTravel=crossingStation+traverse+(crossingStation-returnOffset);
+  const landingTravel=stair.type==='quarter_turn'
+    ? width/2+flights[1].origin.y*flights[1].direction.y
+    : crossingStation+traverse+(crossingStation-returnOffset);
   const totalRun = treadCount * going + landingTravel;
   const rise = risers ? height / risers : 0;
-  const flightHeights = flights.map(flight => flight.risers * rise);
+  const flightHeights = flights.map(flight => flight.topElevation - flight.baseElevation);
   return {
     family, risers, treadCount, flightCount: flights.length,
-    flightRisers: flights.map(flight => flight.risers), flightHeights,
+    flightRisers: flights.map(flight => flight.risers), flightHeights, flightRises: flights.map(flight => flight.rise),
     rise, totalRun, landingTravel, clearWidth:width-2*Number(stair.stringerThickness),
     pitch: Math.atan2(rise, going) * 180 / Math.PI, flights
   };
@@ -157,10 +191,10 @@ export function stairForSystem(stair, structureType = 'timber') {
   if (structureType === 'timber') return stair;
   const cltWel = structureType === 'clt' ? stair.cltWel : 0;
   return {
-    ...stair, riserJoint:'butt', wel:cltWel || null, returnFlightOffset:0,
+    ...stair, floorNosing:false, riserJoint:'butt', wel:cltWel || null, returnFlightOffset:0, quarterDepartureOffset:0,
     ...(cltWel ? {riserBoards:'none'} : {}),
     stringerUpstand:0, stringerFootExtension:0, stringerTopFinish:'plumb',
-    landingStringerJoint:'deck', landingCurveSide:'none', winderCurveSide:'none',
+    landingStringerJoint:'deck', landingCurveSide:'none', winderCurveSide:'none', winderStringerProfile:'automatic',singleQuarterModel:'automatic',
     lowerNewelEnabled:false, upperNewelEnabled:false
   };
 }
@@ -188,9 +222,9 @@ export function generateStairGeometry(stair, options) {
   const physicalRun=effectiveDepth+rearSeat;
   const manualInset=stair.wel!=null && stair.riserBoards==='closed' && stair.riserPosition==='manual'
     ? Number(stair.riserTopInset)+Number(stair.riserBottomInset) : 0;
-  const treads = [];
+  const treads = rustStraightTreads ? rustStraightTreads(stair, dimensions) : [];
   const stringers = [];
-  const landings = [];
+  const landings = rustStandardLandings ? rustStandardLandings(stair, dimensions) : [];
 
   const addLanding = (id, points, level) => {
     const length = Math.max(...points.map(point => point.x)) - Math.min(...points.map(point => point.x));
@@ -203,7 +237,7 @@ export function generateStairGeometry(stair, options) {
       const q=points[(i+1)%points.length];
       return sum+p.x*q.y-p.y*q.x;
     },0))/2;
-    landings.push({ id, level, elevation: level * dimensions.rise, length, width: boardWidth, thickness: landingThickness,
+    landings.push({ id, level, elevation: dimensions.flights[0].topElevation, length, width: boardWidth, thickness: landingThickness,
       area, volume: area * landingThickness / 1e9, blankVolume:length*boardWidth*landingThickness/1e9,
       points:actual, svgPoints: pointString(actual) });
   };
@@ -211,28 +245,34 @@ export function generateStairGeometry(stair, options) {
   const firstEnd = Math.max(0, firstFlight.risers - 1) * going;
   const nose = Number(stair.nosing) || 0;
   const landingEntry = stair.wel == null ? Math.min(firstEnd, firstEnd - nose) : firstEnd - nose;
-  const outgoingAllowance = Math.max(0,(Number(stair.riserThickness) || 0)+rearOffset-nose);
-  if (rearFixed && dimensions.flights.length===2) {
-    addLanding(`${stair.mark}-LB-01`,rearFixedLandingPoints(stair,firstEnd,width,landingLength,laneGap,dimensions.flights[1].origin.x),firstFlight.risers);
-  } else if (stair.type === 'quarter_turn') {
-    addLanding(`${stair.mark}-LB-01`, rectPoints(landingEntry, -width / 2, firstEnd + width, landingLength - width / 2 + outgoingAllowance), firstFlight.risers);
-  } else if (stair.type === 'landing') {
-    addLanding(`${stair.mark}-LB-01`, rectPoints(landingEntry, -width / 2, firstEnd + landingLength + outgoingAllowance, width / 2), firstFlight.risers);
-  } else if (stair.type === 'half_turn') {
-    const returnStart=dimensions.flights[1].origin.x;
-    const outgoingEdge=returnStart+nose-rearOffset-(stair.wel!=null && stair.riserBoards!=='closed' ? 0 : Number(stair.riserThickness)||0);
-    const farY=width+laneGap+width/2;
-    let points=rectPoints(Math.min(landingEntry,outgoingEdge),-width/2,firstEnd+landingLength,farY);
-    if(outgoingEdge>=firstEnd+landingLength){
-      points=rectPoints(landingEntry,-width/2,firstEnd+landingLength,(width+laneGap)/2);
-    } else if((stair.wel!=null || returnStart!==firstEnd) && Math.abs(landingEntry-outgoingEdge)>1e-7){
-      // The two lanes share a landing but run in opposite directions. Split
-      // their front edges midway through the gap so both nosings stay true.
-      const splitY=(width+laneGap)/2;
-      points=[{x:landingEntry,y:-width/2},points[1],points[2],{x:outgoingEdge,y:farY},
-        {x:outgoingEdge,y:splitY},{x:landingEntry,y:splitY}];
+  const boardThickness = stair.riserBoards==='closed' ? Number(stair.riserThickness)||0 : 0;
+  const outgoingAllowance = Math.max(0,boardThickness+rearOffset-nose);
+  // The departure edge follows the actual second flight, also for a shortened
+  // quarter landing. Work in the unmirrored plan until addLanding().
+  const quarterLength = stair.type==='quarter_turn' ? dimensions.landingTravel : landingLength;
+  if (!rustStandardLandings) {
+    if (rearFixed && dimensions.flights.length===2) {
+      addLanding(`${stair.mark}-LB-01`,rearFixedLandingPoints(stair,firstEnd,width,quarterLength,laneGap,dimensions.flights[1].origin.x),firstFlight.risers);
+    } else if (stair.type === 'quarter_turn') {
+      addLanding(`${stair.mark}-LB-01`, rectPoints(landingEntry, -width / 2, firstEnd + width, quarterLength - width / 2 + outgoingAllowance), firstFlight.risers);
+    } else if (stair.type === 'landing') {
+      addLanding(`${stair.mark}-LB-01`, rectPoints(landingEntry, -width / 2, firstEnd + landingLength + outgoingAllowance, width / 2), firstFlight.risers);
+    } else if (stair.type === 'half_turn') {
+      const returnStart=dimensions.flights[1].origin.x;
+      const outgoingEdge=returnStart+nose-rearOffset-boardThickness;
+      const farY=width+laneGap+width/2;
+      let points=rectPoints(Math.min(landingEntry,outgoingEdge),-width/2,firstEnd+landingLength,farY);
+      if(outgoingEdge>=firstEnd+landingLength){
+        points=rectPoints(landingEntry,-width/2,firstEnd+landingLength,(width+laneGap)/2);
+      } else if((stair.wel!=null || returnStart!==firstEnd) && Math.abs(landingEntry-outgoingEdge)>1e-7){
+        // The two lanes share a landing but run in opposite directions. Split
+        // their front edges midway through the gap so both nosings stay true.
+        const splitY=(width+laneGap)/2;
+        points=[{x:landingEntry,y:-width/2},points[1],points[2],{x:outgoingEdge,y:farY},
+          {x:outgoingEdge,y:splitY},{x:landingEntry,y:splitY}];
+      }
+      addLanding(`${stair.mark}-LB-01`,points,firstFlight.risers);
     }
-    addLanding(`${stair.mark}-LB-01`,points,firstFlight.risers);
   }
   const frameAssemblies=landings.map(landing=>buildLandingFrame(landing,stair));
   const landingFrame=frameAssemblies.flatMap(frame=>frame.members);
@@ -242,7 +282,7 @@ export function generateStairGeometry(stair, options) {
 
   for (const flight of dimensions.flights) {
     const normal = { x: -flight.direction.y, y: flight.direction.x };
-    for (let step = 0; step < flight.treadCount; step++) {
+    if (!rustStraightTreads) for (let step = 0; step < flight.treadCount; step++) {
       const nose = Number(stair.nosing) || 0;
       const center = add(add(flight.origin, scale(flight.direction, step*going-nose-frontLip+physicalRun/2)),scale(normal,treadOffset));
       const halfRun = scale(flight.direction, physicalRun / 2);
@@ -258,7 +298,7 @@ export function generateStairGeometry(stair, options) {
         add(add(center, scale(halfRun, -1)), halfWidth)
       ];
       treads.push({ id: `${stair.mark}-TD-${String(treads.length + 1).padStart(2, '0')}`,
-        flightIndex: flight.index, step: step + 1, level, elevation: level * dimensions.rise,
+        flightIndex: flight.index, step: step + 1, level, elevation: flight.baseElevation + (step + 1) * flight.rise,
         frontEdge: [corners[0], corners[3]], area: physicalRun * treadWidth,
         goingAtWalkline: going, depthAtWalkline: visibleRun, narrowDepth: visibleRun,
         length: physicalRun, width: treadWidth, thickness,
@@ -271,7 +311,7 @@ export function generateStairGeometry(stair, options) {
     const upstand=Number(stair.stringerUpstand)||0;
     const frameFoot=onFrame && flight.index===1;
     const deckDepth=landings[0]?.thickness??thickness;
-    const available=Math.max(0,Math.min(1,(depth-upstand)/dimensions.rise));
+    const available=Math.max(0,Math.min(1,(depth-upstand)/flight.rise));
     const bearingEntry=1-available+Math.min(available/2,stringerThickness/going);
     // The level sole bears on the rim beneath the decking. Extend the toe
     // uphill/downhill datum only as far as required to reach this lower plane.
@@ -280,17 +320,36 @@ export function generateStairGeometry(stair, options) {
       const bearing=Math.min(going/2,stringerThickness);
       const rimFront=Math.max(...landingFrame.flatMap(member=>member.points.map(p=>
         (p.x-flight.origin.x)*flight.direction.x+(p.y-flight.origin.y)*flight.direction.y)));
-      const toLevel=Math.max(0,1+(upstand+deckDepth-depth)/dimensions.rise)+bearing/going;
+      const toLevel=Math.max(0,1+(upstand+deckDepth-depth)/flight.rise)+bearing/going;
       const toRim=(bearing-nose-rimFront)/going;
-      frameEntry=Math.max(0,Math.min(1+(upstand+deckDepth-1)/dimensions.rise,Math.max(toLevel,toRim)));
+      frameEntry=Math.max(0,Math.min(1+(upstand+deckDepth-1)/flight.rise,Math.max(toLevel,toRim)));
     }
     const entry=flight.index===0 ? 0 : frameFoot ? frameEntry : rearFixed ? bearingEntry : 1;
+    const floorBoard=stair.floorNosing && supportsFloorNosing(stair) && flight===dimensions.flights.at(-1);
     const endStation = onFrame && flight.index===0 && landingFrame.length ?
       Math.min(...landingFrame.flatMap(m=>m.points.map(p=>p.x))) :
-      flight.treadCount * going - (Number(stair.nosing) || 0) + rearOffset;
+      flight.treadCount * going - (Number(stair.nosing) || 0) + rearOffset +
+        (floorBoard ? stair.riserThickness : 0);
+    if (rustClosedStringer && !cutLeft && !cutRight) {
+      const support=flight.index===0 ? 0 : flight.baseElevation -
+        (frameFoot || !rearFixed ? deckDepth : 0);
+      for (const side of [-1, 1]) {
+        const raw=rustClosedStringer({stair,flight,side,normal,entry,endStation,support,floorBoard});
+        const beam=finishTimberStringer(raw,stair,{foot:flight.index===0,head:flight.index===dimensions.flightCount-1});
+        stringers.push(onFrame && flight.index===0 && usesLaminatedSide(stair,side) && !beam.endTreatmentIssue
+          ? laminatedBeam(beam,stair) : beam);
+      }
+      continue;
+    }
     const startStation = -entry*going - (Number(stair.nosing)||0);
     const run = endStation-startStation;
-    const beamRise = (flight.treadCount+entry) * dimensions.rise;
+    // On a closed straight flight the arris stays parallel to successive
+    // noses until the fixed plumb end. A floor nosing extends it to the back
+    // of the closing board. The optional flush cut is made on this blank.
+    const headRun = floorBoard ? rearOffset + stair.riserThickness
+      : stair.type === 'straight' && stair.riserBoards === 'closed' ? rearOffset : 0;
+    const extraRise = going > 0 ? headRun * flight.rise / going : 0;
+    const beamRise = (flight.treadCount+entry) * flight.rise + extraRise;
     const length = Math.hypot(run, beamRise);
     // The visible ends are plumb cuts at the tread/landing interfaces. A
     // square cut normal to the pitch leaves a projecting tip at either end.
@@ -300,16 +359,16 @@ export function generateStairGeometry(stair, options) {
     const down = { x: flight.direction.x * axis.z, y: flight.direction.y * axis.z, z: -Math.hypot(axis.x, axis.y) };
     for (const side of [-1, 1]) {
       if ((side>0?cutLeft:cutRight)) {
-        stringers.push(makeCutStringer(stair,flight,side,normal,dimensions.rise));
+        stringers.push(makeCutStringer(stair,flight,side,normal));
         continue;
       }
       const beamStart = add(add(flight.origin,scale(flight.direction,-entry*going)), scale(normal, side * (width / 2 - stringerThickness / 2)));
-      const origin = { ...add(beamStart, scale(down, depth / 2)), z: (flight.firstRiser + 1-entry) * dimensions.rise + upstand + down.z * depth / 2 };
+      const topStart = flight.baseElevation + (1 - entry) * flight.rise + upstand;
+      const origin = { ...add(beamStart, scale(down, depth / 2)), z: topStart + down.z * depth / 2 };
       const frame = { origin, axis, sideAxis: { ...normal, z: 0 }, down };
-      const topStart = (flight.firstRiser + 1 - entry) * dimensions.rise + upstand;
-      const topEnd = (flight.firstRiser + flight.risers) * dimensions.rise + upstand;
+      const topEnd = flight.topElevation + upstand + extraRise;
       const verticalDepth = depth * length / run;
-      const support = flight.index===0 ? 0 : flight.firstRiser*dimensions.rise -
+      const support = flight.index===0 ? 0 : flight.baseElevation -
         (frameFoot || !rearFixed ? deckDepth : 0);
       const bottomStart = Math.max(topStart - verticalDepth, support);
       const bottomEnd = Math.max(topEnd - verticalDepth, support);
@@ -401,6 +460,7 @@ export function generateStairGeometry(stair, options) {
 }
 
 export function calculateEstimate(geometry, estimate = starterProject.estimate, cncAllowance = 0) {
+  if (rustCalculateEstimate) return rustCalculateEstimate(geometry, estimate, cncAllowance);
   const blankVolume = (geometry.blankVolume ?? geometry.volume) + (estimate.treadStock === 'cnc' ? cncAllowance : 0);
   const materialVolume = blankVolume * Math.max(1, Number(estimate.wasteFactor) || 1);
   const materials = materialVolume * Math.max(0, Number(estimate.timberPricePerM3) || 0);
@@ -466,8 +526,11 @@ export function inspectStair(model, geometry) {
       addFinding('error','Wangvoet mist het bordes',beam.id+' heeft geen oplegvlak op de bordesplaat. Vergroot de wanghoogte of pas de bordeslengte of tredepositie aan.','Geometrische invoer');
     }
   }
-  if (d.rise > 0) addFinding('ok', 'Optrede gelijk verdeeld', `${d.risers} gelijke optredes van ${d.rise.toFixed(1)} mm, verdeeld over ${d.flightCount} vlucht${d.flightCount === 1 ? '' : 'en'}.`, 'Geometrische berekening');
-  if (p.id !== 'UNSET') {
+  const differentRises = d.flightRises.some(rise => Math.abs(rise - d.flightRises[0]) > 1e-7);
+  if (differentRises) addFinding('info', 'Optrede per vlucht',
+    d.flights.map(f => `${f.label} heeft ${f.risers} optredes van ${f.rise.toFixed(1)} mm`).join('. ') + '.', 'Geometrische berekening');
+  else if (d.rise > 0) addFinding('ok', 'Optrede gelijk verdeeld', `${d.risers} gelijke optredes van ${d.rise.toFixed(1)} mm, verdeeld over ${d.flightCount} vlucht${d.flightCount === 1 ? '' : 'en'}.`, 'Geometrische berekening');
+  if (p.minWidth) {
     if (stair.width < p.minWidth) addFinding('error', 'Trapbreedte kleiner dan profielminimum', `${stair.width} mm is minder dan ${p.minWidth} mm. De Bbl-maat betreft de volle trapbreedte inclusief trapbomen.`, p.article);
     else addFinding('ok', 'Trapbreedte voldoet aan profielgrens', `${stair.width} mm ≥ ${p.minWidth} mm.`, p.article);
     if (isWinder(stair.type)) {
@@ -482,47 +545,73 @@ export function inspectStair(model, geometry) {
         addFinding(fits ? 'ok' : 'error', label, `${worst.id} heeft de kleinste maat: ${worst[field].toFixed(1)} mm, loodrecht op de voorrand. Profielminimum ${limit} mm.`, p.article);
       };
       compare('goingAtWalkline', 'Aantrede bij de klimlijn', p.minGoing);
-      compare('depthAtWalkline', 'Tredevlak bij de klimlijn', p.minTreadDepth);
-      addFinding(d.walklineClearance + 1e-7 >= 300 ? 'ok' : 'error', 'Afstand van de klimlijn tot de trederand',
-        `Kleinste afstand tot de zijkant van het gemodelleerde tredevlak: ${d.walklineClearance.toFixed(1)} mm. Profielminimum 300 mm.`, p.article);
-      addFinding('info', 'Smalle einde beoordelen', 'Controleer de minimale tredevlakmaat van 50 mm loodrecht op de voorrand. Het tredeblad geeft de lengte langs de wang.', p.article);
+      if (p.minTreadDepth) compare('depthAtWalkline', 'Tredevlak bij de klimlijn', p.minTreadDepth);
+      addFinding(d.walklineClearance + 1e-7 >= p.minWalkline ? 'ok' : 'error', 'Afstand van de klimlijn tot de trederand',
+        `Kleinste afstand tot de zijkant van het gemodelleerde tredevlak: ${d.walklineClearance.toFixed(1)} mm. Profielminimum ${p.minWalkline} mm.`, p.article);
+      if (p.minEnd) addFinding('info', 'Smalle einde beoordelen', `Controleer de minimale tredevlakmaat van ${p.minEnd} mm loodrecht op de voorrand. Het tredeblad geeft de lengte langs de wang.`, p.article);
     } else {
       const compare = (label, value, limit) => addFinding(value < limit ? 'error' : 'ok',
         label, `${value} mm ter plaatse van de klimlijn. Profielminimum ${limit} mm.`, p.article);
       compare('Aantrede', Number(stair.going), p.minGoing);
-      const {treads} = geometry ?? generateStairGeometry(stair);
-      compare('Tredevlak', Math.min(...treads.map(t=>t.depthAtWalkline)), p.minTreadDepth);
+      if (p.minTreadDepth) {
+        geometry ??= generateStairGeometry(stair, {projectIsometric:false});
+        const {treads} = geometry;
+        compare('Tredevlak', Math.min(...treads.map(t=>t.depthAtWalkline)), p.minTreadDepth);
+      }
     }
-    if (d.rise > p.maxRise) addFinding('error', 'Optrede groter dan profielmaximum', `${d.rise.toFixed(1)} mm is meer dan ${p.maxRise} mm.`, p.article);
-    else addFinding('ok', 'Optrede voldoet aan profielgrens', `${d.rise.toFixed(1)} mm ≤ ${p.maxRise} mm.`, p.article);
-    if (d.flightHeights.some(height => height > p.maxFlightHeight)) addFinding('error', 'Hoogteverschil trap groter dan profielmaximum', `Een vlucht overbrugt meer dan ${p.maxFlightHeight} mm.`, p.article);
-    else addFinding('ok', 'Hoogteverschil blijft binnen profielmaximum', `Geen vlucht overbrugt meer dan ${p.maxFlightHeight} mm.`, p.article);
+    for (const flight of differentRises ? d.flights : d.flights.slice(0, 1)) {
+      const location = differentRises ? ` (${flight.label})` : '';
+      if (flight.rise > p.maxRise) addFinding('error', 'Optrede groter dan profielmaximum' + location, `${flight.rise.toFixed(1)} mm is meer dan ${p.maxRise} mm.`, p.article);
+      else addFinding('ok', 'Optrede voldoet aan profielgrens' + location, `${flight.rise.toFixed(1)} mm ≤ ${p.maxRise} mm.`, p.article);
+    }
+    if (p.flightHeightDependsOnUse) {
+      const height = Math.max(...d.flightHeights);
+      addFinding('info', 'Hoogteverschil afhankelijk van gebruiksfunctie', `Grootste hoogteverschil per vlucht: ${height.toFixed(1)} mm. Controleer in tabel 4.24 of de grens van ${p.maxFlightHeight} mm geldt voor de gebruiksfunctie. De industriefunctie, overige gebruiksfunctie en een bouwwerk geen gebouw zijnde zijn uitgezonderd.`, 'Bbl tabel 4.24 en art. 4.26 lid 2');
+    } else if (p.maxFlightHeight && d.flightHeights.some(height => height > p.maxFlightHeight)) addFinding('error', 'Hoogteverschil trap groter dan profielmaximum', `Een vlucht overbrugt meer dan ${p.maxFlightHeight} mm.`, p.article);
+    else if (p.maxFlightHeight) addFinding('ok', 'Hoogteverschil blijft binnen profielmaximum', `Geen vlucht overbrugt meer dan ${p.maxFlightHeight} mm.`, p.article);
     if (regulatory.headroom !== null && regulatory.headroom !== undefined && regulatory.headroom !== '' && Number.isFinite(Number(regulatory.headroom))) {
       if (Number(regulatory.headroom) < p.minHeadroom) addFinding('error', 'Vrije hoogte kleiner dan profielminimum', `${regulatory.headroom} mm is minder dan ${p.minHeadroom} mm.`, p.article);
       else addFinding('ok', 'Vrije hoogte voldoet aan profielgrens', `${regulatory.headroom} mm ≥ ${p.minHeadroom} mm.`, p.article);
     } else addFinding('info', 'Vrije hoogte niet getoetst', `Voer vrije hoogte in of koppel gebouwcontext; profielgrens is ${p.minHeadroom} mm.`, p.article);
     if (d.flightCount > 1) {
-      const landingWidth = stair.type === 'half_turn' ? 2 * Number(stair.width) + Number(stair.laneGap ?? 0) : Number(stair.width);
-      const landingFits = landingWidth >= 800 && Number(stair.landingLength) >= 800;
-      addFinding(landingFits ? 'ok' : 'error', 'Tussenbordes', landingFits ? 'Het gemodelleerde tussenbordes biedt ruimte voor 800 × 800 mm.' : 'De gemodelleerde bordesplaat biedt onvoldoende ruimte voor 800 × 800 mm.', 'Bbl art. 4.27');
+      const exceedsHeight = p.maxFlightHeight != null && stair.floorHeight > p.maxFlightHeight;
+      if (!exceedsHeight) {
+        addFinding('info', 'Tussenbordes', 'De totale hoogte vraagt volgens dit profiel geen tussenbordes. Een vrijwillig tussenvlak mag als diepe trede worden beoordeeld. Eindigt hier een afzonderlijke trap, controleer dan de aansluitende vloer over de hele trapbreedte.', p.landingArticle);
+      } else {
+        geometry ??= generateStairGeometry(stair, {projectIsometric:false});
+        const deck = geometry.landings[0];
+        const requiredSize = `${p.landing} × ${p.landing} mm`;
+        const tooSmall = Math.min(deck.length, deck.width) + 1e-7 < p.landing;
+        const envelope = `Buitenmaten bordesplaat ${deck.length.toLocaleString('nl-NL')} × ${deck.width.toLocaleString('nl-NL')} mm.`;
+        const application = p.flightHeightDependsOnUse ? ' Controleer of artikel 4.26 lid 2 is aangewezen voor deze gebruiksfunctie.' : '';
+        const detail = tooSmall
+          ? ` Een vrij vloervlak van ${requiredSize} past niet binnen deze plaat. Controleer of een aansluitende gebouwvloer de benodigde ruimte levert.`
+          : ` Meet het vrije vloervlak van ${requiredSize} en de aansluiting over de volle trapbreedte in de gebouwplattegrond.`;
+        addFinding(tooSmall && !p.flightHeightDependsOnUse ? 'error' : 'info', 'Tussenbordes', envelope + application + detail, p.landingArticle);
+      }
     }
     const { upperLandingWidth, upperLandingDepth } = model.building ?? {};
     const known = value => value !== null && value !== undefined && value !== '' && Number.isFinite(Number(value));
-    const tooSmall = [upperLandingWidth, upperLandingDepth].some(value => known(value) && Number(value) < 800);
+    const tooSmall = [upperLandingWidth, upperLandingDepth].some(value => known(value) && Number(value) < p.landing);
     if (tooSmall || [upperLandingWidth, upperLandingDepth].every(known)) {
-      addFinding(tooSmall ? 'error' : 'ok', 'Bovenbordes volgens projectinvoer', tooSmall ? 'Een opgegeven zijde is kleiner dan 800 mm.' : `Opgegeven bovenbordes ${upperLandingWidth} × ${upperLandingDepth} mm. De profielgrens is 800 × 800 mm.`, 'Bbl art. 4.27');
+      const floorSize = tooSmall ? `Een opgegeven zijde is kleiner dan ${p.landing} mm.` : `Opgegeven bovenbordes ${upperLandingWidth} × ${upperLandingDepth} mm. De profielgrens is ${p.landing} × ${p.landing} mm.`;
+      addFinding(tooSmall ? 'error' : 'ok', 'Bovenbordes volgens projectinvoer', floorSize + ' Controleer op de gebouwplattegrond of de vloer over de volle breedte aansluit op de bovenste trede.', p.landingArticle);
     } else {
-      addFinding('info', 'Bovenbordes onvolledig ingemeten', 'Vul de breedte en diepte van de vrije ruimte op de bovenliggende vloer in.', 'Bbl art. 4.27');
+      addFinding('info', 'Bovenbordes onvolledig ingemeten', 'Vul de breedte en diepte van de vrije ruimte op de bovenliggende vloer in en controleer de aansluiting over de volle trapbreedte.', p.landingArticle);
     }
     addFinding('info', 'Trapgatfit niet volledig beoordeeld', 'De sparingspositie, constructiedikte en vrije-hoogtecontour moeten in gebouwcontext worden gecontroleerd.', 'Gebouwcontext ontbreekt');
     addFinding('info', 'Toepassingsbereik controleren', `Actief profiel: ${p.label}. Controleer gebruiksfunctie, nieuwbouw/verbouw, vluchtroute, projectafwijkingen en eventuele maatwerkregels.`, p.article);
+  } else if (p.id === 'NL_RENOVATION') {
+    addFinding('info', 'Rechtens verkregen niveau vaststellen', 'Leg de rechtmatig aanwezige maatvoering vóór de ingreep vast en bepaal per gewijzigd onderdeel het vereiste niveau volgens artikel 5.4 en 5.5 en de toepasselijke uitzonderingen. De numerieke vergelijking blijft open.', p.article);
   } else addFinding('info', 'Geen normprofiel gekozen', 'Er worden alleen geometrische invoercontroles uitgevoerd; er is geen normatieve toetsstatus.', 'Profielinstelling');
-  if (model.engineering && (model.engineering.use === 'escape-only') !== (p.id === 'NL_NEW_EGRESS')) {
+  if (p.maxFlightHeight && model.engineering && (model.engineering.use === 'escape-only') !== (p.id === 'NL_NEW_EGRESS')) {
     addFinding('error', 'Gebruiksdoel en maatprofiel verschillen', 'Stem het gebruik in Engineering af op het Bbl-maatprofiel voor uitsluitend ontvluchten. De getoonde maatvergelijkingen gebruiken het gekozen profiel.', 'Gebruiksdoel en profiel');
   }
   addFinding('info', 'Constructieve verificatie open', 'Controleer sterkte, doorbuiging, verbindingen, materiaalgegevens en belastingscombinaties. Engineering toont de lastwerking voor de ingevoerde oplegging.', 'Eurocodes / projectberekening');
   if (model.engineering && model.engineering.structureType !== 'timber') {
     addFinding('info', 'Engineering van tredesysteem', 'De contouren beschrijven de reserveringsruimte van de trap. Leg de productopbouw, opleggingen en projectspecifieke verificaties vast in Engineering.', 'Engineeringdossier');
+  } else if(isAaQuarter(stair)) {
+    addFinding('info','Bewerkingen van de AA-kwarttrap','Open het tredeblad voor de zaagcontour met insteekkoppen. Het gecombineerde wangprogramma op het wangblad freest de bijbehorende huizen en de buitencontour.','Werkvoorbereiding');
   } else addFinding('info', 'Werkplaatsstatus: concept', ['housed','full-contour'].includes(model.joinery?.type)
     ? 'Bekijk per wang het freesvlak, de passing en de CNC-opspanning. Materiaalkeuze, machinebereik en opspanning vereisen beoordeling in de werkplaats.'
     : 'Dit project bevat de zichtcontour van de treden. Activeer de tredeverbinding onder Wangbladen om de insteeklippen uit te werken.', 'Werkvoorbereiding');
@@ -536,21 +625,20 @@ export function elevationPath(stair, width = 820, height = 520, d = deriveStair(
   const ox = pad.left;
   const oy = height - pad.bottom;
   const pts = [`M ${ox} ${oy}`];
-  let riseIndex = 0;
   let station = 0;
   for (const flight of d.flights) {
     for (let i = 0; i < flight.risers; i++) {
       const treadStation = d.walklineStations?.[i] ?? (station + i * Number(stair.going));
       const x = ox + treadStation * sx;
-      const y = oy - (riseIndex + 1) * d.rise * sy;
+      const elevation = i === flight.risers - 1 ? flight.topElevation : flight.baseElevation + (i + 1) * flight.rise;
+      const y = oy - elevation * sy;
       pts.push(`L ${x} ${y}`);
       if (i < flight.treadCount) pts.push(`L ${ox + (d.walklineStations?.[i+1] ?? treadStation + Number(stair.going)) * sx} ${y}`);
-      riseIndex++;
     }
     station += flight.treadCount * Number(stair.going);
     if (flight.index < d.flightCount - 1) {
       station += d.landingTravel;
-      const y = oy - riseIndex * d.rise * sy;
+      const y = oy - flight.topElevation * sy;
       pts.push(`L ${ox + station * sx} ${y}`);
     }
   }

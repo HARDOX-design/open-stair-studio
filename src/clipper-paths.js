@@ -45,7 +45,7 @@ function edgeDistance(p,a,b) {
   return Math.hypot(p.x-a.x-t*dx,p.y-a.y-t*dy);
 }
 
-export function compensatedProfilePath(contour,radius,reliefCentres=[]) {
+export function compensatedProfilePath(contour,radius,reliefCentres=[],maxCornerStock=.025) {
   const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
   // Rounded offset joins preserve sharp external corners without dogbones
   // in the nominal pressure faces. Clipper rounds the number of arc
@@ -63,7 +63,7 @@ export function compensatedProfilePath(contour,radius,reliefCentres=[]) {
     ...reliefCentres.map(q=>distance(p,q)));
   for(const [i,p] of contour.entries()) {
     const q=contour[(i+1)%contour.length];
-    if(Math.max(nearest(p),nearest({x:(p.x+q.x)/2,y:(p.y+q.y)/2}))>radius+.025)
+    if(Math.max(nearest(p),nearest({x:(p.x+q.x)/2,y:(p.y+q.y)/2}))>radius+maxCornerStock)
       throw new Error('De frees bereikt een binnenhoek van deze contour onvoldoende. Kies een kleinere diameter.');
     for(let j=0;j<loop.length;j++) {
       const a=loop[j],b=loop[(j+1)%loop.length];

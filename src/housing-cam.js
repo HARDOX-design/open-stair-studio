@@ -101,10 +101,10 @@ export function insideFinishedContour(mouth, contour) {
 }
 
 function fixtureFace(stock) {
-  if(!stock.laminated) return convexLoop(stock.outline,'Binnenvlak');
+  if(!stock.laminated && !stock.sawn) return convexLoop(stock.outline,'Binnenvlak');
   if(stock.outline.length<3 || stock.outline.some(p=>!Number.isFinite(p.x)||!Number.isFinite(p.y)) ||
       !stock.partContour?.length || Math.abs(area(stock.outline))<.001)
-    throw new Error('De contour van de gelamineerde boom is ongeldig.');
+    throw new Error('De contour van de trapboom is ongeldig.');
   return convexLoop([{x:0,y:0},{x:stock.length,y:0},{x:stock.length,y:stock.width},{x:0,y:stock.width}],'Opspanvlak');
 }
 
@@ -145,11 +145,24 @@ function planPocket(pocket, face, stock, cam) {
   if (!Number.isFinite(depth) || depth <= 0 || depth >= stock.thickness || depth > cam.fluteLength) {
     throw new Error(`${pocket.id}: infreesdiepte moet binnen de snijlengte en de wangdikte vallen.`);
   }
-  if(pocket.fullContour) return planFullPocket(pocket,stock,cam);
+  if(pocket.fullContour) {
+    const op=planFullPocket(pocket,stock,cam);
+    for(const guard of stock.rebateGuards??[]){
+      if(depth<=guard.depth+.000001)continue;
+      // An open runout can pass above the existing rebate. Deeper cutting
+      // must leave its bearing surface intact, including the dogbone arcs.
+      const path=[...op.raster,...op.finish];
+      const radius=cam.toolDiameter/2;
+      if(path.some((b,i)=>i>0 && (insideFinishedContour([b],guard.outline) ||
+          guard.outline.some((p,j)=>segmentGap(p,guard.outline[(j+1)%guard.outline.length],path[i-1],b)<radius-.001))))
+        throw new Error(pocket.id+' · de freesbaan doorbreekt de oplegging in de kopsponning. Verklein de huisdiepte of vergroot de sponningdiepte.');
+    }
+    return op;
+  }
   if (pocket.openEdge) throw new Error(`${pocket.id}: een randopen huis vereist een aparte opspanning en bewerking.`);
   const loop = convexLoop(pocket.contour,pocket.id);
   if (loop.points.some(p => clearance(face.planes,p) < -EPS)) throw new Error(`${pocket.id}: het huis valt buiten het binnenvlak.`);
-  if ((pocket.riserId || stock.laminated) && stock.partContour && !insideFinishedContour(loop.points,stock.partContour))
+  if ((pocket.riserId || stock.laminated || stock.sawn) && stock.partContour && !insideFinishedContour(loop.points,stock.partContour))
     throw new Error(`${pocket.id}: de groef doorsnijdt de afgewerkte buitencontour.`);
   // Tolerance compensates the final coordinate rounding to 4 decimal places.
   const radius = cam.toolDiameter/2;
@@ -190,7 +203,7 @@ function planPocket(pocket, face, stock, cam) {
     }
   }
   const passes = Math.ceil(depth/cam.stepDown);
-  if(stock.laminated) {
+  if(stock.laminated || stock.sawn) {
     const sweeps=ring.map((p,i)=>[p,ring[(i+1)%ring.length]]);
     for(const [i,end] of relief.entries()) sweeps.push([ring[i],end]);
     if(stock.partContour.some((p,i)=>sweeps.some(([a,b])=>segmentGap(p,stock.partContour[(i+1)%stock.partContour.length],a,b)<radius-.001)))

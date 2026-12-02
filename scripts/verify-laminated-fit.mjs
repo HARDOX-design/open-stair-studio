@@ -124,8 +124,8 @@ function checkRoute(head,operation,job,diameter) {
   }
 }
 
-function checkCase(turnDirection=source.stair.turnDirection,landingCurveSide=source.stair.landingCurveSide,radius=source.stair.landingCurveRadius,tail=source.stair.landingCurveTail,nosing=source.stair.nosing) {
-  const stair={...source.stair,nosing,turnDirection,landingCurveSide,landingCurveRadius:radius,landingCurveTail:tail,landingLamellaThickness:6};
+function checkCase(turnDirection=source.stair.turnDirection,landingCurveSide=source.stair.landingCurveSide,radius=source.stair.landingCurveRadius,tail=source.stair.landingCurveTail,nosing=source.stair.nosing,landingElevationMm=0) {
+  const stair={...source.stair,nosing,turnDirection,landingCurveSide,landingElevationMm,landingCurveRadius:radius,landingCurveTail:tail,landingLamellaThickness:6};
   const model={...source,stair},g=generateStairGeometry(stair),w=buildWorkshop(g,model);
   const expected=g.stringers.filter(b=>b.flightIndex===0 && (landingCurveSide==='both' || b.id.endsWith(landingCurveSide==='left'?'-L':'-R')));
   assert.deepEqual(g.stringers.filter(b=>b.lamination).map(b=>b.id),expected.map(b=>b.id));
@@ -244,6 +244,7 @@ try {
 }finally{reflected.delete();finishedRight.delete();}
 checkCase('left','both',700,40,10);
 checkCase('right','left',800,0,0);
+for (const hand of ['left','right']) checkCase(hand,hand,800,60,source.stair.nosing,1350);
 checkCase();
 checkUndersized();
 console.log('Laminated stringers, verified against actual sections and reopened BIM solids',counts);

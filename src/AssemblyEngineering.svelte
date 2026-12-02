@@ -70,7 +70,7 @@
   label{display:flex;align-items:center;gap:6px;max-width:100%}select{max-width:100%;min-width:0;padding:4px;color:var(--oa-text);background:var(--oa-panel);border:1px solid var(--oa-border)}
   .calculation{background:var(--oa-panel);color:var(--oa-text);padding:18px;min-height:100%;font:12px/1.45 var(--oa-font-body)}
   header{display:flex;justify-content:space-between;gap:10px;align-items:center;border-bottom:1px solid var(--oa-border);padding-bottom:8px}header small{font:11px var(--oa-font-mono);color:var(--oa-text-secondary)}h2{font:600 20px var(--oa-font-heading);margin:4px 0 0}
-  ul{padding-left:18px}.calculation .tools{padding:6px 0}.failed{color:#a43721}
+  ul{padding-left:18px}.calculation .tools{padding:6px 0}.failed{color:var(--oa-error)}
   .inputs{margin:10px 0}.inputs summary{cursor:pointer;font-weight:600}.inputs dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 14px}.inputs dl div{border-bottom:1px solid var(--oa-border-subtle);break-inside:avoid}.inputs dd{margin:0;font-weight:600}
   table{width:100%;border-collapse:collapse}th,td{border-bottom:1px solid var(--oa-border);text-align:left;padding:7px;vertical-align:top}th{font-size:11px}td:not(:first-child){white-space:nowrap}td p{margin:2px 0;color:var(--oa-text-secondary);font-size:11px}.link{padding:0;margin-right:6px;border:0;background:none;color:var(--oa-accent-text);text-decoration:underline;cursor:pointer;font:10px var(--oa-font-mono)}
   @media print{.tools,.link,.ground{display:none}.calculation{padding:0;background:white;color:black;font-size:8pt}.calculation td p,.calculation header small{color:#38464c}tr{break-inside:avoid}}

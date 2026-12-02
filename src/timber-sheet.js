@@ -1,15 +1,16 @@
 import Drawing from 'dxf-writer';
 import { individualTreads } from './workshop.js';
 import { newelFaceSetups } from './newel-cam.js';
+import {ccw,combine,CT,integerPath,millimetres} from './clipper-paths.js';
 
 const mmFormat = new Intl.NumberFormat('nl-NL', { maximumFractionDigits: 2, useGrouping: false });
 export const mm = value => Number.isFinite(value) ? mmFormat.format(value) : '—';
 export const stockText = sizes => sizes.map(mm).join(' × ');
-export const groupNames = { tread: 'Treden', riser: 'Stootborden', nosingStrip: 'Wellatten', quarterNewel: 'Spillen', newel: 'Trappalen', baluster: 'Spijlen', handrail: 'Leuningdelen' };
+export const groupNames = { tread: 'Treden', floorNosing:'Welstukken', riser: 'Stootborden', nosingStrip: 'Wellatten', quarterNewel: 'Spillen', newel: 'Trappalen', baluster: 'Spijlen', handrail: 'Leuningdelen' };
 const profileNames = { square: 'Haakse neus', round: 'Afgeronde bovenneus', bevel: 'Afgeschuinde bovenneus' };
 
 export function timberSheetParts(geometry, details) {
-  const supports=new Map([...geometry.treads,...geometry.landings].map(p=>[p.id,p]));
+  const supports=new Map([...geometry.treads,...geometry.landings,...details.filter(p=>p.role==='floorNosing')].map(p=>[p.id,p]));
   const treads = individualTreads(geometry).map(p => ({
     id: p.id, type: 'tread', name: p.name, profile: profileNames[p.noseDetail?.kind ?? 'square'],
     stock: [p.length, p.width, p.thickness], netVolume: p.volume, length: null, part: p
@@ -19,11 +20,11 @@ export function timberSheetParts(geometry, details) {
     stock: [p.stockLengthMm, p.stockWidthMm, p.stockThicknessMm],
     netVolume: p.volumeM3, length: p.lengthMm, part: p,
     ...(p.rearContact ? {lower:supports.get(p.rearContact.hostId),
-      upper:supports.get(p.joineryFeatures?.find(f=>f.face==='underside')?.hostId)} : {})
+      upper:supports.get(p.upperButtHostId??p.joineryFeatures?.find(f=>f.face==='underside')?.hostId)} : {})
   }));
   const posts=(geometry.newels??[]).map(p=>({
-    id:p.id,type:'quarterNewel',name:p.corner==='lower'?'Onderspil':'Bovenspil',
-    profile:'Rechthoekige spil',stock:[p.height,p.length,p.width],
+    id:p.id,type:'quarterNewel',name:p.name??(p.corner==='lower'?'Onderspil':'Bovenspil'),
+    profile:p.aaFinished?'Stijl met afgeschuinde hoeken':'Rechthoekige spil',stock:[p.height,p.length,p.width],
     netVolume:p.volume,length:p.upperZ-p.lowerZ,part:p
   }));
   return [...treads, ...posts, ...railing];
@@ -130,7 +131,7 @@ function winderRiserViews(p) {
   };
   const feet=p.planPoints.map(v=>local({...v,z:frame.origin.z}));
   const body=[...feet,...feet.map(v=>({...v,z:p.finishedHeightMm??p.heightMm}))];
-  const lips=p.joineryFeatures.map(f => {
+  const lips=(p.joineryFeatures??[]).map(f => {
     const tip=f.tipWorldContour??f.tongueWorldContour.map(v=>({
       x:v.x+f.tongueDepth*f.inward.x, y:v.y+f.tongueDepth*f.inward.y, z:v.z+f.tongueDepth*f.inward.z
     }));
@@ -138,9 +139,16 @@ function winderRiserViews(p) {
   });
   const project=(view,a,b)=>view.map(v=>point(v[a],v[b]));
   const view=(a,b,outline)=>[line(outline),...lips.map(lip=>line(silhouette(project(lip,a,b)),'joint'))];
+  const top=view('y','x',project(feet,'y','x'));
+  let note=p.fullContour?'Zaagcontour van de hele plank, inclusief de koppen die in de bomen vallen.':'Kopvlakken en lippen in plankcoördinaten. Horizontaal naar links bij oplopen, verticaal naar de achterkant.';
+  if(p.riserCornerCut) {
+    const edge=project(p.riserCornerCut.edge.map(q=>local({...q,z:frame.origin.z})),'y','x');
+    top.push(line(edge,'cut',false));
+    const endpoints=edge.map(q=>'('+mm(q.x)+' / '+mm(q.y)+')').join(' en ');
+    note='Zaagsnede aan de spilzijde door de volle plankhoogte. De eindpunten liggen op '+endpoints+' mm (lengte / dikte vanaf de ruwplanknul).';
+  }
   return [
-    diagram('Stootbord · bovenaanzicht',view('y','x',project(feet,'y','x')),
-      p.fullContour?'Zaagcontour van de hele plank, inclusief de koppen die in de bomen vallen.':'Kopvlakken en lippen in plankcoördinaten. Horizontaal naar links bij oplopen, verticaal naar de achterkant.'),
+    diagram('Stootbord · bovenaanzicht',top,note),
     diagram('Stootbord · vooraanzicht',view('y','z',silhouette(project(body,'y','z'))),
       p.fullContour?'Hoogte vanaf de voet tot de volle bovenrand. Groen geeft het ingelaten hout aan.':'Hoogten vanaf de voet van het stootbord. De groene contouren geven de lippen aan.')
   ];
@@ -209,6 +217,10 @@ function rearContactView({part,lower,upper:upperHost}) {
     paths.push(line(part.fullContour ? notch : [point(0,h),...notch,point(t,h)],'edge',false));
     note+=part.fullContour ? ' Bovenrand '+mm(t)+' mm dik in '+upper.hostId+', groef '+mm(x1-x0)+' mm breed en '+mm(upper.depth)+' mm diep.'
       : ' Bovenlip in '+upper.hostId+', groefdiepte '+mm(upper.depth)+' mm.';
+  } else if (part.upperButtHostId && upperHost?.points) {
+    paths.unshift(...support(upperHost,0,t));
+    paths.push(line([point(0,h),point(t,h)],'edge',false));
+    note+=' De bovenrand sluit stuikend aan op '+upperHost.id+' op +'+mm(upperHost.elevation-upperHost.thickness)+' mm.';
   }
   paths.push(line([point(0,0),point(0,rearContact.overlapMm)],'edge',false));
   return {...diagram('Montagedoorsnede bij de achterrand',paths,note),showEnvelope:false};
@@ -219,10 +231,52 @@ export function timberViews(row, stationIndex = 0) {
   return row.part.rearContact ? [...views,rearContactView(row)] : views;
 }
 
+function aaPostFaceView(post, face) {
+  const {origin, normal, yAxis} = face;
+  const transverse = p => (p.x-origin.x)*yAxis.x + (p.y-origin.y)*yAxis.y;
+  // One long factory edge tapers slightly in plan. Select its real plane
+  // before projecting the finished triangles onto the machine's XY plane.
+  const edges = post.points.map((a,i) => {
+    const b = post.points[(i+1)%post.points.length];
+    const dx = b.x-a.x, dy = b.y-a.y, length = Math.hypot(dx,dy);
+    return {a,b,dx,dy,length,dist:((a.x+b.x)*normal.x+(a.y+b.y)*normal.y)/2};
+  });
+  const edge = edges.filter(e=>e.length && Math.abs(e.dx*normal.x+e.dy*normal.y)<.01*e.length)
+    .sort((a,b)=>b.dist-a.dist)[0];
+  const onFace = p => Math.abs(edge.dx*(p.y-edge.a.y)-edge.dy*(p.x-edge.a.x))<.0001*edge.length;
+  const surface = post.aaFinished.faces.filter(triangle=>triangle.every(onFace))
+    .map(triangle=>ccw(integerPath(triangle.map(p=>point(p.z-post.lowerZ,transverse(p))))));
+  const y0 = Math.min(transverse(edge.a),transverse(edge.b));
+  const y1 = Math.max(transverse(edge.a),transverse(edge.b));
+  const blank = [point(0,y0),point(face.length,y0),point(face.length,y1),point(0,y1)];
+  const openings = combine([ccw(integerPath(blank))],surface,CT.ctDifference);
+  return diagram('Bewerkte stijl · vlak '+face.label, [line(blank),...openings.map(r=>line(millimetres(r),'joint'))],
+    'Gezien vanaf de frees. Voet links, X+ naar de kop. Groen markeert de huisopeningen tussen de kantbrekingen.');
+}
+
 function partViews(row, stationIndex) {
+  if(row.type==='floorNosing') {
+    const [length,depth,thickness]=row.stock;
+    const rect=(width,height)=>line([point(0,0),point(width,0),point(width,height),point(0,height)]);
+    const {planPoints,groovePlan,grooveDepthMm}=row.part;
+    if(planPoints?.length && groovePlan?.length){
+      const minX=Math.min(...planPoints.map(p=>p.x)),maxY=Math.max(...planPoints.map(p=>p.y));
+      const bottom=p=>point(p.x-minX,maxY-p.y);
+      return [diagram('Onderzijde welstuk',[line(planPoints.map(bottom)),line(groovePlan.map(bottom),'joint')],
+        'Binnencontour is de sluitbordgroef van '+mm(grooveDepthMm)+' mm diep. X in de lengterichting.'),
+        diagram('Kopse doorsnede',[rect(depth,thickness)],'Dikte aan het onbewerkte einde.')];
+    }
+    return [diagram('Bovenaanzicht welstuk',[rect(length,depth)],'Voorrand onder. Achterrand gelijk met de rug van het sluitbord.'),
+      diagram('Doorsnee naar verdiepingsvloer',[rect(depth,thickness)],'Bovenzijde op afgewerkt vloerpeil.')];
+  }
   if (row.type === 'tread') return treadViews(row.part);
   if (row.type === 'quarterNewel') {
     const post=row.part;
+    if(post.aaFinished){
+      const views=[diagram('Kopdoorsnede onbewerkte stijl',[line(post.points.map(p=>point(p.x-post.xMin,p.y-post.yMin)))],'Doorsnede van het uitgangshout.')];
+      for(const face of newelFaceSetups(post)) views.push(aaPostFaceView(post,face));
+      return views;
+    }
     const rect=(x0,y0,x1,y1,mode)=>line([point(x0,y0),point(x1,y0),point(x1,y1),point(x0,y1)],mode);
     const faces=newelFaceSetups(post).map(face=>diagram(post.id+' · vlak '+face.label,[
       rect(0,0,face.length,face.width,'wood'),...face.pockets.flatMap(p=>p.strips.map(s=>rect(p.lower,s.from,p.upper,s.to,'joint')))
@@ -234,7 +288,7 @@ function partViews(row, stationIndex) {
   }
   if (row.type === 'handrail') return railViews(row.part);
   if (row.type === 'riser' || row.type === 'nosingStrip') {
-    if (row.type==='riser' && row.part.planPoints && (row.part.fullContour || (row.part.direction && row.part.joineryFeatures?.length))) return winderRiserViews(row.part);
+    if (row.type==='riser' && row.part.planPoints && (row.part.riserCornerCut || row.part.fullContour || (row.part.direction && row.part.joineryFeatures?.length))) return winderRiserViews(row.part);
     const p=row.part, top=diagram('Plankvoet · bovenaanzicht',[line(p.faceContour)],'Lokale X langs de voorrand. Y loopt van de zichtzijde naar achteren.');
     if (row.type==='nosingStrip') return [top,diagram('Wellat · dwarsdoorsnede',[line(p.profileContour)],'Gemeten loodrecht op de lengteas van de wellat.')];
     if (p.joineryFeatures?.length) {
@@ -264,9 +318,9 @@ export function viewBounds(view) {
 
 // The SVG is printed in a fixed metric viewport. The selected scale and the
 // projected dimensions therefore also hold when measured on a full-size print.
-export function layoutTimberView(view) {
+export function layoutTimberView(view, width=120) {
   const b = viewBounds(view), spanX = b.x1 - b.x0, spanY = b.y1 - b.y0;
-  const width = 120, height = 65, drawWidth = width - 25, drawHeight = height - 15;
+  const height = 65, drawWidth = width - 25, drawHeight = height - 15;
   const ratio = Math.max(spanX / drawWidth, spanY / drawHeight, 1);
   const magnitude = 10 ** Math.floor(Math.log10(ratio));
   const denominator = ([1, 2, 2.5, 4, 5, 7.5, 10].find(n => n * magnitude >= ratio - 1e-8) ?? 10) * magnitude;
@@ -279,7 +333,8 @@ export function layoutTimberView(view) {
 export function timberDetailDxf(row, views) {
   const drawing = new Drawing();
   drawing.setUnits('Millimeters');
-  const layers = { wood: 'OSS-OMTREK', joint: row.type==='quarterNewel'?'OSS-SPILHUIS':'OSS-INSTEEKLIP', edge: 'OSS-REFERENTIE', support:'OSS-AANSLUITENDE-DELEN' };
+  const layers = { wood: 'OSS-OMTREK', joint: row.type==='quarterNewel'?'OSS-SPILHUIS':'OSS-INSTEEKLIP', edge: 'OSS-REFERENTIE', support:'OSS-AANSLUITENDE-DELEN', cut:'OSS-SPILKOP-SNEDE' };
+  if(views.some(view=>view.paths.some(p=>p.mode==='cut'))) drawing.addLayer(layers.cut,1,'CONTINUOUS');
   if (views.some(view=>view.paths.some(p=>p.mode==='support'))) drawing.addLayer(layers.support,8,'CONTINUOUS');
   for (const [name, color] of [[layers.wood, 7], [layers.joint, 3], [layers.edge, 5], ['OSS-PROFIEL', 2], ['OSS-MERK', 7]]) {
     drawing.addLayer(name, color, 'CONTINUOUS');

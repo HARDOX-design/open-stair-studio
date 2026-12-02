@@ -1,7 +1,10 @@
 // Along the current nosing, find the widest interval where a ray normal to
 // that nosing can travel the required distance inside the *going* polygon.
 // Its far edge is the next nosing. The overlap of the upper tread is excluded.
+let rustGoingBand = null;
+export function registerGoingBandCore(calculate) { rustGoingBand = calculate; }
 export function goingBandWidth(front, normal, contour, minimum) {
+  if (rustGoingBand) return rustGoingBand(front, normal, contour, minimum);
   const [start, end] = front;
   const length = Math.hypot(end.x - start.x, end.y - start.y);
   if (!(length > 0)) return 0;

@@ -1,0 +1,28 @@
+{
+  "schema": "https://openaec.foundation/schemas/open-stair-studio/project-0.13.json",
+  "app": "Open Stair Studio",
+  "version": "0.13.26",
+  "units": "mm",
+  "status": "concept",
+  "stairEnabled": false,
+  "stair": null,
+  "designSelection": "lwk-vergelijking",
+  "project": {"name":"Houten toegangstrappen · vergelijking van productmaten","number":"OSS-HT-REF","revision":"A"},
+  "stairwell": {
+    "uid": "oss-houten-toegang-praktijk",
+    "width": 6500,
+    "length": 8000,
+    "storeyHeight": 2980,
+    "slabThickness": 180,
+    "instances": [
+      {"id":"lwk-vergelijking","mark":"VZ-01","type":"loft","storey":0,"x":500,"y":750,"rotation":0,
+       "params":{"pose":"half","foldMotion":"hanging","angle":70,"grip":"with","openingWidth":700,"openingLength":1300,"frameSideGap":10,"frameEndGap":8,"frameHeight":140,"frameSideThickness":20,"frameEndThickness":22,"ladderWidth":380,"stileThickness":20,"treadDepth":80,"treadThickness":20,"slabThickness":180}},
+      {"id":"munk-vergelijking","mark":"LD-01","type":"ladder","storey":0,"x":3000,"y":750,"rotation":0,
+       "params":{"frameMaterial":"timber","accessHeight":1855,"angle":75,"width":420,"rungs":6,"rungPitch":280,"stileWidth":27,"stileDepth":61,"rungShape":"flat","rungSize":40,"flatRungDepth":21,"endProtection":"bare","handholds":"none"}},
+      {"id":"lascala-vergelijking","mark":"LP-01","type":"portable","storey":0,"x":4400,"y":750,"rotation":0,
+       "params":{"frameMaterial":"timber","accessHeight":980,"steps":4,"width":622,"angle":68,"platformDepth":350,"rearSplay":147,"guard":"back","guardHeight":800}},
+      {"id":"mebu-vergelijking","mark":"BL-01","type":"cantilever","storey":0,"x":400,"y":3400,"rotation":0,
+       "params":{"risers":16,"width":900,"going":250,"landingDepth":900,"thickness":80,"armHeight":40,"guard":"none","wallSide":"right"}}
+    ]
+  }
+}

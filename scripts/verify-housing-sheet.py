@@ -35,14 +35,18 @@ def drawing(page, folder, beam):
     assert face.closed and face.dxftype() == 'LWPOLYLINE'
     setup, = [entity for entity in entities if entity.dxf.layer == 'OSS-SETUP']
     assert setup.dxf.text + '.dxf' == saved.value.suggested_filename
-    pockets = [e for e in entities if e.dxf.layer.startswith('OSS-POCKET-D')]
-    marks = [e.dxf.text for e in entities if e.dxf.layer == 'OSS-MARK']
-    assert len(pockets) == len(marks) and len(set(marks)) == len(marks)
+    prefixes = ('OSS-POCKET-D', 'OSS-STOOTBORD-D')
+    pockets = [e for e in entities if e.dxf.layer.startswith(prefixes)]
+    marks = [e for e in entities if e.dxf.layer == 'OSS-MARK']
+    assert len(pockets) == len(marks) and len({mark.dxf.text for mark in marks}) == len(marks)
     result = {}
-    for mark, contour in zip(marks, pockets):
+    for contour in pockets:
         assert contour.closed and contour.dxftype() == 'LWPOLYLINE'
-        depth = float(contour.dxf.layer.removeprefix('OSS-POCKET-D').replace('p', '.'))
-        result[mark] = (list(contour.get_points('xy')), depth)
+        depth = float(contour.dxf.layer.split('-D')[-1].replace('p', '.'))
+        points = list(contour.get_points('xy'))
+        x, y = (sum(p[axis] for p in points) / len(points) for axis in (0, 1))
+        mark, = [e for e in marks if isclose(e.dxf.insert.x, x, abs_tol=.001) and isclose(e.dxf.insert.y, y, abs_tol=.001)]
+        result[mark.dxf.text] = (points, depth)
     return result
 
 
@@ -128,7 +132,7 @@ def check_tongue_link(page):
     assert page.locator('.sheet-issues').is_visible()
 
 
-def check_sheet_set(page):
+def check_sheet_set(page, invalid_job=False):
     options = page.locator('#housing-beam option').evaluate_all(
         'items => items.map(item => [item.value, item.textContent])'
     )
@@ -143,10 +147,17 @@ def check_sheet_set(page):
     original = page.locator('#housing-beam').input_value()
     data = page.pdf(print_background=True, prefer_css_page_size=True)
     with pymupdf.open(stream=data, filetype='pdf') as doc:
-        assert len(doc) == len(options)
-        for index, (sheet, (beam, label)) in enumerate(zip(doc, options), 1):
-            content = sheet.get_text()
-            assert f'Wangdeel {index} van {len(options)}' in content
+        texts = [sheet.get_text() for sheet in doc]
+        assert all(text.strip() for text in texts)
+        starts = [i for i, text in enumerate(texts) if 'Wangdeel ' in text]
+        assert len(starts) == len(options) and starts[0] == 0
+        if not invalid_job:
+            assert len(doc) == len(options)
+        for index, (beam, label) in enumerate(options, 1):
+            start = starts[index-1]
+            stop = starts[index] if index < len(starts) else len(texts)
+            content = '\n'.join(texts[start:stop])
+            assert f'Wangdeel {index} van {len(options)}' in texts[start]
             assert beam in content and 'revisie' in content and 'hoge trapzijde' in content
             if label.endswith('· 0 infrezingen'):
                 assert 'Dit wangdeel bevat geen infrezingen' in content
@@ -230,7 +241,9 @@ def main():
                 assert captured and total >= 34
             check_sheet_set(page)
             check_tongue_link(page)
-            check_sheet_set(page)
+            # At 140 mm depth the cheeks reject both the tread and the riser cuts.
+            # Each beam's findings may continue onto a second printed sheet.
+            check_sheet_set(page, invalid_job=True)
             check_native_print(browser, args.url)
             if args.example:
                 fresh = browser.new_page(viewport={'width': 1440, 'height': 920})

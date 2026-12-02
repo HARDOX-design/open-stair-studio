@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
-import { writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import * as IFC from 'web-ifc';
 import { createIfc4WithApi } from '../src/ifc-export-core.js';
 import { createIfcxWithApi } from '../src/ifcx-export.js';
 import { generateStairGeometry, starterProject } from '../src/stair.js';
 import { buildWorkshop } from '../src/workshop.js';
+import { readProject } from '../src/project.js';
 import { riserFaceResults } from '../src/riser-face-cam.js';
 import { compileRiserBoardJob } from '../src/riser-board-cam.js';
 import { writeLinuxCnc } from '../src/housing-cam.js';
@@ -175,3 +176,45 @@ for (const [type,hand,nosing,input] of [
   }
 }
 console.log('Achteraansluitingen gecontroleerd in doorsneden, CNC, IFC4 en IFCX voor vier trappen.');
+
+const wattjes = JSON.parse(readFileSync(new URL('../examples/kwartslag-bordes-1350-wattjes.oss.json', import.meta.url)));
+for (const [type, hand, prepared, floorNosing=false] of [
+  ['quarter_turn','left',false], ['quarter_turn','right',true],
+  ['straight','left',false], ['quarter_turn','right',false,true]
+]) {
+  const project = readProject({...wattjes, stair:{...wattjes.stair, type, turnDirection:hand, floorNosing}});
+  const raw = generateStairGeometry(project.stair);
+  const {bytes} = createIfc4WithApi(api, project, prepared ? buildWorkshop(raw,project) : raw);
+  const data = createIfcxWithApi(api,bytes).data;
+  const products = data.map(node=>node.attributes['openaec::ifc4']);
+  const design = products.find(p=>p.Tag==='HT-01').propertySets.Pset_OpenStairStudio_Design;
+  assert.equal(design.RiserStringerHousingDepth_mm.value,12);
+  assert.equal(design.RiserStringerHousingClearance_mm.value,0.4);
+  assert.equal(design.RiserGrooveDepth_mm,undefined);
+  const boards = products.filter(p=>p.propertySets?.OSS_Stootbordcontour);
+  assert.equal(boards.length,18);
+  // The final board sits past the floor-flush ends of both stringers.
+  assert.equal(design.RiserPocketCount.value,2*(floorNosing ? boards.length : boards.length-1));
+  for (const board of boards) {
+    const form = board.propertySets.OSS_Stootbordcontour;
+    assert.equal(form.Groefdrager,undefined);
+    if (!floorNosing && board===boards.at(-1)) {
+      assert.equal(form.Wanghuis1,undefined);
+      continue;
+    }
+    for (const i of [1,2]) {
+      const host = products.find(p=>p.Tag===form['Wang'+i].value);
+      assert.equal(form['Wanghuis'+i+'Diepte_mm'].unit,'MILLIMETRE');
+      assert(Math.abs(form['Kop'+i+'Insteek_mm'].value-11.8)<1e-5);
+      assert(host.connections.some(c=>c.name===form['Wanghuis'+i].value));
+    }
+  }
+  if(type==='quarter_turn') {
+    const board = boards.find(p=>p.Tag==='HT-01-TD-08-SB');
+    assert.equal(board.propertySets.OSS_Stootbordcontour.Zaaghoogte_mm.value,178);
+    assert.equal(board.propertySets.OSS_Stootbordaansluiting.Contacthoogte_mm.value,65);
+    const upper = products.find(p=>p.Tag==='HT-01-TD-08');
+    assert(upper.connections.some(c=>c.name===upper.Tag+'__'+board.Tag+'__butt-contact'));
+  }
+}
+console.log('Wattjes-wanghuizen en stuikend bovencontact herlezen uit de IFC-uitvoer.');

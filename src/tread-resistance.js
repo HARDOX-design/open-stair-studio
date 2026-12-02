@@ -50,6 +50,8 @@ export const resistanceFields = [...sectionFields, ...supportDetailFields];
 
 const scope = 'Eén rechthoekige trede, éénrichtingswerking, vrije oplegging op beide kopranden. G + vlaklast en G + puntlast zijn afzonderlijke gevallen. De toets omvat verticale lastafdracht binnen het opgegeven product- en verbindingsdetail. Bordessen, wangen, gebouw, trillingen, brand en uitzonderlijke belastingen vragen een eigen beoordeling.';
 const positive = value => Number.isFinite(value) && value > 0;
+let rustResistanceRows = null;
+export function registerResistanceCore(calculate) { rustResistanceRows = calculate; }
 
 function assessedTread(input, model, geometry, reasons) {
   const first = geometry?.treads?.[0];
@@ -137,6 +139,14 @@ export function checkResistance(input, model, geometry) {
   ]) if (typeof input[key] !== 'string' || !input[key].trim()) reasons.push(`Leg vast: ${label}.`);
   if (cannotCalculate) return result('open');
 
+  if (rustResistanceRows) {
+    const numerical = rustResistanceRows(input, tread);
+    if (!numerical.valid) {
+      reasons.push('De doorsnede-eigenschappen vallen buiten het numerieke bereik. Controleer waarden en eenheden.');
+      return result('open');
+    }
+    rows.push(...numerical.rows);
+  } else {
   // N and mm internally. q [kN/m²] × width [mm] / 1000 = line load [N/mm].
   const section = sectionProperties(input);
   if (![section.width, section.EI, section.MRd, section.VRd, ...(system === 'glass' ? [] : [section.GA])].every(positive)) {
@@ -183,6 +193,7 @@ export function checkResistance(input, model, geometry) {
   govern('patch', 'UGT · lokale belasting bij rand of hoek', input.gammaQ * input.loadArea * patchArea,
     pDesign / 1000, input.patchRd, 'kN', 'G + puntlast P bij rand of hoek',
     'max(γQ · qk · Alastvlak, γQ · Pk). Rd geldt als extra lokale last boven de aanwezige γG · Gk.');
+  }
   if (rows.some(r => r.status === 'open')) reasons.push('Numeriek bereik overschreden. Controleer eenheden en invoer.');
   const connection = rows.find(r => r.id === 'connection');
   const local = checkSupportDetail(input, connection.demand, tread);

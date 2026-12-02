@@ -1,5 +1,10 @@
 import { laminatedTimberName } from './timber-settings.js';
 
+let rustWinderBoard = null;
+export function registerWinderBoardCore(transform) {
+  rustWinderBoard = transform;
+}
+
 // Model coordinates and board coordinates are both right-handed XY in millimetres.
 // Orient the stock along the nosing and keep the upper face towards the viewer.
 function boardCoordinates(points, [start, end], elevation) {
@@ -32,11 +37,15 @@ function boardCoordinates(points, [start, end], elevation) {
 }
 
 export function treadPart(tread) {
-  const { contour, nose, toBoard, boardFrame } = boardCoordinates(tread.points, tread.frontEdge, tread.elevation);
+  const [a,b]=tread.frontEdge;
+  const board = rustWinderBoard
+    ? rustWinderBoard({...tread,_noseLength:Math.hypot(b.x-a.x,b.y-a.y)})
+    : boardCoordinates(tread.points, tread.frontEdge, tread.elevation);
+  const { contour, nose, toBoard, boardFrame } = board;
   // Round outward for a whole-mm stock list, excluding floating-point dust at integer sizes.
   const stockSize = axis => Math.ceil(Math.max(...contour.map(p => p[axis])) - 1e-8);
-  const length = stockSize('x');
-  const width = stockSize('y');
+  const length = board.length ?? stockSize('x');
+  const width = board.width ?? stockSize('y');
   return {
     id: tread.id, name: tread.isWinder ? 'Verdreven trede' : 'Rechte trede', kind: 'tread',
     quantity: 1, length, width, thickness: tread.thickness,
@@ -49,10 +58,10 @@ export function treadPart(tread) {
     level: tread.level, elevation: tread.elevation, isWinder: tread.isWinder,
     goingAtWalkline: tread.goingAtWalkline, depthAtWalkline: tread.depthAtWalkline,
     narrowDepth: tread.narrowDepth, tongueCount: tread.tongues?.length, contour, nose, boardFrame,
-    tongues: (tread.tongues ?? []).map(tongue => {
+    tongues: (tread.tongues ?? []).map((tongue, index) => {
       const {contactWorldContour,...connection}=tongue;
-      return {...connection,points:tongue.points.map(toBoard),...(contactWorldContour?{
-        headSection:contactWorldContour.map(p=>({...toBoard(p),z:p.z-tread.elevation}))}:{})};
+      return {...connection,points:board.tonguePoints?.[index] ?? tongue.points.map(toBoard),...(contactWorldContour?{
+        headSection:board.headSections?.[index] ?? contactWorldContour.map(p=>({...toBoard(p),z:p.z-tread.elevation}))}:{})};
     })
   };
 }
@@ -66,7 +75,7 @@ export function buildWinderSchedule(treads, stringers, newels = []) {
       (part.newelJoints ??= []).push({ postId: post.id, depth: pocket?.depth ?? 0 });
     }
     parts.push({
-      id: post.id, name: post.corner === 'lower' ? 'Onderspil' : 'Bovenspil', kind: 'quarterNewel',
+      id: post.id, name: post.name ?? (post.corner === 'lower' ? 'Onderspil' : 'Bovenspil'), kind: 'quarterNewel',
       quantity: 1, length: post.height, width: post.length, thickness: post.width,
       volume: post.volume, blankVolume: post.blankVolume, pocketCount: post.pockets.length
     });

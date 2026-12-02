@@ -5,9 +5,11 @@ const field = (key, label, min, max, step, value, unit = 'mm') =>
   ({ key, label, type: 'number', min, max, step, default: value, unit });
 const fields = [
   { key: 'pose', label: 'Werkstand', type: 'select', default: 'open', options: [
-    ['open', 'Gebruik · volledig uitgeklapt'], ['half', 'Halverwege ontvouwen'],
+    ['open', 'Gebruik · volledig uitgeklapt'], ['half', 'Ontvouwen · middendeel horizontaal'],
     ['hatch-open', 'Luik open · ladder gevouwen'], ['packed', 'Opgeborgen · luik dicht']
   ] },
+  {key:'foldMotion',label:'Beweging voor bedieningsruimte',type:'select',default:'both',options:[
+    ['both','Afhangend en parallel gehouden voetdeel'],['hanging','Voetdeel laten afhangen · referentiebaan']]},
   {key:'grip',label:'Handgreep aan ladderdeel',type:'select',default:'with',options:[['none','Zonder handgreep'],['with','Met handgreep']]},
   field('openingLength', 'Ruwbouwsparing · lengte', 900, 1800, 10, 1300),
   field('openingWidth', 'Ruwbouwsparing · breedte', 500, 1000, 10, 700),
@@ -15,7 +17,12 @@ const fields = [
   field('frameSideGap', 'Stelruimte kast · per langszijde', 0, 30, 0.5, 10),
   field('slabThickness', 'Vloerpakket boven plafond', 60, 500, 5, 180),
   field('frameHeight', 'Kasthoogte', 100, 450, 5, 180),
+  field('frameEndThickness', 'Dikte kopwanden luikkast', 12, 40, .5, 18),
+  field('frameSideThickness', 'Dikte zijwanden luikkast', 12, 40, .5, 18),
   field('ladderWidth', 'Buitenwerks ladderdeel', 300, 650, 5, 400),
+  field('stileThickness', 'Dikte houten ladderboom', 16, 40, .5, 21),
+  field('treadDepth', 'Diepte tredevlak', 55, 100, 1, 76),
+  field('treadThickness', 'Dikte trede', 16, 30, .5, 19),
   field('angle', 'Hellingshoek in gebruik', 60, 78, 1, 68, '°'),
   field('rungsPerSegment', 'Treden per segment', 2, 5, 1, 4, 'st.'),
   field('freeRun', 'Vrij tot obstakel vanaf achterrand sparing', 0, 6000, 10, 2200),
@@ -24,7 +31,6 @@ const fields = [
 
 const point = (x, y, z) => ({ x, y, z });
 const mapFaces = (faces, fn) => faces.map(face => face.map(fn));
-const xyz = point(0, 0, 0);
 // x is along the rail downhill, y transverse and z normal to its back.
 function frame(origin, a) {
   const c = Math.cos(a), s = Math.sin(a);
@@ -47,17 +53,18 @@ function build(params = {}) {
       issue(`${f.label} moet tussen ${f.min} en ${f.max} ${f.unit} liggen.`);
   }
   if (!Number.isInteger(p.rungsPerSegment)) issue('Geef een geheel aantal treden per segment op.');
-  if (!fields[0].options.some(([id]) => id === p.pose)) issue('Kies een van de vier werkstanden.');
+  for (const f of fields.filter(f=>f.type==='select'))
+    if (!f.options.some(([id])=>id===p[f.key])) issue('Controleer de keuze voor '+f.label.toLowerCase()+'.');
   if (!Number.isFinite(p.height) || p.height <= p.slabThickness + 300) issue('Geef een verdiepingshoogte op die ruimte biedt onder het plafond.');
   if (issues.length) return { parts: [], metrics, issues, guides };
 
   const angle = p.angle * degrees, ceiling = p.height - p.slabThickness;
-  const wall = 18, sealGap = 3, lidThickness = 36;
+  const sealGap = 3, lidThickness = 36;
   const frameX = p.frameEndGap, frameHalf = p.openingWidth / 2 - p.frameSideGap;
-  const insideHalf = frameHalf - wall, near = frameX + wall, far = p.openingLength - near;
+  const insideHalf = frameHalf - p.frameSideThickness, near = frameX + p.frameEndThickness, far = p.openingLength - near;
   const pivot = point(near + sealGap, 0, ceiling);
   const lidLength = far - sealGap - pivot.x, lidHalf = insideHalf - sealGap;
-  const railHalf = p.ladderWidth / 2, railWidth = 21, railDepth = 84;
+  const railHalf = p.ladderWidth / 2, railWidth = p.stileThickness, railDepth = 84;
   const foldOffset = railDepth / 2 + 6, topS = 52, topN = lidThickness + railDepth / 2 + 14;
   const length = frame(pivot, angle)(point(topS, 0, topN)).z / Math.sin(angle) / 3;
   const pitch = length / p.rungsPerSegment;
@@ -116,7 +123,8 @@ function build(params = {}) {
       // Tread planes stay fixed to their own segment as the hinges rotate.
       const local = frame(point(rungStart + j * pitch, 0, 0), -angle);
       add(i, 'tread-' + rung, 'Laddertrede ' + rung, 'tread', 'timber',
-        mapFaces(box(-38, -railHalf + railWidth, -19, 38, railHalf - railWidth, 0), local));
+        mapFaces(box(-p.treadDepth/2, -railHalf + railWidth, -p.treadThickness,
+          p.treadDepth/2, railHalf - railWidth, 0), local));
     }
   }
   const grip = [point(length * .16, railHalf, 0), point(length * .21, railHalf + 22, 70),
@@ -124,17 +132,17 @@ function build(params = {}) {
   for (let i = 1; p.grip==='with' && i < grip.length; i++)
     add(0, 'grip-' + i, 'Handgreep · deel ' + i, 'railing', 'steel', tube(grip[i-1], grip[i], 9));
 
-  function placement(hatch, unfolded) {
+  function placement(hatch, middle, lower) {
     const lid = frame(pivot, hatch), f1 = frame(lid(point(topS, 0, topN)), hatch);
     const hinge1 = f1(point(length, 0, foldOffset));
-    const middle = hatch - (1 - unfolded) * Math.PI;
     const f2 = frame(frame(hinge1, middle)(point(0, 0, -foldOffset)), middle);
     const hinge2 = f2(point(length, 0, -foldOffset));
-    const f3 = frame(frame(hinge2, hatch)(point(0, 0, foldOffset)), hatch);
+    const f3 = frame(frame(hinge2, lower)(point(0, 0, foldOffset)), lower);
     return { fixed: v => v, lid, 0:f1, 1:f2, 2:f3, hinge1 };
   }
-  const closed = placement(0, 0), opened = placement(angle, 1);
-  const positions = { packed:closed, open:opened, half:placement(angle,.5), 'hatch-open':placement(angle,0) };
+  const closed = placement(0,-Math.PI,0), opened = placement(angle,angle,angle);
+  const positions = { packed:closed, open:opened, half:placement(angle,0,Math.PI/2),
+    'hatch-open':placement(angle,angle-Math.PI,angle) };
   const selected = positions[p.pose];
   const parts = partsLocal.map(({group, faces, ...properties}) => ({...properties, moves:group !== 'fixed', faces:mapFaces(faces, selected[group])}));
 
@@ -164,9 +172,30 @@ function build(params = {}) {
     sweepHalfWidth = Math.max(sweepHalfWidth,Math.abs(y) + 10);
   }
 
-  // During opening the packed assembly rotates about the hatch axis. During
-  // unfolding the second member turns about the first fold pin; the third
-  // translates along an arc and stays parallel to the upper member.
+  function includeArc(origin,x,z,start,end) {
+    sweep = Math.max(sweep,origin.x+arcMax(x,z,start,end));
+    sweepMinX = Math.min(sweepMinX,origin.x-arcMax(-x,-z,start,end));
+    highest = Math.max(highest,origin.z+arcMax(z,-x,start,end));
+    lowest = Math.min(lowest,origin.z-arcMax(-z,x,start,end));
+  }
+  // The FAKRO LWK clearance drawing shows a horizontal middle section and
+  // a plumb foot section. The hand-guided motion between published poses is
+  // a model assumption: release the folded pair to plumb, let the foot hang,
+  // then straighten it while lowering the middle section to its open angle.
+  const halfPi=Math.PI/2, guideStart=3*angle-Math.PI, guideAngle=angle-guideStart;
+  const lowerVertices=partsLocal.filter(part=>part.group===2).flatMap(part=>part.faces.flat());
+  const footRadius=Math.max(...lowerVertices.map(v=>Math.hypot(v.x,v.z+foldOffset)));
+  // In the guided interval the foot turns half as fast as the middle.
+  // A coordinate of the two-link endpoint has |d²x/dθ²|, |d²z/dθ²| <= curvature.
+  // The chord error at any intermediate angle is at most curvature*Δθ²/8.
+  const curvature=Math.hypot(length,2*foldOffset)+footRadius/4;
+  const count=Math.max(1,Math.ceil(guideAngle*Math.sqrt(curvature/(8*.002))));
+  const margin=curvature*(guideAngle/count)**2/8;
+  const guided=Array.from({length:count+1},(_,i)=>{
+    const middle=guideStart+i*guideAngle/count,lower=angle+(angle-middle)/2;
+    const pin=frame(opened.hinge1,middle)(point(length,0,-2*foldOffset));
+    return {pin,c:Math.cos(lower),s:Math.sin(lower)};
+  });
   let openRun = 0, packageTop = ceiling, packedMaxX = -Infinity, packedMinX = Infinity, openingMaxX = -Infinity;
   for (const {group, faces} of partsLocal) {
     if (group === 'fixed') continue;
@@ -185,18 +214,22 @@ function build(params = {}) {
         packedMaxX = Math.max(packedMaxX, folded.x);
         openingMaxX = Math.max(openingMaxX, openingX);
       }
-      if (group === 1) {
-        sweep = Math.max(sweep, opened.hinge1.x + arcMax(v.x, v.z-foldOffset, angle-Math.PI, angle));
-        sweepMinX = Math.min(sweepMinX, opened.hinge1.x - arcMax(-v.x, foldOffset-v.z, angle-Math.PI, angle));
-        highest = Math.max(highest, opened.hinge1.z + arcMax(v.z-foldOffset, -v.x, angle-Math.PI, angle));
-        lowest = Math.min(lowest, opened.hinge1.z - arcMax(foldOffset-v.z, v.x, angle-Math.PI, angle));
-      }
+      if (group === 1) includeArc(opened.hinge1,v.x,v.z-foldOffset,angle-Math.PI,angle);
       if (group === 2) {
-        const lastOffset = frame(xyz, angle)(point(v.x, v.y, v.z + foldOffset));
-        sweep = Math.max(sweep, opened.hinge1.x + lastOffset.x + arcMax(length, -2*foldOffset, angle-Math.PI, angle));
-        sweepMinX = Math.min(sweepMinX, opened.hinge1.x + lastOffset.x - arcMax(-length, 2*foldOffset, angle-Math.PI, angle));
-        highest = Math.max(highest, opened.hinge1.z + lastOffset.z + arcMax(-2*foldOffset,-length,angle-Math.PI,angle));
-        lowest = Math.min(lowest, opened.hinge1.z + lastOffset.z - arcMax(2*foldOffset, length, angle-Math.PI, angle));
+        const normal=v.z+foldOffset;
+        // A person can also hold the foot section parallel to the upper
+        // section. Retain that wider clearance by default for existing rooms.
+        if(p.foldMotion==='both') {
+          const offset=frame(opened.hinge1,angle)(point(v.x,0,normal));
+          includeArc(offset,length,-2*foldOffset,angle-Math.PI,angle);
+        }
+        includeArc(opened.hinge1,length-v.x,-2*foldOffset-normal,angle-Math.PI,-halfPi);
+        includeArc(point(opened.hinge1.x+normal,0,opened.hinge1.z-v.x),length,-2*foldOffset,-halfPi,guideStart);
+        for(const {pin,c,s} of guided) {
+          const x=pin.x+v.x*c+normal*s,z=pin.z-v.x*s+normal*c;
+          sweep=Math.max(sweep,x+margin); sweepMinX=Math.min(sweepMinX,x-margin);
+          highest=Math.max(highest,z+margin); lowest=Math.min(lowest,z-margin);
+        }
       }
     }
   }
@@ -211,14 +244,17 @@ function build(params = {}) {
   const stepRise = pitch * Math.sin(angle), upperStep = p.height - first.z;
   if (upperStep > stepRise * 1.25) issue('De overstap van de hoogste trede naar de bovenvloer is groter dan 1,25 maal de berekende tredeafstand. Stem het uitstapdetail af op de inbouwsituatie.', 'warning');
   if (pitch <= 100) issue('De treden liggen te dicht bij elkaar voor dit ladderdetail.');
-  issue('Vlieringtoegang voor incidenteel gebruik. Verifieer luikmontage, randbeveiliging, bedieningsruimte en productspecificatie bij de fabrikant.', 'info');
+  issue('De bewegingsruimte volgt de gekozen modelbaan. Controleer uitzwaai, vrije ruimte voor de bediener en montage aan het productblad.', 'info');
 
   const metric = (label, value, unit = 'mm') => metrics.push({label,value,unit});
   metric('Vrije plafondhoogte', ceiling);
   metric('Buitenlengte luikkast', p.openingLength - 2 * frameX);
   metric('Buitenbreedte luikkast', 2 * frameHalf);
   metric('Inwendige lengte luikkast', far-near);
+  metric('Inwendige breedte luikkast', 2*insideHalf);
   metric('Vrije breedte tussen de bomen', p.ladderWidth - 2*railWidth);
+  metric('Diepte tredevlak', p.treadDepth);
+  metric('Dikte trede', p.treadThickness);
   metric('Ladderdelen', 3, 'st.');
   metric('Laddertreden', 3*p.rungsPerSegment, 'st.');
   metric('Lengte per ladderdeel langs de as', length);
@@ -226,6 +262,8 @@ function build(params = {}) {
   metric('Overstap bovenste trede naar vloer', upperStep);
   metric('Uitloop vanaf achterrand sparing', openRun);
   metric('Bedieningsruimte vanaf achterrand sparing', sweep);
+  metric('Uitloop vanaf buitenkant luikkast · C', openRun-frameX);
+  metric('Bedieningsruimte vanaf buitenkant luikkast · R', sweep-frameX);
   metric('Gesloten pakket boven onderkant plafond', packageTop-ceiling);
   metric('Opbouw boven afgewerkte bovenvloer', aboveFloor);
   const y = p.openingWidth / 2;

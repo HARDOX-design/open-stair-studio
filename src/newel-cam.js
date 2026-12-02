@@ -33,7 +33,7 @@ function visibleStrips(points) {
   return strips;
 }
 
-export function newelFaceSetups(post) {
+export function newelStockFaces(post) {
   return faceAxes.map(([id,label,nx,ny])=>{
     const normal={x:nx,y:ny,z:0}, yAxis={x:ny,y:-nx,z:0};
     const origin={
@@ -41,6 +41,14 @@ export function newelFaceSetups(post) {
       y: ny>0 || yAxis.y<0 ? post.yMax : post.yMin, z:post.lowerZ
     };
     const dx=post.xMax-post.xMin,dy=post.yMax-post.yMin;
+    return {id,label,postId:post.id,normal,yAxis,origin,length:post.upperZ-post.lowerZ,
+      width:nx?dy:dx,thickness:nx?dx:dy};
+  });
+}
+
+export function newelFaceSetups(post) {
+  return newelStockFaces(post).map(face=>{
+    const {origin,yAxis,normal:{x:nx,y:ny}}=face;
     const pockets=[];
     for (const p of post.pockets) {
       const points=p.points.map(v=>({
@@ -52,8 +60,7 @@ export function newelFaceSetups(post) {
         id:p.id,treadId:p.treadId,depth:p.depth,lower:p.lowerZ-post.lowerZ,upper:p.upperZ-post.lowerZ,strips
       });
     }
-    return {id,label,postId:post.id,normal,yAxis,origin,length:post.upperZ-post.lowerZ,
-      width:nx?dy:dx,thickness:nx?dx:dy,pockets};
+    return {...face,pockets};
   });
 }
 

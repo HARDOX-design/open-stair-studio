@@ -1,0 +1,43 @@
+{
+  "app": "Open Stair Studio",
+  "project": {
+    "name": "Kwartslag met bordes 1350 mm, Wattjes linksom",
+    "number": "OSS-WATTJES-1350-L",
+    "revision": "A"
+  },
+  "units": "mm",
+  "stair": {
+    "mark": "HT-01",
+    "name": "Kwartslag met bordes 1350 mm, Wattjes linksom",
+    "type": "quarter_turn",
+    "turnDirection": "left",
+    "floorHeight": 2880,
+    "risers": 18,
+    "width": 900,
+    "going": 250,
+    "treadThickness": 40,
+    "nosing": 25,
+    "wel": 25,
+    "noseProfile": "round",
+    "noseSize": 8,
+    "landingRiser": 0,
+    "landingLength": 1000,
+    "landingThickness": 65,
+    "landingFrame": "perimeter",
+    "landingStringerJoint": "frame",
+    "stringerFootExtension": 40,
+    "stringerTopFinish": "floor-flush",
+    "stringerUpstand": 30,
+    "riserBoards": "closed",
+    "riserPosition": "auto",
+    "riserJoint": "rear-butt",
+    "riserThickness": 18,
+    "riserGrooveDepth": 8,
+    "landingElevationMm": 1350
+  },
+  "joinery": {
+    "type": "housed",
+    "depth": 12,
+    "clearance": 0.4
+  }
+}

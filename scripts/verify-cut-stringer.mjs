@@ -6,6 +6,7 @@ import {writeCutStringerDxf} from '../src/cut-stringer.js';
 import {readProject,editSession,startSession} from '../src/project.js';
 import {geometryErrors} from '../src/stair-validity.js';
 import {createIfc4WithApi} from '../src/ifc-export-core.js';
+import {createIfcxWithApi} from '../src/ifcx-export.js';
 import {compileTreadJob,defaultTreadCam,writeTreadLinuxCnc} from '../src/tread-cam.js';
 
 const triple=(a,b,c)=>a.x*(b.y*c.z-b.z*c.y)+a.y*(b.z*c.x-b.x*c.z)+a.z*(b.x*c.y-b.y*c.x);
@@ -23,6 +24,11 @@ for(const [left,right] of [['cut','housed'],['housed','cut'],['cut','cut']]){
   for(const beam of cuts){
     assert(beam.blankVolume>=beam.volume,beam.id);
     assert.equal(beam.minWeb,model.stair.stringerDepth);
+    assert(beam.section.every(p=>p.z>=0),beam.id+' onderzijde op of boven afgewerkte vloer');
+    if(beam.flightIndex===0) {
+      const foot=beam.section.filter(p=>p.z===0);
+      assert(foot.length===2 && foot[0].x>foot[1].x,beam.id+' horizontale oplegging');
+    }
     const edgeCount=new Map();
     for(const face of beam.faces)for(let i=0;i<face.length;i++){
       const a=face[i],b=face[(i+1)%face.length],key=[Math.min(a,b),Math.max(a,b)].join(':');
@@ -44,6 +50,12 @@ for(const [left,right] of [['cut','housed'],['housed','cut'],['cut','cut']]){
   assert.equal(reopened.stair.stringerLeft,left);
   const ifc=createIfc4WithApi(api,model,geometry);
   assert(ifc.bytes.length>1000);
+  const exchange=createIfcxWithApi(api,ifc.bytes).data;
+  for(const beam of cuts.filter(b=>b.flightIndex===0)) {
+    const obj=exchange.find(n=>n.attributes['openaec::ifc4']?.Tag===beam.id);
+    const points=obj.attributes['usd::usdgeom::mesh'].points;
+    assert(Math.abs(Math.min(...points.map(p=>p[2])))<1e-6,beam.id+' IFC-voetpeil');
+  }
   checked++;
 }
 const invalid=structuredClone(starterProject);

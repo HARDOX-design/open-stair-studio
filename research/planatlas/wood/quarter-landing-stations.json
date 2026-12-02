@@ -1,0 +1,60 @@
+[
+  {
+    "hand": "rh",
+    "source": "https://www.stairplan.com/stair-plan-pdfs/Stair-layouts-rh-quarter-landing-no-handrails.pdf#page=7",
+    "entryToRear": 1979,
+    "sideToFloor": 2193,
+    "modelWidth": 858,
+    "imageSha256": "1f50976254919b93d85a0002dbf0e424051d1f902dbea72964a3b1c352c2f543",
+    "outerTop": 283.5,
+    "entryNose": 1231.5,
+    "lowerNoses": [
+      1231.5,
+      1124.5,
+      1017.5,
+      910.5,
+      803.5
+    ],
+    "landingNose": 696.5,
+    "outerSide": 130.5,
+    "floorEdge": 1179,
+    "upperNoses": [
+      524.5,
+      631.5,
+      738.5,
+      845.5,
+      952.5,
+      1058.5
+    ],
+    "floorNose": 1165.5
+  },
+  {
+    "hand": "lh",
+    "source": "https://www.stairplan.com/stair-plan-pdfs/Stair-layouts-lh-quarter-landing-no-handrails.pdf#page=7",
+    "entryToRear": 1979,
+    "sideToFloor": 2193,
+    "modelWidth": 858,
+    "imageSha256": "cb5b8cfa4a6a202e10c7297752b5c86d4ad04879c59c2f52adf3770f92986d83",
+    "outerTop": 214.5,
+    "entryNose": 1133.5,
+    "lowerNoses": [
+      1133.5,
+      1029.5,
+      926.5,
+      822.5,
+      719.5
+    ],
+    "landingNose": 615.5,
+    "outerSide": 1109.5,
+    "floorEdge": 89,
+    "upperNoses": [
+      726.5,
+      622.5,
+      518.5,
+      415.5,
+      311.5,
+      207.5
+    ],
+    "floorNose": 103.5
+  }
+]

@@ -76,7 +76,8 @@
         operations:result.job.operations.map(op=>({
           id:op.id, type:'pocket', ...(op.riserId?{riser:op.riserId}:{tread:op.treadId}), contour:op.loop.points,
           depth:op.depth, zLevels:op.levels, offsetContour:op.ring, cornerReliefCentres:op.relief,
-          rasterToolCentres:op.raster,...(op.finish?{finishToolCentres:op.finish}:{})
+          rasterToolCentres:op.raster,...(op.fullContour?{fullContour:true,cornerReliefRoots:op.reliefRoots}:{}),
+          ...(op.finish?{finishToolCentres:op.finish}:{})
         }))
       };
       downloadFile(stem+'.cam.json',JSON.stringify(job,null,2),'application/json');
@@ -131,14 +132,17 @@
           <p>{activeOp.depth.toLocaleString('nl-NL')} mm diep · {activeOp.levels.length} dieptegangen</p>
           {#if result.job.subroutines}<p>XY-banen met O-code-herhaling · {result.job.blocks.toLocaleString('nl-NL')} NC-regels</p>{/if}
         </div>
-        <svg viewBox={detail} role="img" aria-label="Freesbanen voor het geselecteerde tredehuis">
+        <svg viewBox={detail} role="img" aria-label={activeOp.riserId?'Freesbanen voor het geselecteerde stootbordhuis':'Freesbanen voor het geselecteerde tredehuis'}>
           <g transform="scale(1 -1)">
             <polygon points={pts(activeOp.loop.points)} class="contour" />
             <polyline points={pts(activeOp.raster)} class="raster"/>
-            <polygon points={pts(activeOp.ring)} class="raster"/>
+            {#if activeOp.finish}
+              <polyline points={pts(activeOp.finish)} class="raster"/>
+            {:else}<polygon points={pts(activeOp.ring)} class="raster"/>{/if}
             {#each activeOp.relief as p, i}
-              {@const root=activeOp.reliefRoots?.[i]??activeOp.ring[i]}
-              <line x1={root.x} y1={root.y} x2={p.x} y2={p.y} class="raster"/>
+              {#if !activeOp.finish}
+                <line x1={activeOp.ring[i].x} y1={activeOp.ring[i].y} x2={p.x} y2={p.y} class="raster"/>
+              {/if}
               <circle cx={p.x} cy={p.y} r={parameters.toolDiameter/2} class="relief"/>
             {/each}
           </g>

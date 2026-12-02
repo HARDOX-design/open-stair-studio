@@ -329,6 +329,9 @@ function planOutline(contour, tongues, radius) {
 }
 
 const f = n => Number(n.toFixed(4)).toString();
+// Use the same verified cutter compensation at the shoulders of a sawn
+// stringer tenon as at the square-rooted ends of an individual tread.
+export const relievedStockProfile=(points,radius)=>planOutline(contourOf(points),[],radius).path;
 const xy = p => 'X'+f(p.x)+' Y'+f(p.y);
 
 export function treadFileStem(part, metadata = {}) {

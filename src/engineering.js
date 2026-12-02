@@ -164,7 +164,8 @@ export function deriveEngineering(model, geometry) {
   if (input.loadPoint === null) missing.push('Bepaal de geconcentreerde belasting en de bijbehorende lastafmeting.');
   if (input.structureType === 'custom' && !input.customDescription.trim()) missing.push('Beschrijf het bijzondere constructieprincipe en de afwijkende geometrie.');
   if (escape && !input.escapeBasis.trim()) missing.push('Leg de gebruiksfunctie, route, bezetting per bouwlaag en brand- en rookscheidingen vast.');
-  if ((input.use === 'escape-only') !== (model.regulatory?.profile === 'NL_NEW_EGRESS')) {
+  if (['NL_NEW_HOME', 'NL_NEW_GENERAL', 'NL_NEW_EGRESS'].includes(model.regulatory?.profile) &&
+      (input.use === 'escape-only') !== (model.regulatory.profile === 'NL_NEW_EGRESS')) {
     missing.push('Stem het gebruik van de trap af op het gekozen Bbl-maatprofiel voor uitsluitend ontvluchten.');
   }
 

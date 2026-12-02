@@ -186,7 +186,7 @@
           <thead><tr><th>{fullHead?'Tredekop':'Insteeklip'} / wang</th><th>Speling per rand¹</th><th>Ruimte achter {fullHead?'kop':'lip'}</th><th>Passing</th></tr></thead>
           <tbody>{#each fit.connections as connection, i}
             <tr>
-              <td><button class:current={tongue?.pocketId === connection.pocketId} aria-pressed={tongue?.pocketId === connection.pocketId} onclick={() => focusedPocket = focusedPocket === connection.pocketId ? '' : connection.pocketId}>Lip {i+1} · {connection.beamId}</button></td>
+              <td>{#if connection.kind==='aaSeat'}{connection.beamId} · insteek {mm(connection.depth)} mm{:else}<button class:current={tongue?.pocketId === connection.pocketId} aria-pressed={tongue?.pocketId === connection.pocketId} onclick={() => focusedPocket = focusedPocket === connection.pocketId ? '' : connection.pocketId}>Lip {i+1} · {connection.beamId}</button>{/if}</td>
               <td>{Number.isFinite(connection.edgeClearance) ? mm(connection.edgeClearance) + ' mm' : '—'}</td>
               <td>{Number.isFinite(connection.depthClearance) ? mm(connection.depthClearance) + ' mm' : '—'}</td>
               <td>{connection.status === 'pass' ? 'Past' : connection.message}</td>

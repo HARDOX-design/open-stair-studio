@@ -54,7 +54,7 @@ for (const [side,hand] of [['both','left'],['right','right'],['none','left']]) {
       const shape = beam.lamination;
       const props = sets.get(beam.id).HasProperties.map(h => api.GetLine(id,h.value));
       assert.equal(node.attributes['bsi::ifc::prop::TypeName'],'Gelamineerde bordesboom');
-      assert.equal(data.material,'Eiken · gebogen gelamineerd');
+      assert.equal(data.material,'Eikenhout - gebogen gelamineerd - trapboom');
       assert.equal(data.propertySets[pset].Binnenstraal_mm.value,model.stair.landingCurveRadius);
       assert.equal(data.propertySets[pset].NettoLameldikte_mm.value,shape.layerThicknessMm);
       for(const [field,key] of [['OntwikkeldeHartlengten_mm','lengthMm'],['ZaaglengtenLamellen_mm','stockLengthMm']]) {

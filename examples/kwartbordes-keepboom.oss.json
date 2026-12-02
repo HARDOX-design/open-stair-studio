@@ -1,0 +1,38 @@
+{
+  "app": "Open Stair Studio",
+  "units": "mm",
+  "project": {
+    "number": "OSS-KB-01",
+    "name": "Kwartbordes met keepboom",
+    "revision": "A"
+  },
+  "stair": {
+    "mark": "KB-01",
+    "name": "S5QL6N-plattegrond met linker keepboom",
+    "type": "quarter_turn",
+    "turnDirection": "right",
+    "floorHeight": 2600,
+    "risers": 13,
+    "landingRiser": 6,
+    "going": 223,
+    "width": 860,
+    "landingLength": 860,
+    "quarterDepartureOffset": -31,
+    "nosing": 5,
+    "wel": 20,
+    "material": "Grenen · engineered pine",
+    "treadThickness": 22,
+    "stringerThickness": 28,
+    "landingThickness": 22,
+    "riserBoards": "closed",
+    "riserThickness": 9.6,
+    "riserJoint": "rear-fixed",
+    "railSide": "right",
+    "timberDetail": "modern",
+    "newelWidth": 90,
+    "balusterWidth": 32,
+    "stringerLeft": "cut",
+    "stringerRight": "housed",
+    "stringerOverhang": 20
+  }
+}

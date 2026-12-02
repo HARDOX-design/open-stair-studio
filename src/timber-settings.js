@@ -6,6 +6,7 @@ export const timberDimensions = [
   {key:'handrailDepth', label:'Hoogte handlijst', min:32, max:95, value:58}
 ];
 export const timberDefaults = {
+  floorNosing:false,
   stringerFootExtension:0, stringerTopFinish:'plumb', landingStringerJoint:'deck',
   winderCurveSide:'none', landingCurveSide:'none', landingCurveRadius:180, landingCurveTail:20, landingLamellaThickness:3,
   landingMouldPlate:18, landingMouldBack:55, landingLamellaTrim:30,

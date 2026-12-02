@@ -65,7 +65,7 @@ export function buildLaminationPlan(beam, stair={}, housingJob=null) {
 
 
 
-export function compileLaminationJob(part, settings={}, metadata={}) {
+export function compileLaminationJob(part, settings={}, metadata={}, maxCornerStock=.025, profilePath) {
   const cam=Object.fromEntries(Object.entries(defaultTreadCam).map(([key,def])=>[key,
     validateTreadCamField(key,settings[key]??def)]));
   const totalDepth=part.thickness+cam.breakthrough;
@@ -73,7 +73,7 @@ export function compileLaminationJob(part, settings={}, metadata={}) {
   if(cam.plungeFeed>cam.cutFeed || cam.stepDown>cam.fluteLength) throw new Error('Controleer de insteekvoeding en diepte per gang.');
   const radius=cam.toolDiameter/2;
   if(cam.stockMargin<cam.toolDiameter+.01) throw new Error('Vergroot de vrije opspanrand tot minstens '+number(cam.toolDiameter+.01)+' mm per zijde.');
-  const path=compensatedProfilePath(part.contour,radius);
+  const path=profilePath?profilePath(part.contour,radius):compensatedProfilePath(part.contour,radius,[],maxCornerStock);
   const bounds=profileBounds(part.contour),travel=profileBounds(path);
   const stock={minX:bounds.minX-cam.stockMargin,minY:bounds.minY-cam.stockMargin,
     maxX:bounds.maxX+cam.stockMargin,maxY:bounds.maxY+cam.stockMargin};
@@ -89,16 +89,18 @@ export function laminationFileStem(part,metadata={}) {
     .filter(Boolean).map(s=>cncIdentifier(s,56,true)).join('_');
 }
 
-export function writeLaminationNc(job) {
+export function writeLaminationNc(job, preparation=[]) {
   const {part,cam,stock,path,levels}=job;
-  const lines=['(Open Stair Studio - LinuxCNC - '+(part.key==='stringer'?'laminated stringer finish':'press mould rib')+')',
+  const label=part.key==='sawnStringer'?'sawn stringer contour':part.key==='stringer'?'laminated stringer finish':'press mould rib';
+  const lines=['(Open Stair Studio - LinuxCNC - '+label+')',
     '(Part '+cncIdentifier(part.id)+' - quantity '+part.quantity+' - one piece per run)',
     '(G54 XY lower left of NET profile envelope. Z0 on top, tool length offset off. Clear local offsets.)',
     '(Stock or fixture window X'+number(stock.minX)+'..'+number(stock.maxX)+' Y'+number(stock.minY)+'..'+number(stock.maxY)+' mm)',
     '(Centre-cut tool D'+number(cam.toolDiameter)+' mm, flute '+number(cam.fluteLength)+' mm. Material '+number(part.thickness)+' mm.)',
     '(Secure part and waste separately through all passes on a spoilboard. No holding tabs.)'];
   if(part.key==='stringer') lines.push('(Inside face up. Machine all tread and riser housings first with stringer pocket program in this same G54.)');
-  lines.push('G21 G17 G90 G94 G97 G40 G49 G80 G61 G54','G0 Z'+number(cam.safeZ),'M3 S'+number(cam.spindleSpeed),'G0 '+xy(path[0]));
+  lines.push('G21 G17 G90 G94 G97 G40 G49 G80 G61 G54','G0 Z'+number(cam.safeZ),'M3 S'+number(cam.spindleSpeed),
+    ...preparation,'G0 '+xy(path[0]));
   const cut=path.slice(1).map((p,i)=>'G1 '+xy(p)+(i===0?' F'+number(cam.cutFeed):''));
   for(const z of levels) lines.push('G1 Z'+number(z)+' F'+number(cam.plungeFeed),...cut);
   lines.push('G0 Z'+number(cam.safeZ),'M5','M2');

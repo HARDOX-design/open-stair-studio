@@ -1,6 +1,12 @@
 # Open Stair Studio
 
-Open Stair Studio is an OpenAEC desktop application for parametric stair design, tread engineering, timber estimating and CNC preparation, and IFC4 coordination. Its Svelte/Tauri shell uses the OpenAEC Blueprint web assets. Its interactive viewport uses the Open BIM Suite camera, shader and wgpu scene pipeline.
+Open Stair Studio is an OpenAEC desktop application for parametric stair design, tread engineering, timber estimating and CNC preparation, and IFC4 coordination. Its Svelte/Tauri shell uses the OpenAEC Blueprint web assets and the [OpenAEC Stylebook identity](docs/open-aec-stylebook.md). Its interactive viewport uses the Open BIM Suite camera, shader and wgpu scene pipeline.
+
+De [visuele praktijkvergelijking van houten trappen](research/planatlas/wood/uitvoeringsvergelijking.html) toont de modellen naast maatbladen, IFC-geometrie en gerealiseerd timmerwerk. De bijbehorende referentieprojecten staan in de app onder **Start → Praktijkvoorbeelden**.
+
+De studies van Wattjes en Zwiers verbinden historische werktekeningen met controles op houten trappen. De maatproef met de bordestrap in Ede laat zien hoe een tekening uit Wattjes naast de huidige Bbl-profielen wordt gelezen. [Wattjes, deel VIII](research/wattjes-deel-viii-houten-trappen.md) · [Houten trappen bij Zwiers](research/zwiers-houten-trappen.md)
+
+Kies **Open tweekwart · De Vries** voor de ingemeten houten trap met twee spillen en vier doorlopende wangen. Bij het oplopen sluit de eerste trede over twee vlakken aan op de onderspil. De werkplaatsbundel bevat beide draairichtingen, met de vijftien treden en vier wangen in DXF en LinuxCNC en de gehele trap in IFC4 en IFCX. [Meetresultaten en werkplaatsbundel](docs/open-tweekwart-werkplaats.md)
 
 ## Run
 
@@ -29,6 +35,13 @@ Run `npm run verify` for geometry, material quantities, project recovery, dimens
 
 ## Working capabilities
 
+Bij een houten bordestrap, kwartslag of halfslag met bordes stelt **Trapgeometrie → Bordeshoogte** het bovenpeil in millimeters in vanaf de ondervloer. Met een leeg veld blijven de optredes over de hele trap gelijk. In het voorbeeld op 1.350 mm geeft de automatische verdeling 8 × 168,75 mm onder het bordes en 10 × 153 mm erboven. [Bewerkbaar voorbeeld](examples/kwartslag-bordes-1350.oss.json)
+
+Alle [zeven houten boven- en onderkwarten van AA Trappen](docs/aa-kwarttrappen.md) zijn als bewerkbaar praktijkvoorbeeld beschikbaar, inclusief de twee drieboomstrappen, ingelaten tredekoppen, werkbladen, CNC, IFC4 en IFCX.
+Op het [spilblad](docs/aa-spillen-cnc.md) staan de opstelling, de trede- en boomhuizen en het LinuxCNC-programma per te bewerken spilvlak.
+
+The two Dutch timber quarter-turn examples under **Start → Praktijkvoorbeelden** have independently editable riser lines, a corner newel and four profiled stringers. Compare their tread outlines with seven AA Trappen models in the design view. The [dimensioned comparison and CNC fit checks](docs/kwarttrappen-praktijk.md) cover both hands, including the actual IFC4 and IFCX exports.
+
 - Seven timber stair families include a two-quarter winding stair with an adjustable straight run between its two 90° turns. Choose the hand, winders per turn, number of straight treads and a square or faceted outer stringer.
 - For a 90° or 180° winding stair, **Verdrijving → Gelamineerde boom in plattegrond** bends the inner stringer, the outer stringer or both. **Lamineermallen** includes the press layout, rib elevations, individual ply sizes and three-axis LinuxCNC programs. The visible opening follows each tread or riser head with half the total fit clearance on each edge in the developed cheek. For the face ply, secure the finished face down and run the sharp V-cutter window program followed by the straight-cutter outline program in the same fixture. The drawing, DXF and IFC distinguish the visible opening from the relief behind it. The [HT-03 example](examples/halfslag-gebogen-trapbomen.oss.json) opens with both stringers and closed risers.
 - In **Vaste buitenmaten**, set the overall length along the middle run, the transverse depth and the offset of the middle run. Each quarter accepts 2–8 tread angles totalling 90°. The [3140 × 992 mm example](examples/tweekwart-3140x992.zip) includes both hands and their IFC4 and IFCX exports. The [measured comparison](docs/bim-referentietrappen.md) includes the manufacturer’s plan and individual tread differences.
@@ -45,7 +58,8 @@ Run `npm run verify` for geometry, material quantities, project recovery, dimens
 - IFC4 coordination export through `web-ifc`. A storey contains the stair, each timber flight groups individually selectable treads, risers and stringers, and landings have their own products. Standard stair property sets carry flight measures. Physical timber components have net volume quantities. Revision exports retain the identifiers of corresponding products.
 - The BIM workspace also exports experimental IFCX alpha. A component or the complete component assembly uses the project datum in both formats. Download regression tests reopen the files and compare the meshes in world coordinates. [Public IFC benchmarks and measured stair dimensions](docs/bim-referentietrappen.md)
 - The timber landing frame has editable thickness and four rim members. Their stock enters the estimate, 3D view, workshop sheet, DXF and IFC4. Joint screws have explicit positions, bore points and a preliminary shear comparison; member bending and deflection are calculated from declared loads and timber values. Host anchors remain project-specific.
-- The BIM panel records the project origin and rotation, NAA.K.T. material fields and NL-SfB codes. IFC4 exports material, classification and type relations. A host IFC can be loaded in the current session to read slabs, openings and void relations and compare the stair and opening sections at each slab's mid height. [BIM scope and gaps](docs/bim-naakt-audit.md)
+- The BIM panel records the project origin and rotation, NAA.K.T. material fields and NL-SfB codes. Timber name, characteristic and application are filled from the selected wood and stair shape unless explicitly overridden. IFC4 exports material, classification and type relations. A host IFC can be loaded in the current session to read slabs, openings and void relations and compare the stair and opening sections at each slab's mid height. [BIM scope and gaps](docs/bim-naakt-audit.md)
+- Workflow commands follow the current design: CNC appears for valid timber parts, tread and stringer CAM commands appear only when their parts exist, and unsupported cut stringers are removed from winding stair choices. Switching a cut-stringer design to a winder resets those stringers to housed profiles in the same undoable edit.
 - OpenAEC Blueprint workspaces with adjustable panels, saved appearance and keyboard-accessible drawing tabs. In the 3D view, drag to orbit, middle-drag or Shift-drag to pan, scroll to zoom and press F to fit. [Shell and viewport verification](docs/blueprint-viewer.md)
 
 ## Voorbeelden op fabrikantmaten

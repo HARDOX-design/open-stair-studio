@@ -1,0 +1,330 @@
+{
+  "oss-aa-proefstuk-032": {
+    "left": {
+      "spil-B": {
+        "boundsWorldMm": [
+          2277.689999997616,
+          890.0,
+          2707.0,
+          2367.689999997616,
+          980.0,
+          2990.0
+        ],
+        "maxBoundsDeltaToIfcMm": 2.3842403606977314e-09,
+        "deltaToPostedProductionOrSawSheetMm3": 0.07845087139716639,
+        "extraAgainstIfcMm3": 9.064969328030393e-06,
+        "missingAgainstIfcMm3": 277.6759177323672
+      },
+      "trede-15": {
+        "boundsWorldMm": [
+          2355.689994339525,
+          853.4248905248405,
+          2737.0,
+          2507.690026075154,
+          967.0000009309637,
+          2775.0
+        ],
+        "maxBoundsDeltaToIfcMm": 4.511890711000888e-05,
+        "deltaToPostedProductionOrSawSheetMm3": 13.197317179138055,
+        "extraAgainstIfcMm3": 0.08298007841158014,
+        "missingAgainstIfcMm3": 19.88357585136044,
+        "nominalSeatMm2": 770.6759770064276,
+        "supportedSeatMm2": 708.3329947708779,
+        "insertedVolumeMm3": 29285.603784083116,
+        "insertionDeltaToProductionMm3": 0.0011910773845094512
+      },
+      "sluitbord": {
+        "boundsWorldMm": [
+          2355.69,
+          967.0,
+          2737.0,
+          2507.69,
+          980.0,
+          2929.0
+        ],
+        "maxBoundsDeltaToIfcMm": 2.3842403606977314e-09,
+        "deltaToPostedProductionOrSawSheetMm3": 1.0347649541642297e-06,
+        "extraAgainstIfcMm3": 9.917249320923228e-07,
+        "missingAgainstIfcMm3": 4.3040022071906924e-08,
+        "nominalSeatMm2": 154.5877514688954,
+        "supportedSeatMm2": 154.58775144450107,
+        "insertedVolumeMm3": 29680.848273176754,
+        "insertionDeltaToProductionMm3": 2.1521272060750055e-08
+      },
+      "spil-B/trede-15": {
+        "clashMm3": 0.0035634284285697565
+      },
+      "spil-B/sluitbord": {
+        "clashMm3": 0.0
+      },
+      "trede-15/sluitbord": {
+        "clashMm3": 5.617019290975428e-05
+      },
+      "sharedBearing": {
+        "seatWorldZMm": 2737.0,
+        "seamInsideStockMm": 11.978304601371292,
+        "unbackedSeamMm": 4.336015990702435e-09,
+        "seamStripAreaMm2": 47.91264369293878,
+        "missingWoodInSeamStripMm2": 8.394350975997778e-09,
+        "measuringPlaneBelowSeatMm": 0.001,
+        "maxMatingEdgeGapAtFiveStationsMm": 3.4749273475188034e-05
+      },
+      "programSHA256": {
+        "linksom-spil-B-xMax.ngc": "cccaa6040171a539b13f98afb3312d5261d8e7addb91b866c685c08c2e9f36b8",
+        "linksom-trede-15-boven.ngc": "1a2439e08bc27d56e2dc2f2c127791e3e02d1d8562eae05c9405aaa2dadd93c7",
+        "linksom-sluitbord-plaatvlak.ngc": "147cc34a65d344123b0f20822d3a82fcafad3706286ef21835df466ccbb71e41"
+      }
+    },
+    "right": {
+      "spil-B": {
+        "boundsWorldMm": [
+          2277.689999997616,
+          -980.0,
+          2707.0,
+          2367.689999997616,
+          -890.0,
+          2990.0
+        ],
+        "maxBoundsDeltaToIfcMm": 2.3842403606977314e-09,
+        "deltaToPostedProductionOrSawSheetMm3": 0.07669359329258514,
+        "extraAgainstIfcMm3": 9.06430702212216e-06,
+        "missingAgainstIfcMm3": 277.82564054929776
+      },
+      "trede-15": {
+        "boundsWorldMm": [
+          2355.689961309893,
+          -967.0000123236305,
+          2737.0,
+          2507.689993044964,
+          -853.4248344034153,
+          2775.0
+        ],
+        "maxBoundsDeltaToIfcMm": 3.869010697599151e-05,
+        "deltaToPostedProductionOrSawSheetMm3": 0.4068030225201732,
+        "extraAgainstIfcMm3": 0.11407799992713254,
+        "missingAgainstIfcMm3": 1.8890782341564,
+        "nominalSeatMm2": 770.6759768201564,
+        "supportedSeatMm2": 708.335127565447,
+        "insertedVolumeMm3": 29284.14658077482,
+        "insertionDeltaToProductionMm3": 0.030187203063959774
+      },
+      "sluitbord": {
+        "boundsWorldMm": [
+          2355.69,
+          -980.0,
+          2737.0,
+          2507.69,
+          -967.0,
+          2929.0
+        ],
+        "maxBoundsDeltaToIfcMm": 2.3842403606977314e-09,
+        "deltaToPostedProductionOrSawSheetMm3": 1.0347821487407297e-06,
+        "extraAgainstIfcMm3": 9.917421266295156e-07,
+        "missingAgainstIfcMm3": 4.304002211121402e-08,
+        "nominalSeatMm2": 154.58775145361662,
+        "supportedSeatMm2": 154.58775144077572,
+        "insertedVolumeMm3": 29680.848273176794,
+        "insertionDeltaToProductionMm3": 2.1521272060750055e-08
+      },
+      "spil-B/trede-15": {
+        "clashMm3": 0.08005372712010284
+      },
+      "spil-B/sluitbord": {
+        "clashMm3": 1.1306511282782594e-11
+      },
+      "trede-15/sluitbord": {
+        "clashMm3": 0.009842362082391115
+      },
+      "sharedBearing": {
+        "seatWorldZMm": 2737.0,
+        "seamInsideStockMm": 11.978304598632349,
+        "unbackedSeamMm": 1.547050487715751e-09,
+        "seamStripAreaMm2": 47.91264368198277,
+        "missingWoodInSeamStripMm2": 2.916196443844729e-09,
+        "measuringPlaneBelowSeatMm": 0.001,
+        "maxMatingEdgeGapAtFiveStationsMm": 2.3357215573287083e-05
+      },
+      "programSHA256": {
+        "rechtsom-spil-B-xMax.ngc": "21615c9ad294ec3bfd53a5d628aaa55f155cdc2ceb7f067801b7a1c77c422df9",
+        "rechtsom-trede-15-boven.ngc": "81e18c7d34889cd2c9ee5334a80af0b8ec51e031f6df6456c96815ca40489a85",
+        "rechtsom-sluitbord-plaatvlak.ngc": "a0d15cb47552f5d5df14ced2a74a4ecac74e35fecfe3db27175e314d85bf34e8"
+      }
+    },
+    "mirrorDeltaMm3": {
+      "spil-B": 0.20604354805992828,
+      "trede-15": 21.396162218443074,
+      "sluitbord": 0.0
+    },
+    "negativeControls": {
+      "postDepthLimitedTo1mm": {
+        "rejectedBy": "spil-B production delta, mm3",
+        "differenceMm3": 75672.08637714859,
+        "treadClashMm3": 26838.360969169094,
+        "closingBoardClashMm3": 27431.593220109564
+      },
+      "oppositeHandProgramOnLeftDatum": {
+        "rejectedBy": "spil-B production delta, mm3",
+        "differenceMm3": 90622.45294958976,
+        "treadClashMm3": 43.40462472994688,
+        "closingBoardClashMm3": 29432.880733642458
+      }
+    }
+  },
+  "oss-aa-proefstuk-032-maat": {
+    "left": {
+      "spil-B": {
+        "boundsWorldMm": [
+          2309.689999997616,
+          918.0,
+          2707.0,
+          2399.689999997616,
+          1008.0,
+          2990.0
+        ],
+        "maxBoundsDeltaToIfcMm": 2.3842403606977314e-09,
+        "deltaToPostedProductionOrSawSheetMm3": 0.052272404948433826,
+        "extraAgainstIfcMm3": 9.06539498864121e-06,
+        "missingAgainstIfcMm3": 185.06543141888437
+      },
+      "trede-15": {
+        "boundsWorldMm": [
+          2391.689993747522,
+          879.9013008632353,
+          2737.0,
+          2539.689967515471,
+          995.0000040107523,
+          2775.0
+        ],
+        "maxBoundsDeltaToIfcMm": 5.747627574237413e-05,
+        "deltaToPostedProductionOrSawSheetMm3": 7.789284395726272,
+        "extraAgainstIfcMm3": 0.006810488644973169,
+        "missingAgainstIfcMm3": 3.683745329412001,
+        "nominalSeatMm2": 513.5159773687045,
+        "supportedSeatMm2": 471.96185765059204,
+        "insertedVolumeMm3": 19513.574107364395,
+        "insertionDeltaToProductionMm3": 7.025831077625012e-05
+      },
+      "sluitbord": {
+        "boundsWorldMm": [
+          2391.69,
+          995.0,
+          2737.0,
+          2539.69,
+          1008.0,
+          2929.0
+        ],
+        "maxBoundsDeltaToIfcMm": 2.3842403606977314e-09,
+        "deltaToPostedProductionOrSawSheetMm3": 1.0347964611603825e-06,
+        "extraAgainstIfcMm3": 9.917564391670474e-07,
+        "missingAgainstIfcMm3": 4.304002199333509e-08,
+        "nominalSeatMm2": 102.58775146889539,
+        "supportedSeatMm2": 102.58775143850573,
+        "insertedVolumeMm3": 19696.848273176696,
+        "insertionDeltaToProductionMm3": 2.152127206075016e-08
+      },
+      "spil-B/trede-15": {
+        "clashMm3": 0.0019536026659432854
+      },
+      "spil-B/sluitbord": {
+        "clashMm3": 0.0
+      },
+      "trede-15/sluitbord": {
+        "clashMm3": 0.004791496862695818
+      },
+      "sharedBearing": {
+        "seatWorldZMm": 2737.0,
+        "seamInsideStockMm": 7.978304601371292,
+        "unbackedSeamMm": 5.378751666285098e-09,
+        "seamStripAreaMm2": 31.912643692938776,
+        "missingWoodInSeamStripMm2": 1.0298329013200909e-08,
+        "measuringPlaneBelowSeatMm": 0.001,
+        "maxMatingEdgeGapAtFiveStationsMm": 0.0
+      },
+      "programSHA256": {
+        "linksom-spil-B-xMax.ngc": "585729c44513c9e9f1adce5b26856ee176378ffd1c7016b76804895327e1b9a2",
+        "linksom-trede-15-boven.ngc": "d2c9012370bd914102616a453bf1027fe087f4d6ebf006c2f6cd73c5a0296144",
+        "linksom-sluitbord-plaatvlak.ngc": "fc2e85dbdd8035722627068b4c364491452a510be336191e09e4373fa3de370d"
+      }
+    },
+    "right": {
+      "spil-B": {
+        "boundsWorldMm": [
+          2309.689999997616,
+          -1008.0,
+          2707.0,
+          2399.689999997616,
+          -918.0,
+          2990.0
+        ],
+        "maxBoundsDeltaToIfcMm": 2.3842403606977314e-09,
+        "deltaToPostedProductionOrSawSheetMm3": 0.05110263087938432,
+        "extraAgainstIfcMm3": 9.064955471336538e-06,
+        "missingAgainstIfcMm3": 185.165148297844
+      },
+      "trede-15": {
+        "boundsWorldMm": [
+          2391.6899518683786,
+          -994.9999939577172,
+          2737.0,
+          2539.68999577795,
+          -879.9012908097087,
+          2775.0
+        ],
+        "maxBoundsDeltaToIfcMm": 4.813162149730488e-05,
+        "deltaToPostedProductionOrSawSheetMm3": 0.19599420593647837,
+        "extraAgainstIfcMm3": 0.039780936112552276,
+        "missingAgainstIfcMm3": 0.7162532508821091,
+        "nominalSeatMm2": 513.5159771824367,
+        "supportedSeatMm2": 471.962852023289,
+        "insertedVolumeMm3": 19513.264268942326,
+        "insertionDeltaToProductionMm3": 0.07528315401187376
+      },
+      "sluitbord": {
+        "boundsWorldMm": [
+          2391.69,
+          -1008.0,
+          2737.0,
+          2539.69,
+          -995.0,
+          2929.0
+        ],
+        "maxBoundsDeltaToIfcMm": 2.3842403606977314e-09,
+        "deltaToPostedProductionOrSawSheetMm3": 1.034665733285967e-06,
+        "extraAgainstIfcMm3": 9.916257113182258e-07,
+        "missingAgainstIfcMm3": 4.304002196774109e-08,
+        "nominalSeatMm2": 102.5877514536166,
+        "supportedSeatMm2": 102.58775144077572,
+        "insertedVolumeMm3": 19696.848273176707,
+        "insertionDeltaToProductionMm3": 2.152127206075016e-08
+      },
+      "spil-B/trede-15": {
+        "clashMm3": 0.03971609301085677
+      },
+      "spil-B/sluitbord": {
+        "clashMm3": 6.359357485052897e-13
+      },
+      "trede-15/sluitbord": {
+        "clashMm3": 0.0
+      },
+      "sharedBearing": {
+        "seatWorldZMm": 2737.0,
+        "seamInsideStockMm": 7.978304598632349,
+        "unbackedSeamMm": 1.576609065523371e-09,
+        "seamStripAreaMm2": 31.91264368198277,
+        "missingWoodInSeamStripMm2": 2.91620169690574e-09,
+        "measuringPlaneBelowSeatMm": 0.001,
+        "maxMatingEdgeGapAtFiveStationsMm": 6.5270004231514926e-06
+      },
+      "programSHA256": {
+        "rechtsom-spil-B-xMax.ngc": "0e20120f54efc23834595ee2ae9619a4d41bb90b90285f8bbde88668d471d397",
+        "rechtsom-trede-15-boven.ngc": "63dcc1f0cdade3915a6c0a1081e591ef9243775fc16b9a34f9b2f4215629eac1",
+        "rechtsom-sluitbord-plaatvlak.ngc": "31b57e68a8dc788c80e64683f8050aa1169653950f5ce60832f4479658622731"
+      }
+    },
+    "mirrorDeltaMm3": {
+      "spil-B": 0.13724705377549845,
+      "trede-15": 3.839384575554183,
+      "sluitbord": 0.0
+    }
+  }
+}

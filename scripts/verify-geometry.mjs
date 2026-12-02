@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { generateStairGeometry, starterProject, stairFamilies, elevationPath } from '../src/stair.js';
+import { deriveStair, generateStairGeometry, starterProject, stairFamilies, elevationPath, inspectStair } from '../src/stair.js';
 
 const near = (actual, expected, label) => assert.ok(Math.abs(actual - expected) < 1e-7,
   `${label}: expected ${expected}, got ${actual}`);
@@ -140,3 +140,43 @@ for (const type of ['straight','quarter_turn','landing','half_turn']) {
   }
 }
 console.log('Vertical stringer ends checked for four families, both turning hands and three nose positions.');
+
+for (const type of ['landing','quarter_turn','half_turn']) {
+  for (const turnDirection of ['left','right']) for (const landingRiser of [0, 9]) {
+    const stair = { ...starterProject.stair, type, turnDirection, landingRiser, landingElevationMm:1350,
+      floorHeight:2880, risers:18, stringerRight:'cut' };
+    const geometry = generateStairGeometry(stair);
+    const count = landingRiser || 8;
+    const rises = [1350/count, 1530/(18-count)];
+    assert.deepEqual(geometry.dimensions.flightRisers,[count,18-count]);
+    assert.deepEqual(geometry.dimensions.flightRises,rises);
+    assert.deepEqual(geometry.dimensions.flightHeights,[1350,1530]);
+    assert.equal(geometry.landings[0].elevation,1350);
+    for (const f of geometry.flights) {
+      const base = f.index ? 1350 : 0;
+      const end = f.index ? 2880 : 1350;
+      const treads = geometry.treads.filter(t=>t.flightIndex===f.index);
+      const stringers = geometry.stringers.filter(beam=>beam.flightIndex===f.index);
+      const cut = stringers.find(beam=>beam.profile==='cut');
+      const housed = stringers.find(beam=>beam.profile!=='cut');
+      for (const [i,t] of treads.entries()) {
+        const height = base+(i+1)*rises[f.index];
+        near(t.elevation,height,t.id+' tread level');
+        assert(cut.section.some((a,i)=>Math.abs(a.z-(height-t.thickness))<1e-7 &&
+          Math.abs(a.z-cut.section[(i+1)%cut.section.length].z)<1e-7),cut.id+' horizontal seat');
+      }
+      near(end-treads.at(-1).elevation,rises[f.index],'terminal rise');
+      near(housed.vertices[1].z,end,'housed stringer head');
+    }
+    const yLanding = 410-(410-105)*1350/2880;
+    const levels = [...elevationPath(stair).matchAll(/L [\d.]+ ([\d.]+)/g)].map(m=>Number(m[1]));
+    assert.equal(levels.filter(y=>Math.abs(y-yLanding)<1e-8).length,2,'both ends of drawn landing');
+  }
+}
+const unequal={...starterProject.stair,type:'quarter_turn',landingRiser:9,landingElevationMm:900};
+assert(inspectStair({...starterProject,stair:unequal}).some(f=>f.level==='error' && f.title.includes('Optrede') && f.title.includes('Vlucht 2')));
+assert.deepEqual(deriveStair({...unequal, type:'quarter_winder'}).flightRises,[160]);
+assert.deepEqual(deriveStair({...unequal, landingElevationMm:0}).flightRises,[160,160]);
+for (const [target,counts] of [[1,[2,16]],[2879,[16,2]]])
+  assert.deepEqual(deriveStair({...unequal, landingRiser:0, landingElevationMm:target}).flightRisers,counts);
+console.log('Exact landing elevation, consecutive rises, stringer seats and elevation drawing checked in both hands.');

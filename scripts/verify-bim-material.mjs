@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import * as IFC from 'web-ifc';
 import { createIfc4WithApi } from '../src/ifc-export-core.js';
+import { createIfcxWithApi } from '../src/ifcx-export.js';
 import { calculateEstimate, generateStairGeometry, starterProject } from '../src/stair.js';
 import { parseInput, readProject } from '../src/project.js';
 import { buildWorkshop } from '../src/workshop.js';
@@ -8,6 +9,15 @@ import { buildViewportMesh } from '../src/viewport-mesh.js';
 import { createLandingFrameDxf } from '../src/landing-frame-dxf.js';
 import { checkLandingJoints } from '../src/landing-joint-check.js';
 import {geometryErrors} from '../src/stair-validity.js';
+import {resolvedNaakt} from '../src/naakt.js';
+
+assert.deepEqual(resolvedNaakt(starterProject.stair),{
+  materialName:'Eikenhout',materialFeature:'massief',materialApplication:'trapvlucht'
+});
+assert.deepEqual(resolvedNaakt({...starterProject.stair,type:'quarter_turn',material:'Vuren · gelamineerd'}),{
+  materialName:'Vurenhout',materialFeature:'gelamineerd',materialApplication:'trapvlucht en bordes'
+});
+assert.equal(resolvedNaakt({...starterProject.stair,materialName:'Projecthout'}).materialName,'Projecthout');
 
 assert.equal(parseInput('stair', 'nlsfbCode', '22.11'), '22.11');
 assert.throws(() => parseInput('stair', 'nlsfbCode', '2211'), /NL-SfB/);
@@ -31,6 +41,9 @@ Object.assign(model.stair, {
 model.bim = { originX: 120000, originY: -34000, originZ: 4500, originRotationDeg: 90, originAgreed: true };
 model.engineering.loadArea=2;
 model.engineering.loadPoint=1;
+model.engineering.deadArea=0.2;
+model.engineering.gammaG=1;
+model.engineering.gammaQ=1;
 model.estimate.fastenerUnitPrice=2.5;
 const geometry = generateStairGeometry(model.stair);
 assert.equal(geometry.landings[0].thickness, 65);
@@ -40,12 +53,44 @@ assert.equal(geometry.landingJoints.length, 4);
 assert.equal(geometry.landingFasteners.length,8);
 const jointCheck=checkLandingJoints(model,geometry);
 assert.equal(jointCheck.status,'within-input');
-assert.equal(jointCheck.totalLoad,2*geometry.landings[0].length*geometry.landings[0].width/1e6+1);
-assert.equal(jointCheck.screwDemand,jointCheck.totalLoad/8);
+const area=geometry.landings[0].length*geometry.landings[0].width/1e6;
+assert.equal(jointCheck.totalLoad,Math.max(2.2*area,0.2*area+1));
+assert.equal(jointCheck.screwDemand,jointCheck.designLoad/8);
+assert.equal(jointCheck.governingCase,jointCheck.designCases.point>jointCheck.designCases.area?'puntlast':'vlaklast');
+const pointGoverns=checkLandingJoints({...model,engineering:{...model.engineering,loadPoint:10}},geometry);
+assert.equal(pointGoverns.governingCase,'puntlast');
+assert.equal(pointGoverns.designLoad,model.engineering.deadArea*area+10);
+assert.equal(pointGoverns.screwDemand,pointGoverns.designLoad/8);
+const missingJointScrews=checkLandingJoints(model,{...geometry,
+  landingFasteners:geometry.landingFasteners.filter(screw=>screw.jointId!==geometry.landingJoints[0].id)});
+assert.equal(missingJointScrews.status,'open');
+assert.equal(missingJointScrews.screwDemand,null);
+const oneScrewJoint=checkLandingJoints(model,{...geometry,
+  landingFasteners:geometry.landingFasteners.filter(screw=>screw.jointId!==geometry.landingJoints[0].id||screw.id.endsWith('S1'))});
+assert.equal(oneScrewJoint.screwDemand,jointCheck.jointDemand);
+assert.equal(checkLandingJoints({...model,engineering:{...model.engineering,gammaQ:null}},geometry).status,'open');
+for(const bad of [null,-1,Number.NaN,Number.POSITIVE_INFINITY]){
+  assert.equal(checkLandingJoints({...model,engineering:{...model.engineering,loadPoint:bad}},geometry).status,'open');
+  assert.equal(checkLandingJoints({...model,engineering:{...model.engineering,loadPoint:bad}},geometry).designLoad,null);
+}
+assert.equal(checkLandingJoints({...model,engineering:{...model.engineering,deadArea:null}},geometry).status,'open');
+assert.equal(checkLandingJoints({...model,engineering:{...model.engineering,deadArea:null}},geometry).designLoad,null);
+assert.equal(checkLandingJoints({...model,stair:{...model.stair,landingTimberE:Infinity}},geometry).status,'open');
+const amplified=checkLandingJoints({...model,engineering:{...model.engineering,gammaQ:1.5}},geometry);
+assert(amplified.screwDemand>jointCheck.screwDemand);
+assert(amplified.memberChecks[0].bendingUtilization>jointCheck.memberChecks[0].bendingUtilization);
+assert.equal(amplified.memberChecks[0].deflection,jointCheck.memberChecks[0].deflection);
 const firstMember=jointCheck.memberChecks[0];
-const q=model.engineering.loadArea*jointCheck.areaM2*1000/(4*firstMember.span);
+const qG=model.engineering.deadArea*jointCheck.areaM2*1000/(4*firstMember.span);
+const qQ=model.engineering.loadArea*jointCheck.areaM2*1000/(4*firstMember.span);
 const p=model.engineering.loadPoint*1000/4;
-assert.equal(firstMember.moment,q*firstMember.span**2/8+p*firstMember.span/4);
+const inertia=geometry.landingFrame[0].width*geometry.landingFrame[0].thickness**3/12;
+assert.equal(firstMember.moment,Math.max((qG+qQ)*firstMember.span**2/8,
+  qG*firstMember.span**2/8+p*firstMember.span/4));
+assert.equal(firstMember.deflection,Math.max(
+  5*(qG+qQ)*firstMember.span**4/(384*model.stair.landingTimberE*inertia),
+  5*qG*firstMember.span**4/(384*model.stair.landingTimberE*inertia)+
+  p*firstMember.span**3/(48*model.stair.landingTimberE*inertia)));
 assert.equal(firstMember.bendingStress,firstMember.moment/(geometry.landingFrame[0].width*geometry.landingFrame[0].thickness**2/6));
 assert.equal(checkLandingJoints({...model,stair:{...model.stair,landingTimberFmRd:.1}},geometry).status,'over');
 assert(geometry.landingFasteners.every(part=>part.faces.length===10&&part.length===120&&part.diameter===8));
@@ -81,7 +126,29 @@ assert.equal(calculateEstimate(workshop,model.estimate).hardware,20);
 assert(buildViewportMesh({componentParts:[...geometry.landingFrame,...geometry.landingFasteners]}).triangles>0);
 const api = new IFC.IfcAPI();
 await api.Init();
+const automaticExport=createIfc4WithApi(api,starterProject,generateStairGeometry(starterProject.stair));
+const automaticIfcx=createIfcxWithApi(api,automaticExport.bytes);
+const automaticIfcxMaterial=Object.values(automaticIfcx.data)
+  .find(item=>item.attributes?.['openaec::ifc4']?.propertySets?.OSS_NAAKT);
+assert.equal(automaticIfcxMaterial.attributes['openaec::ifc4'].propertySets.OSS_NAAKT.Naam.value,'Eikenhout');
+const automaticId=api.OpenModel(automaticExport.bytes);
+try {
+  const psets=api.GetLineIDsWithType(automaticId,IFC.IFCPROPERTYSET);
+  const naaktPset=Array.from({length:psets.size()},(_,i)=>api.GetLine(automaticId,psets.get(i)))
+    .find(item=>item.Name.value==='OSS_NAAKT');
+  assert(naaktPset,'Automatisch ingevulde NAA.K.T.-gegevens ontbreken in IFC4');
+  const fields=new Map(naaktPset.HasProperties.map(handle=>api.GetLine(automaticId,handle.value))
+    .map(item=>[item.Name.value,item.NominalValue.value]));
+  assert.deepEqual([...fields],[['Naam','Eikenhout'],['Kenmerk','massief'],
+    ['Toepassing','trapvlucht'],['Volledig',true]]);
+} finally {api.CloseModel(automaticId);}
 const exported = createIfc4WithApi(api, model, geometry);
+const ifcx=createIfcxWithApi(api,exported.bytes);
+const ifcxFrame=Object.values(ifcx.data)
+  .find(item=>item.attributes?.['openaec::ifc4']?.propertySets?.OSS_Bordesraam);
+assert(ifcxFrame,'IFCX bordesraam ontbreekt');
+assert.equal(ifcxFrame.attributes['openaec::ifc4'].propertySets.OSS_Bordesraam.MaatgevendBelastinggeval.value,
+  jointCheck.governingCase);
 const id = api.OpenModel(exported.bytes);
 try {
   const entities = type => {
@@ -137,6 +204,8 @@ try {
   const frameProps=new Map(framePset.HasProperties.map(resolve).map(item=>[item.Name.value,item.NominalValue.value]));
   assert.equal(frameProps.get('Schroeven'),8);
   assert.equal(frameProps.get('SchroeftoetsStatus'),'within-input');
+  assert.equal(frameProps.get('MaatgevendBelastinggeval'),jointCheck.governingCase);
+  assert.equal(frameProps.get('Ontwerpbelasting_kN'),jointCheck.designLoad);
   assert.equal(frameProps.get('Schroefbelasting_kN'),jointCheck.screwDemand);
   assert.equal(frameProps.get('MaxBuigbenutting'),Math.max(...jointCheck.memberChecks.map(item=>item.bendingUtilization)));
 

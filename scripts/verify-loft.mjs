@@ -6,7 +6,7 @@ import { assembleWell, emptyWell, newInstance } from '../src/stairwell.js';
 
 const epsilon = 1e-5;
 const phases = ['packed', 'hatch-open', 'half', 'open'];
-const models = Object.fromEntries(phases.map(pose => [pose, loft.build({pose})]));
+const models = Object.fromEntries(phases.map(pose => [pose, loft.build({pose,foldMotion:"hanging"})]));
 const {open, packed} = models;
 const get = (model, id) => model.parts.find(p => p.id === id);
 const metric = (model, label) => model.metrics.find(m => m.label === label).value;
@@ -106,10 +106,15 @@ for (let i=0;i<=900;i++) {
     record(q.x,q.z);
   }
   for (const v of lowerPoints) {
-    record(v.x+k.x-pin2.x,v.z+k.z-pin2.z);
+    const middle=a+alpha;
+    const lower=Math.min(middle+Math.PI,Math.PI/2,alpha+(alpha-middle)/2);
+    const q=turn(v,pin2,lower-alpha);
+    record(q.x+k.x-pin2.x,q.z+k.z-pin2.z);
   }
 }
 close(maxX,metric(open,'Bedieningsruimte vanaf achterrand sparing'),0.02);
+const broader=loft.build();
+assert(metric(broader,'Bedieningsruimte vanaf achterrand sparing')>maxX+250);
 assert.ok(minX>=Math.min(...open.sweepZone.polygon.map(p=>p.x))-epsilon);
 assert.ok(minZ>=open.sweepZone.zmin-epsilon && maxZ<=open.sweepZone.zmax+epsilon);
 const outline = packed.guides.find(g => g.label.includes('Bewegingsenvelop'));
@@ -156,18 +161,20 @@ for (const model of Object.values(models)) {
   }
   expectWarning(fixture(model,'VZ-01'),fixture(obstacle(shoe.x,shoe.y,shoe.z),'SP-01',0,0,0,1),false);
   expectWarning(fixture(model,'VZ-01',0,0,45),fixture(obstacle(80,1300,1000),'SP-01'),false);
-  expectWarning(fixture(model,'VZ-01'),fixture(packed,'VZ-02',3650,0,180),true);
-  expectWarning(fixture(model,'VZ-01'),fixture(packed,'VZ-02',4100,0,180),false);
+  const twoSweeps=2*metric(open,'Bedieningsruimte vanaf achterrand sparing');
+  expectWarning(fixture(model,'VZ-01'),fixture(packed,'VZ-02',twoSweeps-30,0,180),true);
+  expectWarning(fixture(model,'VZ-01'),fixture(packed,'VZ-02',twoSweeps+30,0,180),false);
 }
 // Nonstandard storey datums affect low obstacles immediately above/below
 // the envelope. Assembly bounds enclosing empty air must not cause a hit.
-expectWarning(fixture(packed,'VZ-01',0,0,0,1),fixture(obstacle(1700,0,3602),'BT-01'),true);
-expectWarning(fixture(packed,'VZ-01',0,0,0,1),fixture(obstacle(1700,0,3550),'BT-01'),false);
-const gap = {parts:[...obstacle(1700,-1000,1250).parts,...obstacle(1700,1000,1250).parts]};
+const nearReach=metric(open,'Bedieningsruimte vanaf achterrand sparing')-50;
+expectWarning(fixture(packed,'VZ-01',0,0,0,1),fixture(obstacle(nearReach,0,3602),'BT-01'),true);
+expectWarning(fixture(packed,'VZ-01',0,0,0,1),fixture(obstacle(nearReach,0,3550),'BT-01'),false);
+const gap = {parts:[...obstacle(nearReach,-1000,1250).parts,...obstacle(nearReach,1000,1250).parts]};
 expectWarning(fixture(open,'VZ-01'),fixture(gap,'BT-01'),false);
 const project={...emptyWell,slabThickness:180,instances:[]};
 const ladder={...newInstance('loft',project),x:500,y:1700};
-const spiral={...newInstance('spiral',project),x:2920,y:1700};
+const spiral={...newInstance('spiral',project),x:ladder.x+nearReach+1000,y:1700};
 for (const pose of phases) {
   const current={...project,instances:[{...ladder,params:{...ladder.params,pose}},spiral]};
   const assembled=assembleWell(current);

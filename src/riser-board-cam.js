@@ -215,6 +215,7 @@ function makeSetup(part,geometry,cam,metadata,spec,budget) {
   }
   if(!paths.length) return null;
   return {id,label,width:maxX-minX,height:maxY-minY,depth,frame,boardAxes:{xAxis,yAxis,zAxis:axis},
+    ...(spec.newelSideCut?{newelSideCut:true}:{}),
     parameters:cam,toolRole:spec.detail?'detail':'primary',
     datum:coord(frame,datum),angleDeg:verticalSetup?0:Math.atan2(axis.x,Math.abs(axis.y))*180/Math.PI,
     endEdge:spec.endEdge,description:verticalSetup?'Plank op kant. Klem op beide brede vlakken.':
@@ -238,6 +239,7 @@ export function compileRiserBoardJob(part,parameters=defaultRiserCam,metadata={}
   const specs=[{id:'bovenkant',label:'Bovenkant',axis:vertical,root:pt(0,0,h)},
     {id:'voet',label:'Voet',axis:pt(0,0,-1),root:pt(0,0)}];
   const plan=body.plan;
+  const cut=part.riserCornerCut?.edge.map(p=>coord(part.riserFrame,{...p,z:part.riserFrame.origin.z}));
   const area=plan.reduce((s,a,i)=>s+a.x*plan[(i+1)%plan.length].y-a.y*plan[(i+1)%plan.length].x,0);
   const counts={links:0,rechts:0};
   const detailSides=new Set();
@@ -248,7 +250,9 @@ export function compileRiserBoardJob(part,parameters=defaultRiserCam,metadata={}
     const axis=pt(Math.sign(area)*dy/len,-Math.sign(area)*dx/len);
     const side=axis.y>0?'links':'rechts', number=++counts[side];
     const endEdge=[a,b].map(({x,y})=>({x,y}));
-    specs.push({id:side+'-'+number,label:'Kop '+side+' · vlak '+number,side,axis,root:a,endEdge});
+    const newelSideCut=cut?.every(p=>endEdge.some(q=>Math.hypot(p.x-q.x,p.y-q.y)<.001));
+    const label='Kop '+side+' · vlak '+number+(newelSideCut?' · zaagsnede aan de spilzijde':'');
+    specs.push({id:side+'-'+number,label,side,axis,root:a,endEdge,newelSideCut});
     for(const [corner,other,index] of [[a,b,i],[b,a,(i+1)%plan.length]]){
       const turn=Math.sign(area)*crosses(plan[(index+plan.length-1)%plan.length],corner,plan[(index+1)%plan.length]);
       if(turn< -EPS) {
@@ -288,6 +292,7 @@ export function writeRiserBoardLinuxCnc(job,setup) {
   if(!job.setups.includes(setup)) throw new Error('Selecteer de opspanning van dit stootbord.');
   const cam=setup.parameters,xyz=p=>'X'+format(p.x)+' Y'+format(p.y)+' Z'+format(p.z);
   const lines=['(Open Stair Studio - LinuxCNC indexed 3-axis riser)','(File '+setup.fileStem+')',
+    ...(setup.newelSideCut?['(Newel-side cut through full riser height)']:[]),
     '(One file per fixture orientation. Probe datum K at G54 '+xyz(setup.datum)+'.)',
     '(Exact rectangular stock. Clamp wide faces clear of cutter and holder. Centre-cut end mill D'+format(cam.toolDiameter)+' mm.)',
     ...['xAxis','yAxis','zAxis'].map(k=>'('+k+' in board thickness / length / height: '+xyz(setup.boardAxes[k])+')'),

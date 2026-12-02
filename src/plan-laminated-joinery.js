@@ -248,6 +248,7 @@ export function applyPlanRiserEnds(geometry,jobs,settings,stair,parts) {
     const {points,tongues}=extend({...part,points:part.planPoints},ends,jobs,settings,bottom,h,true,true);
     if(!tongues.length)return part;
     return {...part,...riserStock(points,part.direction,part.heightMm,part.thicknessMm,bottom),
+      ...(stair.riserJoint==='rear-butt'?{buttContactPlan:part.planPoints}:{}),
       planTongues:tongues,faces:prism(points,bottom,top),volumeM3:area(points)*part.heightMm/1e9};
   });
 }

@@ -4,7 +4,7 @@ import { profileTimberTread } from './timber-tread-profile.js';
 import {cutStringerJob} from './cut-stringer.js';
 import { buildStairDetails } from './stair-details.js';
 import { buildRiserJoinery } from './riser-joinery.js';
-import { usesRiserGrooves } from './timber-riser.js';
+import { rearButtCheekHousings, usesRiserGrooves } from './timber-riser.js';
 import { cutFullContourStock,hasSawnNose } from './full-contour-solid.js';
 import { machinedLandingConnections } from './landing-stringers.js';
 import { planHousingJob, applyPlanTreadHousings, applyPlanRiserEnds, buildPlanFinishedSolid, finishPlanSightPockets } from './plan-laminated-joinery.js';
@@ -41,14 +41,21 @@ function pocketVolume(pocket) {
 
 export function buildWorkshop(geometry, model, designDetails) {
   if (model.engineering && model.engineering.structureType !== 'timber') return geometry;
+  if(geometry.stringers.some(b=>b.sawnProfile?.aaHousings)){
+    // AA heads already include their seated stock. Applying generic shoulder
+    // tongues again would duplicate that stock on a previously finished tread.
+    return {...geometry,finishedTimber:new Map(geometry.stringers.filter(b=>b.aaFinished).map(b=>[b.id,b.aaFinished]))};
+  }
   const housed=model.joinery.type!=='none';
-  const housedRisers=usesRiserGrooves(model.stair);
+  const buttCheeks=rearButtCheekHousings(model.stair,model.joinery);
+  const housedRisers=usesRiserGrooves(model.stair) || buttCheeks;
   if((housed || housedRisers) && geometry.stringers.some(b=>b.planLamination && b.planLamination.layerThicknessMm>model.joinery.depth)) {
     geometry={...geometry,stringers:geometry.stringers.map(beam=>beam.planLamination?
       fitPlanLamellaDepth(beam,model.stair,model.joinery.depth):beam)};
   }
   const cutBeams=geometry.stringers.filter(beam=>beam.profile==='cut');
   const bent=geometry.stringers.filter(beam=>beam.planLamination);
+  const housedSawn=housed && geometry.stringers.some(beam=>beam.sawnProfile);
   if(!housed&&!housedRisers&&!cutBeams.length&&!bent.length&&!geometry.stringers.some(b=>b.lamination)&&!['round','bevel'].includes(model.stair.noseProfile)) return geometry;
   const flat=bent.length?{...geometry,stringers:geometry.stringers.filter(beam=>!beam.planLamination)}:geometry;
   const housings = bent.length && (!flat.stringers.length || !(housed || housedRisers)) ?
@@ -93,10 +100,10 @@ export function buildWorkshop(geometry, model, designDetails) {
       housings.issues.push(issue);
     }
   }
-  const fullContour=model.joinery.type==='full-contour' || (housedRisers && model.stair.riserJoint==='full-contour');
+  const fullContour=model.joinery.type==='full-contour' || (housedRisers && model.stair.riserJoint==='full-contour') || buttCheeks;
   const landingCheeks=new Set((geometry.landingConnections??[]).map(connection=>connection.beamId));
   const cutHosts=fullContour ? [...flat.stringers,...treads,...geometry.landings] :
-    [...flat.stringers.filter(beam=>landingCheeks.has(beam.id) || (bent.length && housed)),...treads.filter(hasSawnNose)];
+    [...flat.stringers.filter(beam=>landingCheeks.has(beam.id) || (bent.length && housed) || (housedSawn && beam.sawnProfile)),...treads.filter(hasSawnNose)];
   for(const host of cutHosts) {
     const job=setups.get(host.id);
     const pockets=job?.pockets??byHost.get(host.id)??[];
@@ -154,5 +161,5 @@ export function buildWorkshop(geometry, model, designDetails) {
     return {...geometry,...schedule,treads,housings,riserJoinery,detailParts,finishedTimber,landingConnections};
   }
   return { ...geometry, ...schedule, finishedTimber, landingConnections, ...(housings?{housings}:{}),
-    ...(bent.length||model.joinery.type==='full-contour'||['round','bevel'].includes(model.stair.noseProfile)?{treads}:{}) };
+    ...(bent.length||housedSawn||model.joinery.type==='full-contour'||['round','bevel'].includes(model.stair.noseProfile)?{treads}:{}) };
 }

@@ -1,12 +1,18 @@
 <script>
   import { tick } from 'svelte';
   import TimberProfileDrawing from './TimberProfileDrawing.svelte';
+  import StringerScribingSheet from './StringerScribingSheet.svelte';
+  import { stringerScribingTemplate } from './stringer-scribing-template.js';
   import RiserGrooveSheet from './RiserGrooveSheet.svelte';
   import RiserBoardCamSheet from './RiserBoardCamSheet.svelte';
   import NewelCamSheet from './NewelCamSheet.svelte';
+  import AaPostCamSheet from './AaPostCamSheet.svelte';
   import { riserFaceResults } from './riser-face-cam.js';
+  import {aaArrivalCam} from './aa-arrival-cam.js';
+  import {isAaQuarter} from './aa-quarter-settings.js';
+  import {writeTreadLinuxCnc} from './tread-cam.js';
   import { groupNames, mm, stockText, timberSheetParts, timberViews, timberDetailDxf } from './timber-sheet.js';
-  export let model, geometry, details, downloadFile, updateRiserCam, updateRiserDetailCam;
+  export let model, geometry, details, downloadFile, updateCam, updateRiserCam, updateRiserDetailCam;
 
   let requestedType = 'tread', requestedId = '', selectedStation = null, printList = false;
   let showRiserCam = false;
@@ -16,10 +22,17 @@
   $: candidates = rows.filter(r => r.type === type);
   $: row = candidates.find(r => r.id === requestedId) ?? candidates[0];
   $: part = row?.part;
-  $: grooveResults = row?.type==='tread'?riserFaceResults(part,model,geometry.riserJoinery?.issues):[];
+  $: scribingTemplate = row?.type === 'tread' ? stringerScribingTemplate(model.stair, geometry, details, row.id) : null;
+  function floorNosingProgram(part,model){
+    try{return aaArrivalCam(part,model);}
+    catch(error){return {problem:error.message};}
+  }
+  $: arrival=row?.type==='floorNosing'&&isAaQuarter(model.stair)?floorNosingProgram(part,model):null;
+  $: grooveResults = arrival?.grooves??(row?.type==='tread'?riserFaceResults(part,model,geometry.riserJoinery?.issues):[]);
   $: stations = part?.profileStations ?? [];
   $: currentStation = Math.min(selectedStation??Math.floor(stations.length/2), Math.max(0, stations.length - 1));
   $: views = row ? timberViews(row, currentStation) : [];
+  $: threeViews = !!part?.upperButtHostId && views.length===3;
   $: housingIssue = row?.type === 'tread' ? geometry.housings?.issues?.[0] : null;
   $: pageCount = Math.ceil(rows.length/16);
   $: schedulePages = Array.from({length:pageCount}, (_,i) =>
@@ -80,12 +93,22 @@
       {#if part.newelJoints?.length}
         <p><b>Spilaansluitingen</b> {part.newelJoints.map(j=>j.postId+' · '+(j.depth>0?mm(j.depth)+' mm insteek':'stuikend')).join(' / ')}</p>
       {/if}
-      {#if row.type==='quarterNewel'}<NewelCamSheet post={part} {model} {downloadFile}/>{/if}
-      <div class="drawings">{#each views as view,i}<TimberProfileDrawing {view}
+      {#if row.type==='quarterNewel'}
+        {#if isAaQuarter(model.stair)}
+          {#key part.id}<AaPostCamSheet post={part} {model} {downloadFile} {updateCam}/>{/key}
+        {:else}<NewelCamSheet post={part} {model} {downloadFile}/>{/if}
+      {/if}
+      <div class="drawings" class:three-views={threeViews}>{#each views as view,i}<TimberProfileDrawing {view} paperWidth={threeViews?85:120}
         roundDiameter={i===1 && stations[currentStation]?.section==='rond' ? stations[currentStation].widthMm : null}/>{/each}</div>
       <RiserGrooveSheet results={grooveResults} {model} {downloadFile}/>
+      {#if scribingTemplate}<StringerScribingSheet template={scribingTemplate} treadId={row.id} profileId={model.regulatory?.profile} {downloadFile}/>{/if}
+      {#if arrival?.problem}<p role="alert">{arrival.problem}</p>{/if}
+      {#if arrival?.profile}
+        <p>Frees eerst de ondergroef, keer dan om de X-as en frees de buitencontour met de bovenzijde boven.</p>
+        <button class="action-btn" disabled={grooveResults.some(r=>!r.job)} onclick={()=>downloadFile(arrival.profile.fileStem+'.ngc',writeTreadLinuxCnc(arrival.profile),'text/plain')}>Welstukcontour frezen (.ngc)</button>
+      {/if}
       {#if part.joineryFeatures?.length}
-        <h3>{part.fullContour?'Volledig ingelaten stootbord':'Insteeklippen stootbord'}</h3>
+        <h3>{part.fullContour && model.stair.riserJoint==='rear-butt'?'Volle stootbordkoppen in de wangen':part.fullContour?'Volledig ingelaten stootbord':'Insteeklippen stootbord'}</h3>
         {#if part.fullContour}
           <p>De inkrozingen volgen de volle plaatdikte van {mm(part.thicknessMm)} mm. De tabel geeft per ontvangend onderdeel de insteek en de uiterste maten vanaf de plankvoet.</p>
         {:else if part.planPoints && part.direction}
@@ -151,6 +174,7 @@
     .sheet-title{padding-bottom:1.5mm;}h2{font-size:15pt;}h3{font-size:10pt;}header p,.metrics dt{font-size:8pt;}
     .drawings{grid-template-columns:1fr 1fr;gap:3mm;}.metrics{margin:2mm 0 3mm;}p{margin:1.4mm 0;}
     .drawings :global(figure){break-inside:avoid;}
+    .drawings.three-views{grid-template-columns:repeat(3,1fr);}
     .stations{grid-template-columns:repeat(3,1fr);gap:3mm;}td,th{padding:.6mm 1.1mm;font-size:8pt;}
     .calibration{display:flex;align-items:baseline;gap:2mm;font-size:7.5pt;color:#425860;margin-top:2mm;}
     .gauge{display:inline-block;width:50mm;height:2mm;border:solid #34484e;border-width:0 .2mm .2mm;box-sizing:border-box;}

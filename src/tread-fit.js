@@ -1,6 +1,7 @@
 import { compileHousingJob, cutterReachesPoint } from './housing-cam.js';
 import polygonClipping from 'polygon-clipping';
 import { verifyPlanPocket } from './plan-lamination-cam.js';
+import {ccw,combine,CT,integerPath,millimetres} from './clipper-paths.js';
 
 // The posts write XY and Z to 0.0001 mm. This tolerance only absorbs NC rounding.
 const ncTolerance = 0.001;
@@ -170,6 +171,43 @@ function checkNewel(part, post, job, cutterPath) {
   return {postId:post.id,edgeClearance:edgeGaps.length?Math.min(...edgeGaps):null,requiresFinishing:pockets.length>0};
 }
 
+// Compare the head from the tread program (transformed out of G54) with the
+// opening and bottom of its own stringer. A corner tread can enter two outer
+// stringers. Project each head along that stringer's normal independently.
+function aaSeatConnections(part,workshop,job){
+  const frame=part.boardFrame;
+  const contour=job.contour.map(q=>{
+    const p=sub(q,job.offset);
+    return {x:frame.origin.x+p.x*frame.xAxis.x+p.y*frame.yAxis.x,y:frame.origin.y+p.x*frame.xAxis.y+p.y*frame.yAxis.y};
+  });
+  const treadPath=[ccw(integerPath(contour))],connections=[];
+  for(const beam of workshop.stringers){
+    const survey=beam.sawnProfile;
+    const pockets=survey?.aaHousings?.filter(q=>q.partId===part.id)??[];
+    if(!pockets.length) continue;
+    const heads=combine(treadPath,[ccw(integerPath(beam.points))],CT.ctIntersection).map(millimetres);
+    for(const pocket of pockets){
+      const origin=pocket.worldContour[0],n=survey.normal;
+      const along=p=>(p.y-origin.y)*n.x-(p.x-origin.x)*n.y;
+      const inward=p=>(origin.x-p.x)*n.x+(origin.y-p.y)*n.y;
+      const head=heads.find(loop=>loop.some(p=>pocket.seatedPlan.some(q=>distance(p,q)<ncTolerance)));
+      const link={kind:'aaSeat',beamId:beam.id,pocketId:pocket.id,depth:pocket.depth};
+      if(!head){
+        connections.push({...link,status:'blocked',message:'De trede bereikt dit wanghuis niet.'});
+        continue;
+      }
+      const end=pocket.worldContour.map(along),stations=head.map(along),z=pocket.worldContour.map(p=>p.z);
+      const edgeClearance=Math.min(Math.min(...stations)-Math.min(...end),Math.max(...end)-Math.max(...stations),
+        part.elevation-part.thickness-Math.min(...z),Math.max(...z)-part.elevation);
+      const depthClearance=pocket.depth-Math.max(...head.map(inward));
+      const pass=Math.min(edgeClearance,depthClearance)>=-ncTolerance;
+      connections.push({...link,edgeClearance,depthClearance,status:pass?'pass':'blocked',
+        message:pass?'Tredekop past op maat in de opening en op diepte.':'De geprogrammeerde tredekop overschrijdt de opening of de bodem van het wanghuis.'});
+    }
+  }
+  return connections;
+}
+
 export function verifyTreadFit(part, workshop, housingCam, job) {
   const connections = [];
   const newels=[];
@@ -190,6 +228,12 @@ export function verifyTreadFit(part, workshop, housingCam, job) {
        !part.boardFrame)) {
     issues.push('De trede heeft onvoldoende gekoppelde insteeklippen of mist het planknulpunt.');
   } else {
+    if(workshop.stringers?.some(b=>b.sawnProfile?.aaHousings)){
+      for(const link of aaSeatConnections(part,workshop,job)){
+        connections.push(link);
+        if(link.status==='blocked') issues.push(link.beamId+' · '+link.message);
+      }
+    }
     const path = job.path.map(asWritten);
     const cutterPath = path.slice(1).map((p, i) => [path[i], p]);
     for (const joint of part.newelJoints??[]) {
@@ -220,7 +264,8 @@ export function verifyTreadFit(part, workshop, housingCam, job) {
     }
   }
   const status = issues.length ? 'blocked' : connections.length || newels.length ? 'pass' : 'unconnected';
-  const message = issues[0] ?? (newels.length?'Spilaansluiting en hoekvrijheid van de trede gecontroleerd.':
+  const message = issues[0] ?? (connections.some(c=>c.kind==='aaSeat')?'Insteekdiepte, mondbreedte en hoogte van de tredekop vergeleken met de bijbehorende AA-wanghuizen.':
+    newels.length?'Spilaansluiting en hoekvrijheid van de trede gecontroleerd.':
     connections.length ? (part.tongues.some(t=>t.fullContour)?'De volledige tredekoppen passen volgens de berekende freesbanen.':
       'Alle lippen passen volgens de berekende freesbanen.') : 'Losse trede zonder gekoppelde wanghuizen.');
   return { status, connections, newels, message, issues };

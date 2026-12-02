@@ -1,6 +1,7 @@
 import { compileHousingJob } from './housing-cam.js';
 import { verifyPlanPocket } from './plan-lamination-cam.js';
 import { riserFaceSetups } from './riser-face-cam.js';
+import { ccw, combine, CT, integerPath, offset } from './clipper-paths.js';
 
 const tolerance = 0.001; // millimetres, for the assembled model and four-decimal NC coordinates
 const distance = (p,q) => Math.hypot(p.x-q.x,p.y-q.y,p.z-q.z);
@@ -39,6 +40,19 @@ function receivingSetup(feature,workshop,model) {
   return riserFaceSetups(part,part?.kind==='tread'?model.treadCam.stockMargin:0).find(s=>s.face===feature.face);
 }
 
+function upperButtFits(board,workshop) {
+  const upper=[...workshop.treads,...workshop.landings,...(workshop.detailParts??[])]
+    .find(part=>part.id===board.upperButtHostId);
+  if(!(upper?.points?.length>=3) || !board.buttContactPlan?.length || !board.planPoints?.length) return false;
+  const z=Math.max(...board.faces.flat().map(p=>p.z));
+  const gap=upper.elevation-upper.thickness-z;
+  if(!Number.isFinite(gap) || Math.abs(gap)>tolerance) return false;
+  const ring=points=>[ccw(integerPath(points))];
+  // Only the sawn wood between the cheek faces bears on the upper carrier.
+  const body=combine(ring(board.buttContactPlan),ring(board.planPoints),CT.ctIntersection);
+  return body.length>0 && !combine(body,offset(ring(upper.points),tolerance),CT.ctDifference).length;
+}
+
 function withinFinishedBoard(p,board) {
   const {origin}=board.riserFrame;
   const z=p.z-origin.z;
@@ -65,6 +79,8 @@ export function checkRiserBoardFit(part,workshop,model) {
   const features=part.joineryFeatures??[];
   if(part.rearContact && !rearContactFits(part,workshop))
     problems.add('De voet van het stootbord sluit niet aan op de actuele achterrand van '+part.rearContact.hostId+'.');
+  if(part.upperButtHostId && !upperButtFits(part,workshop))
+    problems.add('De bovenrand van het stootbord sluit niet over de vrije breedte aan onder '+part.upperButtHostId+'.');
   const intended=(workshop.riserJoinery?.pockets??[]).filter(p=>p.riserId===part.id && !p.planCurved);
   if (features.length!==intended.length || intended.some(p=>!features.some(f=>f.pocketId===p.id)))
     problems.add('Het aantal lippen op dit bord komt niet overeen met de bijbehorende groeven.');

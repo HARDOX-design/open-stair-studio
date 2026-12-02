@@ -1,0 +1,39 @@
+# Houten trappen met bordes naast tekeningen en uitgevoerd werk
+
+## Kwartslag met bordes
+
+De vectorwerktekening van Stairplan S5QL6N geeft 13 optredes van 200 mm, 223 mm aantrede en het bordes op de zesde optrede. De trede is 22 mm dik, beide bomen zijn 28 mm dik en het stootbord is 9,6 mm multiplex. De tekening vermeldt vierkante posten van 90 mm bij instap, draai en uitstap. De maataanduidingen A en B eindigen bij verschillende onderdelen. B loopt door tot de afgewerkte vloerrand, voorbij de neus van de laatste optrede. [Maattekening S5QL6N](https://www.stairplan.co.uk/S5QL6N.pdf) · [Bijbehorende 3D-tekening](https://www.stairplan.co.uk/S5QL6N3D.pdf) · [Productserie en nominale trapbreedte](https://www.stairplan.co.uk/stairplans.htm)
+
+| Maat in mm | Bron | Model |
+| --- | ---: | ---: |
+| A, onderste neus tot achterzijde bordes | 1980 | 1980 |
+| B, buitenzijde ondervlucht tot vloerrand | 2192 | 2191,6 |
+| Peil bovenzijde bordes | 1200 | 1200 |
+| Eerste neus boven het bordes vanaf buitenzijde ondervlucht | 824,56 gemeten | 824 |
+| Peilen zes treden boven bordes | 1400 t/m 2400 | 1400 t/m 2400 |
+
+Vóór de wijziging lag die eerste bovenneus op 855 mm. De nieuwe maat **Verspringing bovenste vlucht** verplaatst deze in de richting van de bovenste vlucht en past de bijbehorende bordesrand aan. Het voorbeeld gebruikt −31 mm, een tredepositie van 5 mm en een uit de vectorlijnen afgeleide wel van 20 mm. De nulwaarde bewaart bestaande projecten. Over vijf onderste neuzen, de bordesneus en zes bovenste neuzen bedraagt het grootste verschil met de vectorlijnen 0,56 mm op de heropende IFC-geometrie. Het oorspronkelijke blad toont één draairichting. De gespiegelde trap is ook getest. [Voorbeeldproject](../../../examples/kwartslag-bordes-stairplan.oss.json) · [Meetproef](../../../scripts/verify-practice-landings.mjs)
+
+De apart gepubliceerde linker en rechter catalogusuitvoeringen dragen eveneens de code S5QL6N. Beide vermelden 858 mm breedte en buitenmaten van 1979 × 2193 mm. Met hun eigen gedrukte buitenmaten als invoer is de grootste afwijking van de tussengelegen tredeneuzen 3,03 mm. Dat valt binnen twee beeldpunten van deze gescande tekeningen. De meetproef bepaalt het midden van de getekende strepen. Daaruit volgt geen productietolerantie voor een CNC-machine. [Linker catalogusblad 7](https://www.stairplan.com/stair-plan-pdfs/Stair-layouts-lh-quarter-landing-no-handrails.pdf#page=7) · [Rechter catalogusblad 7](https://www.stairplan.com/stair-plan-pdfs/Stair-layouts-rh-quarter-landing-no-handrails.pdf#page=7) · [Meetlijnen per bron](quarter-landing-stations.json) · [Metingen herhalen](measure-quarter-landings.py)
+
+De Studio-uitvoering gebruikt een eigen houten balustrade en verbindingen met ingestelde groeven. Het fabrieksprofiel van de baluster, de verbinding met de hoekpost en de exacte frezingen zijn nog open. Bij Fieldsend zijn bovendien een keepboom, een afgeronde verbrede aantrede, geprofileerde balusters en een aparte bordesbalustrade uitgevoerd. In Bishop Auckland loopt één middenpost door twee verdiepingen. Deze twee projecten tonen verschillende aansluitingen die elk een eigen uitvoeringsdetail vereisen. [Pear Stairs, Fieldsend](https://www.pearstairs.co.uk/casestudies/casestudy-830) · [Pear Stairs, Oak Quarter Landing Stairs](https://www.pearstairs.co.uk/casestudies/casestudy-18)
+
+### Voet van de keepboom
+
+In de kwartbordesproef met links een uitgezaagde keepboom kwam de schuine onderzaaglijn bij de instap uit op −319,94 mm onder de afgewerkte vloer. Bij de berekening van de voet grensde de boom aan een onbeperkte ruimte onder de vloer. De nieuwe zaagcontour heeft een horizontaal draagvlak dat overgaat in de schuine onderkant. Het ondervlak ligt op peil nul in het 3D-model, de werkplaatscontour en de heropende BIM-geometrie. De oorspronkelijke Pear Stairs-foto van Fieldsend toont de zichtzijde van een uitgevoerde houten keepboom met een verbrede instaptrede. De fabrikant publiceert daar geen maat van de voet. [Vergelijkkaart met foto](uitvoeringsvergelijking.html#g12) · [Keepboomproef voor vier vluchtvormen](../../../scripts/verify-cut-stringer.mjs)
+
+De extra Start-variant **Kwartbordes met keepboom** behoudt de vluchtindeling, trede- en bordesmaten van S5QL6N. Links bij het oplopen rusten de treden op een uitgezaagde keepboom, rechts staat een gesloten wang. Deze uitvoering combineert de geometrie van het maatblad met een keepboom zoals zichtbaar op het uitgevoerde Fieldsend-project. Het voorbeeld bevat elf treden en één bordes. [Bewerkbaar keepboomvoorbeeld](../../../examples/kwartbordes-keepboom.oss.json) · [Fieldsend, projectbeschrijving en foto's](https://www.pearstairs.co.uk/casestudies/casestudy-830)
+
+## Halfslag met bordes
+
+Het bestaande Stairplan-voorbeeld S5HL6N heeft twee vluchten van 858 mm met 62 mm tussenruimte. Dezelfde meetproef is opnieuw uitgevoerd voor tien linker- en tien rechterbladen. Alle twintig geven de juiste buitenmaten met de bijbehorende bordeshoogte. Voor de twee bladen met zes retourtreden blijft de afwijking van een gemeten neus binnen 2,54 mm. Bij een open uitvoering laat een wijziging van de ongebruikte stootborddikte het bordesdek, de randliggers en hun houtvolume nu gelijk. [Links, blad 6](https://www.stairplan.com/stair-plan-pdfs/Stair-layouts-lh-half-landing-no-handrails.pdf#page=6) · [Rechts, blad 6](https://www.stairplan.com/stair-plan-pdfs/Stair-layouts-rh-half-landing-no-handrails.pdf#page=6) · [Bronvergelijking per trede](verify-half-landing.mjs)
+
+## Rechte trap met tussenbordes, randliggers en gelamineerde bomen
+
+| Uitvoering | Bron of werkplaatsproef | Reikwijdte |
+| --- | --- | --- |
+| Rechte steektrap met tussenbordes | Twee rechte, in elkaars verlengde liggende vluchten met een vlakke onderbreking. [Inmeetvoorbeeld Trapleuningexpert](https://www.trapleuningexpert.nl/inmeethulp/rechte-steektrap/steektrap-met-tussenbordes-rechts-oplopend/) · [Cursusplaat van de verschillende bordesvormen, blz. 9](https://www.trappenhuis.nl/wp-content/uploads/2015/04/cursus-trappen.pdf#page=9) | De vorm is herkenbaar. Het Studio-proefmodel heeft vijf onderste en zes bovenste treden. Een fabriekstekening met de maat en verbinding van dit specifieke tussenbordes ontbreekt. |
+| Bordesdek op randliggers | Voor drie bordesvormen, twee draairichtingen en drie combinaties van plaatdikte en neus worden de werkelijke uitgefreesde boom, plaatuitsparing, randligger en het DXF-contour vergeleken. [Geometrie- en DXF-proef voor 18 varianten](../../../scripts/verify-landing-stringers.mjs) | De modellen hebben berekende contactvlakken na het frezen. De bronnen van Stairplan tonen geen doorsnede van hun draagraam of verankering aan het gebouw. |
+| Gelamineerde boom naar kwartbordes | De Studio-proef controleert de gemodelleerde raakvlakken en passing met het bordesraam en de gespiegelde gefreesde BIM-volumes. Stairplan publiceert uitgevoerde gebogen bomen met doorlopende leuning, teruglopende neusprofielen en verstekken aan de stootborden. [Passing van mallen, bomen en BIM](../../../scripts/verify-laminated-fit.mjs) · [Stairplan, uitgevoerd eiken exemplaar](https://www.stairplan.com/curved-staircases.html) | De foto’s documenteren de zichtzijde. De buigstraal, lameldikte, lijmnaad en verborgen oplegging van het getoonde exemplaar blijven onbekend. |
+
+De nieuwe kwartbordesproef controleert bovendien dat de negatieve verschuiving in IFC4 en IFCX met eenheid millimeter bewaard blijft. Het moderne houten voorbeeld leverde aanvankelijk een ongeldige IFC-contour op bij de eerste stootbordtong na het bordes. De twee berekende inkepingshoogten kwamen fysiek overeen, maar verschilden met ongeveer 0,00000000000003 mm door afronding. De stootbordgeometrie gebruikt nu dezelfde coördinaatprecisie voor beide schouders en doorstaat de controle op gesloten vlakken.

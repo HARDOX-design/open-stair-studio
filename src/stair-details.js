@@ -1,6 +1,7 @@
 import { prism, tube } from './components/solids.js';
+import {cutFullContourStock} from './full-contour-solid.js';
 import { treadClearanceIssue } from './stair-validity.js';
-import { effectiveWel, usesRiserGrooves, rearFixedRisers, nosingStrip, riserPlaneOffset, riserStock } from './timber-riser.js';
+import { effectiveWel, usesRiserGrooves, rearFixedRisers, nosingStrip, riserPlaneOffset, riserStock, supportsFloorNosing } from './timber-riser.js';
 import { buildTimberBalustrade, buildPlanRail } from './timber-balustrade.js';
 import { heightOnLamination,scribeLaminationFoot } from './laminated-stringer.js';
 
@@ -84,8 +85,8 @@ function railParts(stair,geometry,side) {
   const railingEdge=beam=>{
     const [a,b]=topEdge(beam);
     if(beam.frame&&beam.flightIndex>0){
-      const direction=geometry.flights[beam.flightIndex].direction;
-      return [{x:a.x+direction.x*stair.going,y:a.y+direction.y*stair.going,z:a.z+geometry.dimensions.rise},b];
+      const {direction,rise}=geometry.flights[beam.flightIndex];
+      return [{x:a.x+direction.x*stair.going,y:a.y+direction.y*stair.going,z:a.z+rise},b];
     }
     return [a,b];
   };
@@ -146,8 +147,9 @@ function railParts(stair,geometry,side) {
       const [a,b]=railingEdge(beam);
       // Keep the grip height referenced to the flight. The posts terminate
       // on the curved wood below this datum at their actual stations.
-      const surface=beam.lamination?{id:beam.id,zero:beam.vertices[0].x,path:beam.lamination.outerPath}:null;
-      addSegment(a,b,surface?p=>({...p,z:heightOnLamination(surface.path,p.x-surface.zero)}):p=>p,false,surface);
+      const surface=beam.railSurface?{id:beam.id,...beam.railSurface}:
+        beam.lamination?{id:beam.id,zero:beam.vertices[0].x,path:beam.lamination.outerPath}:null;
+      addSegment(a,b,surface?p=>({...p,z:heightOnLamination(surface.path,p[surface.axis??'x']-surface.zero)}):p=>p,false,surface);
       end=b;
     }
   }
@@ -178,24 +180,30 @@ function strip(polygon,front,direction,from,to) {
   return clip(clip(polygon,from,1),to,-1);
 }
 
-function riserParts(stair,geometry) {
-  const parts=[], rise=geometry.dimensions.rise;
+function riserParts(stair,geometry,floorNosing) {
+  const parts=[];
   const rearFixed=rearFixedRisers(stair);
   const baseElevation=(lower,level)=>rearFixed && lower ? lower.elevation-lower.thickness : level;
   const contactWith=lower=>rearFixed && lower ? {rearContact:{hostId:lower.id,overlapMm:lower.thickness}} : {};
-  const add=(id,points,bottom,top,direction,lower)=>{
-    if(points.length<3 || top<=bottom) return;
+  const makeBoard=(id,points,bottom,top,direction,lower,riserCornerCut)=>{
+    if(points.length<3 || !(top>bottom)) return null;
     const planArea=Math.abs(points.reduce((s,p,i)=>{
       const q=points[(i+1)%points.length];
       return s+p.x*q.y-q.x*p.y;
     },0))/2;
-    parts.push({id,label:'Houten stootbord',kind:'plate',material:'timber',heightMm:top-bottom,...riserStock(points,direction,top-bottom,stair.riserThickness,bottom),
-      direction,...contactWith(lower),thicknessMm:stair.riserThickness,volumeM3:planArea*(top-bottom)/1e9,faces:prism(points,bottom,top)});
+    if(!(planArea>1e-8)) return null;
+    return {id,label:'Houten stootbord',kind:'plate',material:'timber',heightMm:top-bottom,...riserStock(points,direction,top-bottom,stair.riserThickness,bottom),
+      direction,...contactWith(lower),...(riserCornerCut?{riserCornerCut,upperButtHostId:riserCornerCut.hostId,buttContactPlan:points}:{}),thicknessMm:stair.riserThickness,
+      volumeM3:planArea*(top-bottom)/1e9,faces:prism(points,bottom,top)};
+  };
+  const add=(...args)=>{
+    const board=makeBoard(...args);
+    if(board) parts.push(board);
   };
   // Standard boards stand vertically against the lower tread back and below
   // the next tread. The optional manual profile remains an explicit sloped detail.
   const addStraight=(t,flight,lower)=>{
-    const bottom=baseElevation(lower,t.elevation-rise),top=t.elevation-t.thickness;
+    const bottom=baseElevation(lower,t.elevation-flight.rise),top=t.elevation-t.thickness;
     const height=top-bottom,thickness=stair.riserThickness;
     if(height<=0) return;
     const nose=Number(stair.nosing)||0;
@@ -237,14 +245,18 @@ function riserParts(stair,geometry) {
       volumeM3:width*developed*thickness/1e9,faces});
   };
   for(const flight of geometry.flights) {
+    const rise=flight.rise;
+    const arrival=floorNosing && flight===geometry.flights.at(-1);
+    if(stair.riserBoards!=='closed' && !arrival) continue;
     const treads=geometry.treads.filter(t=>t.flightIndex===flight.index);
     let lower=geometry.landings.find(landing=>landing.level===flight.firstRiser);
     for(const t of treads) {
+      if(stair.riserBoards!=='closed') break;
       const offset=stair.wel!=null || (usesRiserGrooves(stair) && stair.riserPosition!=='manual')
         ? effectiveWel(stair) : Math.max(0,stair.nosing-stair.riserThickness);
       if(geometry.dimensions.family.winder){
         const footprint=t.riserSeat?.points??strip(t.points,t.frontEdge[0],t.direction,0,stair.riserThickness);
-        add(t.id+'-SB',footprint,baseElevation(lower,t.elevation-rise),t.elevation-t.thickness,t.direction,lower);
+        add(t.id+'-SB',footprint,baseElevation(lower,t.elevation-rise),t.elevation-t.thickness,t.direction,lower,t.riserSeat?.riserCornerCut);
       } else addStraight(t,flight,lower);
       if(stair.wellatType==='chamfered') {
         const trim=nosingStrip(t,stair,strip,offset,rise-t.thickness);
@@ -255,9 +267,60 @@ function riserParts(stair,geometry) {
     const last=treads.at(-1);
     if (!last) continue;
     const landing=geometry.landings.find(item=>item.level===last.level+1);
-    const endZ=landing?landing.elevation-landing.thickness:last.elevation+rise;
-    const terminalBase=baseElevation(last,last.elevation);
+    const endZ=landing?landing.elevation-landing.thickness:flight.topElevation-(arrival?last.thickness:0);
+    const terminalBase=arrival?last.elevation-last.thickness:baseElevation(last,last.elevation);
     const terminalId=`${stair.mark}-V${flight.index+1}-UIT-SB`;
+    const addFloorParts=(points,plan,width,depth,direction)=>{
+      if(!(width>0 && depth>0 && stair.riserThickness>0 && endZ<stair.floorHeight))return;
+      const grooveTop=last.exitRiserSeat?.upperZ??endZ;
+      const board=makeBoard(terminalId,points,terminalBase,grooveTop,direction,last);
+      if(!board || plan.length<3)return;
+      const planArea=Math.abs(plan.reduce((sum,p,i)=>{const q=plan[(i+1)%plan.length];return sum+p.x*q.y-q.x*p.y;},0))/2;
+      const capId=stair.mark+'-UIT-WS';
+      const groove=grooveTop>endZ?cutFullContourStock({id:capId,points:plan,elevation:stair.floorHeight,thickness:last.thickness},[
+        {inward:{x:0,y:0,z:1},pocket:{worldContour:points.map(p=>({...p,z:endZ})),depth:grooveTop-endZ}}]):null;
+      parts.push({id:capId,label:'Welstuk aan verdiepingsvloer',role:'floorNosing',kind:'plate',material:'timber',
+        points:plan,elevation:stair.floorHeight,thickness:last.thickness,
+        profileName:geometry.floorNosingPlan?'Welstuk op sluitbord':'Rechthoekig welstuk op sluitbord',
+        lengthMm:width,stockLengthMm:width,stockWidthMm:depth,thicknessMm:last.thickness,stockThicknessMm:last.thickness,
+        stockVolumeM3:width*depth*last.thickness/1e9,volumeM3:groove?.volume??planArea*last.thickness/1e9,faces:groove?.faces??prism(plan,endZ,stair.floorHeight),
+        ...(groove?{grooveDepthMm:grooveTop-endZ,groovePlan:points,planPoints:plan}: {})},
+        {...board,floorNosingId:capId,rearContact:{hostId:last.id,overlapMm:last.thickness}});
+    };
+    const addFloorJoint=(point,width,direction)=>{
+      const wel=riserPlaneOffset(stair),thickness=stair.riserThickness;
+      const points=[point(-1,0),point(-1,thickness),point(1,thickness),point(1,0)];
+      const plan=[point(-1,-wel),point(-1,thickness),point(1,thickness),point(1,-wel)];
+      addFloorParts(points,plan,width,wel+thickness,direction);
+    };
+    if(arrival && geometry.floorNosingPlan){
+      const {points,direction}=last.exitRiserSeat,plan=geometry.floorNosingPlan;
+      const ext=(x,y)=>{
+        const distances=plan.map(p=>p.x*x+p.y*y);
+        return Math.max(...distances)-Math.min(...distances);
+      };
+      addFloorParts(points,plan,ext(-direction.y,direction.x),ext(direction.x,direction.y),direction);
+      continue;
+    }
+    if(arrival && geometry.dimensions.family.winder){
+      // A dimensioned return exits towards -X. Its final board seats against
+      // the actual sawn edge of TD15, between the upper post and outside cheek.
+      const post=geometry.newels?.find(p=>p.corner==='upper');
+      const cheek=geometry.stringers.find(b=>b.sawnProfile?.role==='exit');
+      if(!post || !cheek) continue;
+      const right=stair.turnDirection==='right';
+      const outer=cheek.sawnProfile.outline?.[0]?.y;
+      const a=right?outer:post.yMax, b=right?post.yMin:outer;
+      if(!(b>a)) continue;
+      const rear=Math.min(...last.points.map(p=>p.x));
+      const seats=last.points.some((p,i)=>{
+        const q=last.points[(i+1)%last.points.length];
+        return Math.abs(p.x-rear)<1e-5 && Math.abs(q.x-rear)<1e-5 &&
+          Math.min(p.y,q.y)<=a+1e-5 && Math.max(p.y,q.y)>=b-1e-5;
+      });
+      if(seats) addFloorJoint((side,along)=>({x:rear-along,y:side<0?b:a}),b-a,{x:-1,y:0});
+      continue;
+    }
     if(last.exitRiserSeat){
       add(terminalId,last.exitRiserSeat.points,terminalBase,endZ,last.exitRiserSeat.direction,last);
       continue;
@@ -286,6 +349,10 @@ function riserParts(stair,geometry) {
       const point=(side,along)=>({x:ref.x+normal.x*side*half+direction.x*along,
         y:ref.y+normal.y*side*half+direction.y*along});
       footprint=[point(-1,0),point(-1,thickness),point(1,thickness),point(1,0)];
+      if(arrival) {
+        addFloorJoint(point,2*half,direction);
+        continue;
+      }
     }
     add(terminalId,footprint,terminalBase,endZ,direction,last);
   }
@@ -297,7 +364,8 @@ export function buildStairDetails(input,geometry) {
   const stair={...detailDefaults,...input};
   const invalid=treadClearanceIssue(stair,geometry.dimensions);
   if(invalid) throw new Error(invalid.detail);
-  const parts=stair.riserBoards==='closed' ? riserParts(stair,geometry) : [];
+  const floorNosing=stair.floorNosing && supportsFloorNosing(stair);
+  const parts=stair.riserBoards==='closed' || floorNosing ? riserParts(stair,geometry,floorNosing) : [];
   if(['left','both'].includes(stair.railSide)) parts.push(...railParts(stair,geometry,1));
   if(['right','both'].includes(stair.railSide)) parts.push(...railParts(stair,geometry,-1));
   return parts;

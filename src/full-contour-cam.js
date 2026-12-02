@@ -35,6 +35,7 @@ export function cutterReachesPoint(op,p,radius) {
 // Return the projection of the entire final piece across the pocket depth.
 // An oblique mitre may leave wood behind an apparently open mouth.
 function finishedEnvelope(stock,depth,radius) {
+  if(stock.rebateGuards?.some(r=>depth>r.depth+.000001)) return stock.grossContour;
   if(stock.partContour) return stock.partContour;
   const pad=stock.thickness+2*radius;
   let points=[{x:-pad,y:-pad},{x:stock.length+pad,y:-pad},
@@ -95,7 +96,8 @@ export function planFullPocket(pocket,stock,cam) {
     throw new Error(pocket.id+' heeft geen geldige frees- of plankgegevens.');
   const nominal=ccw(integerPath(pocket.contour));
   const carrier=ccw(integerPath(finishedEnvelope(stock,depth,radius)));
-  if(!combine([nominal],[carrier],CT.ctIntersection).length) throw new Error(pocket.id+' raakt de drager niet.');
+  const face=stock.sawn?ccw(integerPath(stock.partContour)):carrier;
+  if(!combine([nominal],[face],CT.ctIntersection).length) throw new Error(pocket.id+' raakt de drager niet.');
   let shape=[nominal];
   if(pocket.openEdge) {
     // The extra runout exists only in waste or in air. The mill can leave a

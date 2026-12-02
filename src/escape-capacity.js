@@ -27,8 +27,11 @@ export const escapeFields = [
 
 export const escapeScope = 'Nederlandse nieuwbouw, Bbl artikel 4.80 lid 1 en tabel 4.73. De uitkomst geldt in personen voor de opgegeven trap en geselecteerde delen met dezelfde bezetting. Opvang, gefaseerde ontruiming en routeverdeling vragen een afzonderlijke beoordeling.';
 export const escapeReference = { title: 'IPLO · Vluchten bij brand (nieuwbouw), hoofdstuk 4', url: 'https://iplo.nl/publish/pages/245968/vluchten-bij-brand-nieuwbouw-bbl.pdf' };
+let rustEscapeCapacity = null;
+export function registerEscapeCore(check) { rustEscapeCapacity = check; }
 
 export function checkEscapeCapacity(input, model, geometry) {
+  if (rustEscapeCapacity) return rustEscapeCapacity(input, model, geometry);
   const result = { status: 'open', scope: escapeScope, reasons: [], rows: [], capacity: null, governing: [] };
   if (input.use === 'regular') return { ...result, status: 'na' };
   if (model.regulatory?.profile === 'NL_NEW_HOME' || input.escapeFunction === 'other') {

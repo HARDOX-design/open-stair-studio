@@ -48,8 +48,11 @@ export function supportFieldVisible(field, input) {
 export function supportModeOptions(input) {
   return input.structureType === 'glass' ? modes.filter(([id]) => id === 'whole' || id === 'bearing') : modes;
 }
+let rustSupportDetail = null;
+export function registerSupportDetailCore(check) { rustSupportDetail = check; }
 
 export function checkSupportDetail(input, reactionKn, tread) {
+  if (rustSupportDetail) return rustSupportDetail(input, reactionKn, tread);
   const rows = [], reasons = [];
   const result = { rows, reasons };
   const mode = modeOf(input);

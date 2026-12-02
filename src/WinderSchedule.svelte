@@ -20,6 +20,15 @@
   const length = value => value.toLocaleString('nl-NL', { maximumFractionDigits: 1 });
   const cubic = value => value.toLocaleString('nl-NL', { minimumFractionDigits: 4, maximumFractionDigits: 4 });
   const pointString = pts => pts.map(p => p.x + ',' + p.y).join(' ');
+  function seatsFor(tread,beams){
+    if(!tread?.boardFrame)return [];
+    const {origin,xAxis,yAxis}=tread.boardFrame;
+    const local=p=>({x:(p.x-origin.x)*xAxis.x+(p.y-origin.y)*xAxis.y,
+      y:(p.x-origin.x)*yAxis.x+(p.y-origin.y)*yAxis.y});
+    return beams.flatMap(b=>(b.sawnProfile?.aaHousings??[]).filter(p=>p.partId===tread.id)
+      .map(p=>({beamId:b.id,depth:p.depth,points:p.seatedPlan.map(local)})));
+  }
+  $: aaSeats=seatsFor(selected,geometry.stringers);
   $: windingSetup = geometry.dimensions.family.winder
     ? (model.stair.turnDirection==='right'?'Rechtsom':'Linksom')+' bij oplopen · neuspositie '+length(model.stair.nosing)+' mm'
     : '';
@@ -70,6 +79,9 @@
           <g transform={'translate(0 ' + selected.width + ') scale(1 -1)'}>
             <rect width={selected.length} height={selected.width} class="rough-board" />
             <polygon points={pointString(selected.contour)} class="tread-contour" />
+            {#each aaSeats as seat}
+              <polygon points={pointString(seat.points)} class="tread-lip"><title>{seat.beamId} · insteek {length(seat.depth)} mm</title></polygon>
+            {/each}
             {#each selected.tongues ?? [] as tongue}
               <polygon points={pointString(tongue.points)} class="tread-lip"><title>{tongue.fullContour?'Volledige tredekop':'Insteeklip'} voor {tongue.beamId}</title></polygon>
             {/each}
@@ -79,6 +91,9 @@
         <div class="key"><span><i class="blank"></i> Ruwe plank</span><span><i class="nose"></i> Voorrand</span>{#if selected.tongues?.length}<span><i class="lip"></i> {selected.tongues[0].fullContour?'Ingekroosde tredekop':'Insteeklip'}</span>{/if}</div>
       </div>
       <dl>
+        {#each aaSeats as seat}
+          <dt>Insteek in wang {seat.beamId}</dt><dd>{length(seat.depth)} mm</dd>
+        {/each}
         {#if selected.windingDistribution}
           {@const winding = selected.windingDistribution}
           <dt>Verdeling {winding.quarter==='lower'?'onderkwart':'bovenkwart'}</dt><dd>Trede {winding.index}</dd>
@@ -164,7 +179,7 @@
     .tread-sheet:has(.groove-set) { break-inside:auto;border:0;padding:0; }
     .groove-set {break-before:page}
     .print-groove-title {display:block;font-size:10pt;font-weight:600;margin:0 0 2mm}
-    :global(.production-view:has(.groove-set) .production-warning:not([role=status])) {display:none}
+    :global(.production-view:has(.tread-sheet) .production-warning:not([role=status])) {display:none}
     :global(.production-view:has(.groove-set) .button-row) {display:none}
   }
 </style>

@@ -6,6 +6,7 @@
   export let housings;
   export let connections = [];
   export let rim = [];
+  export let flights = [];
   export let selectedBeamId = '';
   export let selectedPocketId = '';
   export let metadata = {};
@@ -57,6 +58,7 @@
 
   $: beams = housings?.beams ?? [];
   $: beam = beams.find(item => item.id === selectedBeamId) ?? beams[0];
+  $: flight = flights.length > 1 ? flights[beam?.flightIndex] : null;
   $: connection = connections?.find(c => c.beamId === beam?.id);
   $: side = beam?.side === 'left' ? 'Links' : 'Rechts';
   $: rows = (beam?.pockets ?? []).filter(p => p.contour?.length >= 3).map((pocket, index) => ({
@@ -107,6 +109,9 @@
         <div><h2>{beam.id}</h2><p>{side} bij oplopen · {mode === 'montage' ? 'binnenaanzicht in gemonteerde stand' : 'binnenvlak boven'} · maten in mm</p></div>
         <div class="stock"><span>{beam.laminated?'Netto omhulling L × B × D':'Ruwmaat L × B × D'}</span><b>{mm(beam.length)} × {mm(beam.width)} × {mm(beam.thickness)}</b></div>
       </header>
+      {#if flight}
+        <p class="instruction">{flight.label} · vloerpeilen {mm(flight.baseElevation)} / {mm(flight.topElevation)} mm · {flight.risers} optredes van {mm(flight.rise)} mm</p>
+      {/if}
       {#if mode === 'montage' && beam.frame}
         <StringerElevation job={beam} {connection} {rim}/>
       {:else if mode === 'overzicht' || !active}
@@ -160,6 +165,9 @@
           </select>
         </div>
         <div class="view-heading"><h3>Infrezing {active.number} · {active.pocket.treadId}</h3><span>Nominale contour</span></div>
+        {#if active.pocket.riserId && active.pocket.fullContour}
+          <p class="instruction">Volle stootbordkop · insteek {mm(active.pocket.tongueDepth)} mm · huisdiepte {mm(active.pocket.depth)} mm · bodemspeling {mm(active.pocket.depth-active.pocket.tongueDepth)} mm.</p>
+        {/if}
         <div class="detail-grid">
           <div>
             <svg viewBox="0 0 490 210" class="detail-view" role="img" aria-label={'Pocketcontour ' + active.pocket.treadId}>
@@ -168,7 +176,8 @@
                   {@const stroke = detail.scale * preview.job.cam.toolDiameter}
                   <polygon class="swept" points={detail.polygon(operation.ring)} stroke-width={stroke}/>
                   {#each operation.relief as endpoint, i}
-                    <line class="relief" x1={detail.x(operation.ring[i].x)} y1={detail.y(operation.ring[i].y)} x2={detail.x(endpoint.x)} y2={detail.y(endpoint.y)} stroke-width={stroke}/>
+                    {@const root=operation.reliefRoots?.[i]??operation.ring[i]}
+                    <polyline class="relief" points={detail.polygon([operation.reliefEntries?.[i]??root,root,endpoint])} stroke-width={stroke}/>
                   {/each}
                 {/if}
                 <polygon points={detail.polygon(active.pocket.contour)} class="cut" class:nominal={!!operation}/>
@@ -248,7 +257,7 @@
   .cut.riser { fill:#e9bb83;stroke:#975719; }
   .cut.nominal { fill: none; vector-effect: non-scaling-stroke; }
   .swept { fill: #9dc5ba; stroke: #9dc5ba; stroke-linejoin: round; }
-  .relief { stroke: #9dc5ba; stroke-linecap: round; }
+  .relief { fill:none; stroke: #9dc5ba; stroke-linecap: round; stroke-linejoin:round; }
   .swept-key { height: 8px; background: #9dc5ba; }
   .datum { stroke: #496965; stroke-dasharray: 6 3; stroke-width: 1; }
   .axis, .leader { fill: none; stroke-width: 1; }

@@ -1,6 +1,7 @@
 import {cutStringerJob} from './cut-stringer.js';
 import {fullTreadHousings} from './full-tread-housing.js';
-import {insetLineRange} from './clipper-paths.js';
+import {insetLineRange,combine,CT,integerPath} from './clipper-paths.js';
+import {insideFinishedContour} from './housing-cam.js';
 
 // All calculations use model millimetres. The machining Z axis points from
 // the inside face towards the stair. Negative local Z cuts into the stringer.
@@ -51,6 +52,18 @@ function setupBeam(beam) {
   const origin = add(add(start,xAxis,min(xAxis)),yAxis,min(yAxis));
   const frame = {origin,xAxis,yAxis,zAxis};
   const outline = ccw((beam.housingOutline??[0,1,5,4]).map(i => v[i]).map(p => flatten(frame,p)));
+  if(beam.sawnProfile){
+    // Over the entire usable inside face the plank is a straight extrusion.
+    // The rebated end beyond the shoulder is not a receiving face for treads.
+    const length=max(xAxis)-min(xAxis),width=max(yAxis)-min(yAxis);
+    const stockPlanes=[{a:-1,b:0,c:0,d:0},{a:1,b:0,c:0,d:length},
+      {a:0,b:-1,c:0,d:0},{a:0,b:1,c:0,d:width},{a:0,b:0,c:-1,d:beam.thickness},{a:0,b:0,c:1,d:0}];
+    const plan=[v[0],v[1],add(v[1],zAxis,-beam.thickness),add(v[0],zAxis,-beam.thickness)].map(xy);
+    const rebateGuards=beam.sawnProfile.rebates.map(r=>({depth:r.depthMm,outline:r.outline.map(p=>flatten(frame,p))}));
+    return {along,start,planes:[],plan,job:{id:beam.id,side:beam.side>0?'left':'right',face:'inside',
+      flightIndex:beam.flightIndex,length,width,thickness:beam.thickness,outline,frame,stockPlanes,pockets:[],issues:[],
+      sawn:true,partContour:outline,grossContour:beam.sawnProfile.outline.map(p=>flatten(frame,p)),rebateGuards}};
+  }
   const center = mul(v.reduce((a,p) => add(a,p),{x:0,y:0,z:0}),1/v.length);
   // Intersect the half-spaces of both triangles on top and bottom. On a
   // twisted mitre this conservatively keeps the entire pocket below both.
@@ -104,7 +117,7 @@ function pocketForEdge(edgeA,edgeB,setup,tread,settings) {
   // the tongue. End shoulders (at the tread) refer to the tongue itself.
   let low=Math.min(a,b)+endMargin-half, high=Math.max(a,b)-endMargin+half;
   const bottom=tread.elevation-tread.thickness-half, top=tread.elevation+half;
-  if(job.laminated) {
+  if(job.laminated || job.sawn) {
     const d={x:dot(along,job.frame.xAxis),y:dot(along,job.frame.yAxis)};
     for(const z of [bottom,top]) {
       const range=insetLineRange(job.outline,flatten(job.frame,{...start,z}),d,endMargin);
@@ -130,7 +143,7 @@ function pocketForEdge(edgeA,edgeB,setup,tread,settings) {
   const world = [[low,bottom],[high,bottom],[high,top],[low,top]].map(([u,z])=>at(start,along,u,z));
   const contour=ccw(world.map(p=>flatten(job.frame,p)));
   const id=job.id+'__'+tread.id;
-  const openEdge=planes.some(({n,p}) => world.some(w =>
+  const openEdge=job.sawn?!insideFinishedContour(contour,job.outline):planes.some(({n,p}) => world.some(w =>
     Math.max(dot(n,sub(w,p)),dot(n,sub(add(w,zAxis,-depth),p))) >= -EPS));
   const pocket={id,treadId:tread.id,beamId:job.id,depth,contour,
     worldContour:contour.map(p=>pointOnHousingFrame(job.frame,p)),openEdge};
@@ -223,16 +236,26 @@ export function buildHousings(geometry, input = {}, includeTreadJoints = true, s
       }
     }
     const profile=compact(points);
-    if (new Set(tongues.map(t=>t.side)).size!==new Set(relevant.map(s=>s.job.side)).size) {
+    const sides=new Set(tongues.map(t=>t.side));
+    const postSupportSide=relevant.some(s=>s.job.sawn) && geometry.newels?.some(p=>p.connectedTreadIds.includes(tread.id))
+      ? stair?.turnDirection : null;
+    if(postSupportSide)sides.add(postSupportSide);
+    if (relevant.some(s=>!sides.has(s.job.side))) {
       issue('Onvoldoende ruimte voor een insteeklip op de ingekroosde boom van '+tread.id+'. Pas de trap- of verbindingsmaten aan.','missing-support',relevant.map(s=>s.job),tread.id);
     }
     if (!simple(profile)) issue('Insteeklippen kruisen elkaar op '+tread.id+'.','crossed-tongues',relevant.map(s=>s.job),tread.id);
     const boardArea=area(profile);
     treads.push({...tread,points:profile,svgPoints:profile.map(p=>p.x+','+p.y).join(' '),
-      tongues,frontEdge:tread.frontEdge??[tread.points[0],tread.points[3]],area:boardArea,volume:boardArea*tread.thickness/1e9});
+      tongues,...(postSupportSide?{postSupportSide}:{}),frontEdge:tread.frontEdge??[tread.points[0],tread.points[3]],area:boardArea,volume:boardArea*tread.thickness/1e9});
   }
   for (const {job,along} of setups) {
     for (const p of job.pockets) if (p.openEdge && !p.fullContour) issue('Het huis van '+p.treadId+' raakt de rand van '+job.id+'. Vergroot de schoudermaat.','open-edge',[job]);
+    for(const guard of job.rebateGuards??[]) for(const pocket of job.pockets){
+      if(pocket.depth>guard.depth+EPS &&
+        combine([integerPath(pocket.contour)],[integerPath(guard.outline)],CT.ctIntersection).length)
+        issue('Het tredehuis voor '+pocket.treadId+' doorbreekt de oplegging in de kopsponning van '+job.id+
+          '. Verklein de huisdiepte of vergroot de sponningdiepte.','rebate-contact',[job],pocket.treadId);
+    }
     for (let i=0;i<job.pockets.length;i++) for (const p of job.pockets.slice(i+1)) {
       if (pocketConflict(job.pockets[i],p,along)) issue('De huizen van '+job.pockets[i].treadId+' en '+p.treadId+' raken elkaar op '+job.id+'.','overlap',[job]);
     }

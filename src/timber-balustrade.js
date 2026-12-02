@@ -181,11 +181,12 @@ function supportAt(stair,line,x,newel,id,label,contour) {
   const pos=at(line.a,along,x);
   const upperZ=line.a.z+x*grade+stair.railHeight-stair.handrailDepth/horizontal;
   const bottomAt=x=>heightOnLamination(line.surface.path,x-line.surface.zero);
-  const lowerZ=line.surface?bottomAt(pos.x):line.landingZ??(line.a.z+x*grade);
+  const axis=line.surface?.axis??'x',station=pos[axis];
+  const lowerZ=line.surface?bottomAt(station):line.landingZ??(line.a.z+x*grade);
   const start={...pos,z:lowerZ},end={...pos,z:upperZ},lengthMm=end.z-start.z;
   const width=newel?stair.newelWidth:stair.balusterWidth;
   const topWidth=Math.min(width*(newel?.67:.88),2*contour[0].x-1);
-  const slope={bottom:line.surface?(bottomAt(pos.x+.1)-bottomAt(pos.x-.1))/.2:line.landingZ==null?grade:0,top:grade};
+  const slope={bottom:line.surface?(bottomAt(station+.1)-bottomAt(station-.1))*along[axis]/.2:line.landingZ==null?grade:0,top:grade};
   const profileStations=postProfile(stair.timberDetail,newel,width,topWidth,lengthMm,slope);
   if(!profileStations.length) return null;
   const rings=profileStations.map(s=>s.contour.map(p=>at(at(at(start,along,p.x),side,p.y),zAxis,s.atMm+s.grade*p.x)));

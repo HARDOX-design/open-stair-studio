@@ -138,7 +138,7 @@ export function fullTreadHousings(tread,setups,settings,stair) {
       const envelope=head.map((p,i)=>corner(head[(i+head.length-1)%head.length],p,head[(i+1)%head.length],clearance,clearance));
       const worldContour=envelope.map(toWorld), contour=worldContour.map(toLocal);
       if(signedArea(contour)<0) {worldContour.reverse();contour.reverse();}
-      const openEdge=job.laminated ? !insideFinishedContour(contour,job.outline) : job.stockPlanes.some(({a,b,c,d})=>Math.hypot(a,b)>eps &&
+      const openEdge=job.laminated || job.sawn ? !insideFinishedContour(contour,job.outline) : job.stockPlanes.some(({a,b,c,d})=>Math.hypot(a,b)>eps &&
         contour.some(p=>a*p.x+b*p.y+Math.max(0,-c*depth)>=d-eps));
       const id=job.id+'__'+tread.id+(idx?'__'+(idx+1):'');
       job.pockets.push({id,beamId:job.id,treadId:tread.id,depth,fullContour:true,openEdge,contour,worldContour,contactWorldContour});

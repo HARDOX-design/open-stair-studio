@@ -4,6 +4,8 @@ import { housedRisers, rearFixedRisers, riserPlaneOffset } from './timber-riser.
 import { signedMeshVolume } from './components/solids.js';
 
 const round=n=>Number(n.toFixed(3));
+let rustCutStringerBlank=null;
+export function registerCutStringerCore(generate){rustCutStringerBlank=generate;}
 const area=points=>Math.abs(points.reduce((sum,p,i)=>{
   const q=points[(i+1)%points.length];
   return sum+p.x*q.z-q.x*p.z;
@@ -11,7 +13,21 @@ const area=points=>Math.abs(points.reduce((sum,p,i)=>{
 
 // A keepboom has horizontal seats under the treads and a sloping underside.
 // stringerDepth is the minimum vertical web below each seat corner.
-export function makeCutStringer(stair,flight,side,normal,rise) {
+export function makeCutStringer(stair,flight,side,normal) {
+  if(rustCutStringerBlank){
+    const raw=rustCutStringerBlank({stair,flight,side,normal});
+    const {section,vertices}=raw,size=section.length;
+    const cap=earcut(section.flatMap(p=>[p.x,p.z]));
+    const faces=[];
+    for(let i=0;i<cap.length;i+=3){
+      faces.push([cap[i],cap[i+1],cap[i+2]]);
+      faces.push([cap[i+2]+size,cap[i+1]+size,cap[i]+size]);
+    }
+    for(let i=0;i<size;i++){const next=(i+1)%size;faces.push([i,next,next+size,i+size]);}
+    if(signedMeshVolume(vertices,faces)<0)for(const face of faces)face.reverse();
+    return {...raw,faces,meshFaces:faces.map(face=>face.map(i=>vertices[i]))};
+  }
+  const {rise,baseElevation}=flight;
   const going=Number(stair.going), treadThickness=Number(stair.treadThickness);
   const thickness=Number(stair.stringerThickness), depth=Number(stair.stringerDepth);
   const nose=Number(stair.nosing)||0;
@@ -22,11 +38,11 @@ export function makeCutStringer(stair,flight,side,normal,rise) {
   const startX=entry?-going:-nose-bearing;
   const top=[];
   if(entry){
-    const landingZ=flight.firstRiser*rise-Number(stair.landingThickness||treadThickness);
+    const landingZ=baseElevation-Number(stair.landingThickness||treadThickness);
     top.push({x:startX,z:landingZ},{x:-nose+rearSeat,z:landingZ});
   }
   for(let step=0;step<flight.treadCount;step++){
-    const z=(flight.firstRiser+step+1)*rise-treadThickness;
+    const z=baseElevation+(step+1)*rise-treadThickness;
     const seatStart=step===0 && !entry ? -nose : step*going-nose+rearSeat;
     if(step===0 && onLanding) {
       const bevel=Math.min(rise*bearing/going,(rise-treadThickness)/2);
@@ -39,7 +55,9 @@ export function makeCutStringer(stair,flight,side,normal,rise) {
   const intercept=Math.min(...compact.map(p=>p.z-slope*(p.x-startX)))-depth;
   const endX=flight.treadCount*going-nose+rearSeat;
   const bottomAt=x=>intercept+slope*(x-startX);
-  const supportZ=onLanding?flight.firstRiser*rise:-Infinity;
+  // Saw the foot to the finished floor, including the knee where the
+  // inclined underside first clears it. A beam borne on a deck uses its level.
+  const supportZ=onLanding ? baseElevation : 0;
   const bottom=[{x:endX,z:Math.max(bottomAt(endX),supportZ)}];
   const knee=startX+(supportZ-intercept)/slope;
   if(knee>startX && knee<endX) bottom.push({x:knee,z:supportZ});

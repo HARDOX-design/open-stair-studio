@@ -1,9 +1,20 @@
+import { surveyedStringsAvailable } from './surveyed-winder-strings.js';
+import {isSurveyedQuarter} from './single-quarter-settings.js';
+import {isAaQuarter} from './aa-quarter-settings.js';
+
 export const housedRisers = stair => stair.riserBoards==='closed' &&
   stair.riserJoint==='housed' && stair.riserPosition!=='manual';
 export const rearFixedRisers = stair => stair.riserBoards==='closed' &&
-  ['rear-fixed','full-contour'].includes(stair.riserJoint) && stair.riserPosition!=='manual';
+  ['rear-butt','rear-fixed','full-contour'].includes(stair.riserJoint) && stair.riserPosition!=='manual';
+export const supportsFloorNosing = stair => (!stair.type?.endsWith('_winder') || isSurveyedQuarter(stair) || isAaQuarter(stair) ||
+  (stair.winderStringerProfile==='surveyed-open' && surveyedStringsAvailable(stair))) &&
+  stair.stringerLeft!=='cut' && stair.stringerRight!=='cut' &&
+  (stair.riserBoards!=='closed' || (stair.riserPosition!=='manual' && ['butt','rear-butt'].includes(stair.riserJoint)));
 export const usesRiserGrooves = stair => stair.riserBoards==='closed' &&
   ['rear-fixed','housed','full-contour'].includes(stair.riserJoint);
+export const rearButtCheekHousings = (stair,joinery) => stair.riserBoards==='closed' &&
+  stair.riserJoint==='rear-butt' && stair.riserPosition!=='manual' &&
+  !!joinery && joinery.type!=='none' && (stair.stringerLeft!=='cut' || stair.stringerRight!=='cut');
 
 // Older housed stairs grew a lip in front of the station to receive the
 // wellat. Retain that datum until the designer sets a projection explicitly.

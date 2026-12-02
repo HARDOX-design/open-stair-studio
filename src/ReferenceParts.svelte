@@ -1,6 +1,8 @@
 <script>
+  import FlightSchedule from './FlightSchedule.svelte';
   export let rows;
   export let material;
+  export let dimensions;
   export let exportCsv;
   export let openEngineering;
 </script>
@@ -10,6 +12,7 @@
     <div><span class="eyebrow">ONDERDELEN · COÖRDINATIE</span><h1>Tredecontouren</h1><p>{material} · nominale omhulling voor de productuitwerking.</p></div>
     <div class="button-row"><button class="action-btn" onclick={exportCsv}>CSV</button><button class="action-btn" onclick={() => window.print()}>Afdrukken / PDF</button></div>
   </header>
+  <FlightSchedule {dimensions}/>
   <table class="parts-table">
     <thead><tr>{#each rows[0] as heading}<th>{heading}</th>{/each}</tr></thead>
     <tbody>{#each rows.slice(1) as row}<tr>{#each row as cell}<td>{cell}</td>{/each}</tr>{/each}</tbody>

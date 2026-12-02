@@ -46,7 +46,7 @@
   <p>Deze spil heeft stuikende tredeaansluitingen. Zaag de spil volgens de ruwmaat op het blad.</p>
 {/if}
 <style>
-  table{width:100%;border-collapse:collapse;text-align:left;font-size:11px}td,th{border-bottom:1px solid #cdd4d5;padding:3px 5px}th{background:#edf0ef}
-  .machining{display:flex;gap:10px;align-items:end;margin:7px 0}.machining label{display:grid;gap:3px}.finding{color:#873f23}
+  table{width:100%;border-collapse:collapse;text-align:left;font-size:11px}td,th{border-bottom:1px solid var(--oa-border);padding:3px 5px}th{background:var(--oa-frame)}
+  .machining{display:flex;gap:10px;align-items:end;margin:7px 0}.machining label{display:grid;gap:3px}.finding{color:var(--oa-warning)}
   @media print{.machining{display:none}table{break-inside:avoid}}
 </style>

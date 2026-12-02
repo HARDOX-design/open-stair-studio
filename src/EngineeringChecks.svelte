@@ -100,7 +100,7 @@
   thead th { font-weight:600; }
   th:first-child { text-align:left; }
   td { font-variant-numeric:tabular-nums; }
-  [data-status="fail"] > header > strong,tr[data-status="fail"] td:last-child { color:var(--oa-danger, #ab3028); font-weight:700; }
+  [data-status="fail"] > header > strong,tr[data-status="fail"] td:last-child { color:var(--oa-error); font-weight:700; }
   .total { text-align:right; }
   .total b { margin-left:8px; }
   @media print {

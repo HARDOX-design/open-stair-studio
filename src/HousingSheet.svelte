@@ -5,6 +5,7 @@
   export let housings;
   export let connections = [];
   export let rim = [];
+  export let flights = [];
   export let selectedBeamId = '';
   export let selectedPocketId = '';
   export let metadata = {};
@@ -23,7 +24,7 @@
 <svelte:window onafterprint={() => printAll = false}/>
 
 <div class="interactive-sheet" class:printing-set={printAll}>
-  <HousingDrawing {housings} {connections} {rim} bind:selectedBeamId bind:selectedPocketId {metadata} {cam} {downloadFile}
+  <HousingDrawing {housings} {connections} {rim} {flights} bind:selectedBeamId bind:selectedPocketId {metadata} {cam} {downloadFile}
     {openCam} printSelection={() => printDrawings(false)} printSet={() => printDrawings(true)} />
 </div>
 
@@ -35,7 +36,7 @@
           <b>{metadata.number} · revisie {metadata.revision} · {metadata.stairMark}</b>
           <span>Wangdeel {index + 1} van {housings.beams.length} · concept</span>
         </header>
-        <HousingDrawing housings={{ ...housings, beams: [beam] }} {connections} {rim} {cam} {metadata} embedded />
+        <HousingDrawing housings={{ ...housings, beams: [beam] }} {connections} {rim} {flights} {cam} {metadata} embedded />
       </section>
     {/each}
   </div>

@@ -43,7 +43,7 @@
     "manifold-3d": "3.2.1",
     "polygon-clipping": "0.15.7",
     "svelte": "^5.0.0",
-    "uuid": "13.0.0",
+    "uuid": "13.0.2",
     "vite": "^6.0.0",
     "web-ifc": "^0.0.81"
   }

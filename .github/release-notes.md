@@ -2,6 +2,14 @@
 
 OpenAEC desktopsoftware voor parametrisch trapontwerp, berekeningen, werkvoorbereiding, CNC-voorbereiding en IFC4-uitwisseling.
 
+## Nieuw in 0.13.38
+
+- De houten boven- en onderkwarten van De Vries en AA Trappen hebben bewerkbare verdrijving, spil- en wangaansluitingen. De bijbehorende trede-, wang- en spilbladen leveren zaagcontouren en CNC-proefstukken voor beide draairichtingen.
+- Het tussenbordes kan op een vrij peil, waaronder 1350 mm, worden gezet. De optredes per vlucht, stootbordhuizen, werkbladen en BIM-uitvoer volgen dat peil. Afschrijfmal en maatvergelijking gebruiken de historische tekeningen van Wattjes en Zwiers naast de gekozen Bbl-context.
+- De bestaande OpenAEC-interface verbergt CNC-acties zonder passend houten onderdeel. NAA.K.T. vult naam, kenmerk en toepassing voor hout automatisch in en bewaart handmatige keuzes.
+- Een Rust/WebAssembly-kern berekent inmiddels maatvoering, onderdelen en materiaaltoetsen. Voor verdreven treden komen de bordcoördinaten en voor de wangen de segmenten, verstekpunten en railsnijpunten uit Rust. De releaseproeven vergelijken 207 tredeprogramma's, 84 wangprogramma's en negen werkplaatsmodellen in IFC4 en IFCX met de eerdere uitvoer.
+- De resterende leveranciersspecifieke contouren en de uiteindelijke CNC- en IFC-serialisatie gebruiken nog de bestaande JavaScript-route. Dit is een testversie; voer projectspecifieke constructie- en productiecontrole uit voordat onderdelen worden gemaakt.
+
 ## Nieuw in 0.13.26
 
 - Open **Start → Rekenvoorbeeld glasplaat → Platen doorrekenen**. Vergelijk de vier hoeken, de middens van de glasranden en het plaatveld, intact en na breuk. Het plaatblad toont de spanning, verplaatsing en contactdruk op de twee oplegbanden. Het voorbeeld gebruikt fictieve belastingen en productgegevens. [Rekenmethode en toepassingsgebied](https://github.com/OpenAEC-Foundation/open-stair-studio/blob/v0.13.26/docs/glasoverstek.md)

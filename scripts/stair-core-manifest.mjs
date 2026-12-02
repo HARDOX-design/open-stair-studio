@@ -19,7 +19,10 @@ function digest(files) {
   for (const file of files.sort()) {
     hash.update(path.relative(root, file).replaceAll('\\', '/'));
     hash.update('\0');
-    hash.update(readFileSync(file));
+    const bytes=readFileSync(file);
+    // Git may check out text as CRLF on Windows. The source and generated JS
+    // must keep the same digest across developer and release worktrees.
+    hash.update(path.extname(file)==='.wasm' ? bytes : Buffer.from(bytes.toString('utf8').replaceAll('\r\n','\n')));
     hash.update('\0');
   }
   return hash.digest('hex');

@@ -2,6 +2,12 @@
 
 OpenAEC desktopsoftware voor parametrisch trapontwerp, berekeningen, werkvoorbereiding, CNC-voorbereiding en IFC4-uitwisseling.
 
+## Nieuw in 2026.49.0
+
+- Open Stair Studio volgt vanaf nu de versienummering jaar.week.volgnummer, net als de andere OpenAEC-programma's. Een bestaande installatie van 0.13.38 krijgt deze versie gewoon als update aangeboden.
+- De Windows-installer bevat de WebView2-bootstrapper en de WebView2-loader. Ontbreekt WebView2 op de computer, dan installeert de installer het zelf, zodat de app ook op een schone Windows-installatie start.
+- De app draait in de SuperCloud-werkplek. Een headless API levert trapfamilies, regelprofielen, afgeleide maatvoering, toetsen, calculatie en IFC als JSON-bewerkingen, via de opdrachtregel of als HTTP-dienst achter een token. Zie `docs/supercloud.md`.
+
 ## Nieuw in 0.13.38
 
 - De houten boven- en onderkwarten van De Vries en AA Trappen hebben bewerkbare verdrijving, spil- en wangaansluitingen. De bijbehorende trede-, wang- en spilbladen leveren zaagcontouren en CNC-proefstukken voor beide draairichtingen.

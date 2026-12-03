@@ -1,7 +1,7 @@
 {
   "name": "open-stair-studio",
   "private": true,
-  "version": "0.13.38",
+  "version": "2026.49.0",
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1",

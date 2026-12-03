@@ -152,7 +152,7 @@ export function readProject(raw) {
   if ((raw.app !== undefined && raw.app !== starterProject.app) || (raw.units !== undefined && raw.units !== 'mm')) {
     throw new Error('Open een Open Stair Studio-project met maten in millimeter.');
   }
-  if (raw.version !== undefined && !(typeof raw.version === 'string' && /^0\.(?:[1-9]|10|11|12|13)(?:\.\d+)?$/.test(raw.version))) {
+  if (raw.version !== undefined && !(typeof raw.version === 'string' && /^(?:0\.(?:[1-9]|10|11|12|13)(?:\.\d+)?|20\d{2}\.\d{1,2}(?:\.\d+)?)$/.test(raw.version))) {
     throw new Error('Deze projectversie wordt niet ondersteund.');
   }
   const supportedSchemas = Array.from({length:13},(_,i)=>starterProject.schema.replace(/0\.\d+\.json$/, '0.'+(i+1)+'.json'));

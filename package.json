@@ -8,6 +8,8 @@
     "build": "vite build",
     "prebuild": "npm run verify:stair-core-sync",
     "build:stair-core": "node scripts/build-stair-core.mjs",
+    "build:api": "node scripts/build-api.mjs",
+    "verify:api": "node --test api/stair-api.test.mjs",
     "verify:rust-core": "node scripts/verify-rust-core.mjs",
     "verify:stair-core-sync": "node scripts/verify-stair-core-sync.mjs",
     "preview": "vite preview --host 127.0.0.1",

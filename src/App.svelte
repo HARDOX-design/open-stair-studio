@@ -622,7 +622,7 @@
 <div class="app-shell oa-app" data-tread-system={model.engineering.structureType}>
   <header class="titlebar" data-tauri-drag-region>
     <div class="quick-access">
-      <img src="/brand/openaec-symbol-transparent.svg" alt="OpenAEC" class="app-icon" />
+      <img src={`${import.meta.env.BASE_URL}brand/openaec-symbol-transparent.svg`} alt="OpenAEC" class="app-icon" />
       <span class="titlebar-divider"></span>
       <button class="quick-button" title="Nieuw project (Ctrl+N)" aria-label="Nieuw project" onclick={newProject}><Icon name="file.new" /></button>
       <button class="quick-button" title="Project openen (Ctrl+O)" aria-label="Project openen" onclick={() => projectFile.click()}><Icon name="file.open" /></button><input bind:this={projectFile} type="file" accept=".json,.oss.json" onchange={openProject} hidden />

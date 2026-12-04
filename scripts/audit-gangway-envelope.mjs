@@ -27,7 +27,7 @@ for(const settings of [{waterLow:-800,waterHigh:1100},{offset:1200,waterLow:-400
     assert.ok(100*Math.abs(Math.tan(angle))<=demands.slope+1e-8);
     const dead=[];
     for(const part of model.parts){
-      if(part.id.startsWith('R') || part.id.startsWith('LWang'))continue;
+      if(part.supportFrame==='ark'||part.id.startsWith('R') || part.id.startsWith('LWang'))continue;
       const c=massCentre(part);
       const s=c.x*co+(c.z+150)*si;
       if(part.id.startsWith('deck'))c.F/=2;
@@ -45,7 +45,7 @@ for(const settings of [{waterLow:-800,waterHigh:1100},{offset:1200,waterLow:-400
       const lowerLoads=[...dead,...applied.map(v=>({...v,F:v.F*p.designGammaQ}))];
       const lowerRoll=lowerLoads.reduce((sum,v)=>sum+v.F*v.x/(L*co),0);
       const lowerPin=lowerLoads.reduce((sum,v)=>sum+v.F,0)-lowerRoll;
-      assert.ok(-Math.min(lowerRoll,lowerPin)<=demands.contact*1000+1e-5);
+      assert.ok(-Math.min(lowerRoll,lowerPin)<=demands.contact+1e-5);
       for(const uls of [true,false]){
         const loads=[...dead.map(v=>({...v,F:v.F*(uls?p.designGammaG:1)})),...applied.map(v=>({...v,F:v.F*(uls?p.designGammaQ:1)}))];
         const roller=loads.reduce((sum,v)=>sum+v.F*v.x/(L*co),0);

@@ -1,3 +1,4 @@
+import { irisOpenings, cutSpacing } from './iris-panel.js';
 import earcut from 'earcut';
 import Drawing from 'dxf-writer';
 import { beam, tube, railSweep } from './solids.js';
@@ -7,8 +8,11 @@ const numeric=(key,label,value,min,max,unit='mm')=>({key,label,type:'number',ste
 export const ironFields=[
   {key:'fabrication',label:'Uitvoering hekwerk',type:'select',default:'forged',options:[['forged','Gesmede ranken'],['laser','Lasergesneden bladpaneel'],['mixed','Laserplaat met opgebouwde smeedranken']]},
   {key:'piercing',label:'Snijmotief',type:'select',default:'leaves',visibleWhen:p=>p.fabrication!=='forged',
-    options:[['leaves','Gevleugelde bladeren'],['rosette','Onderbroken rozetten']]},
+    options:[['leaves','Gevleugelde bladeren'],['rosette','Onderbroken rozetten'],['iris','Irisfries met kelken en bladnerven']]},
   {...numeric('cutRepeats','Motieven per vak',3,1,6,''),visibleWhen:p=>p.fabrication!=='forged'},
+  {...numeric('minimumWeb','Minimale dam tussen snijcontouren',3,1,80),visibleWhen:p=>p.fabrication!=='forged'},
+  {key:'borderMark',label:'Graveerrand',type:'select',default:'none',visibleWhen:p=>p.fabrication!=='forged',
+    options:[['none','Zonder gravering'],['ribbon','Dubbele golvende bies']]},
   numeric('baySteps','Treden per hekwerkvak',3,1,6,''),
   numeric('guardHeight','Leuninghoogte',980,700,1400),
   {...numeric('rodDiameter','Rondstaafdiameter',14,8,24),visibleWhen:p=>p.fabrication!=='laser'},
@@ -58,7 +62,8 @@ export function makeIronPanels(params,point=nouveauPoint(params)){
       }
       const rim=[[0,0],[1,0],[1,1],[0,1]].map(([x,y])=>local(x,y));
       const holes=[];
-      for(let j=0;j<p.cutRepeats;j++)for(let row=0;row<2;row++){
+      if(p.piercing==='iris')for(let j=0;j<p.cutRepeats;j++)holes.push(...irisOpenings(local,j,p.cutRepeats));
+      else for(let j=0;j<p.cutRepeats;j++)for(let row=0;row<2;row++){
         if(p.piercing==='rosette'){
           const [cx,cy]=local((j+.5)/p.cutRepeats,(row+.5)/2);
           const slope=dy/length;
@@ -78,8 +83,18 @@ export function makeIronPanels(params,point=nouveauPoint(params)){
         const inner=bezier([[.87,.86],[.76,.49],[.48,.20],[.13,.14]],18);
         holes.push([...outer.slice(0,-1),...inner.slice(0,-1)].map(cell));
       }
-      panels.push({id:side+'-'+String(i+1).padStart(2,'0'),width,length,dy,start,end,a,b,world,local,rim,holes,routes,p,
-        error:p.fabrication!=='forged' && width/p.cutRepeats<65?'Snijmotief te smal. Kies minder motieven of een breder vak.':width<=Math.max(80,5*p.rodDiameter)?'Vak is te smal. Vergroot de binnenstraal of het aantal treden per vak.':null});
+      const marks=[];
+      if(p.fabrication!=='forged' && p.borderMark==='ribbon'){
+        for(const y of [.035,.965])for(const sign of [-1,1]){
+          marks.push(Array.from({length:p.cutRepeats*48+1},(_,k)=>{
+            const u=k/(p.cutRepeats*48);
+            return local(.025+.95*u,y+sign*.012*Math.sin(2*Math.PI*p.cutRepeats*u));
+          }));
+        }
+      }
+      const web=p.fabrication==='forged'?null:cutSpacing([rim,...holes]);
+      panels.push({marks,web,id:side+'-'+String(i+1).padStart(2,'0'),width,length,dy,start,end,a,b,world,local,rim,holes,routes,p,
+        error:web!==null && web+1e-8<p.minimumWeb?'Dam tussen snijcontouren '+web.toFixed(2)+' mm is kleiner dan de gevraagde '+p.minimumWeb+' mm. Verminder het aantal motieven of vergroot het vak.':p.fabrication!=='forged' && width/p.cutRepeats<65?'Snijmotief te smal. Kies minder motieven of een breder vak.':width<=Math.max(80,5*p.rodDiameter)?'Vak is te smal. Vergroot de binnenstraal of het aantal treden per vak.':null});
     }
   }
   return panels;
@@ -170,6 +185,10 @@ export function ironDxf(panel){
   if(panel.p.fabrication!=='laser'){
     layer('FORGE_CENTRELINE',3);
     for(const route of panel.routes)drawing.drawPolyline(route.points,false);
+  }
+  if(panel.marks?.length){
+    layer('MARK_ENGRAVE',5);
+    for(const mark of panel.marks)drawing.drawPolyline(mark,false);
   }
   return drawing.toDxfString();
 }

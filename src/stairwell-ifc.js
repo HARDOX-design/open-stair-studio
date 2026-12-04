@@ -208,7 +208,8 @@ async function write(api, sid, project, well, assemblies, bim) {
         property('Merk',i.mark),property('Verbinding',c.id),property('Omschrijving',c.label),
         property('Status',checkLabels[states.includes('fail')?'fail':!states.length||states.includes('open')?'open':'pass']),
         property('Onderdeelmerken',c.partIds.join(', ')),property('Toetsen',c.checkIds.join(', ')),
-        ...(c.note?[property('Detail',c.note)]:[])
+        ...(c.note?[property('Detail',c.note)]:[]),
+        ...(c.trackTravel?Object.entries(c.trackTravel).filter(([,v])=>Number.isFinite(v)).map(([k,v])=>property(k,v,'mm')):[])
         ,...(c.ground?[property('Ondergrond',c.ground.type),property('Sterkteklasse',c.ground.grade),property('Productrapport',c.ground.reference),
           property('Randafstand',c.ground.edgeMm,'mm'),property('Kleinste h.o.h.',c.ground.spacingMm,'mm'),
           property('Groepstrek Rd',c.ground.tensionRd,'kN'),property('Groepsafschuiving Rd',c.ground.shearRd,'kN')]:[])
@@ -414,6 +415,11 @@ async function write(api, sid, project, well, assemblies, bim) {
           ]);
         }
       }
+      if (part.supportFrame==='ark') addSet(partKeys,element,'OSS_Rolbaan',[
+        property('Referentie','Arkvast · beweegt verticaal mee met de waterstand'),
+        property('GetoondeWaterstand',i.params.waterNow,'mm'),
+        property('MinimumWaterstand',i.params.waterLow,'mm'),property('MaximumWaterstand',i.params.waterHigh,'mm')
+      ]);
       if (part.material === 'concrete' && ['flight','landing'].includes(part.kind)) {
         const name = part.kind === 'flight' ? 'Qto_StairFlightBaseQuantities' : 'Qto_SlabBaseQuantities';
         const volume = e(IFC.IFCQUANTITYVOLUME, label('GrossVolume'), null, null, typed(IFC.IFCVOLUMEMEASURE, part.volumeM3), null);

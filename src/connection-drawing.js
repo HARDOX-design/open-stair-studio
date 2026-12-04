@@ -53,7 +53,7 @@ export function connectionDrawing(assembly,well,connection) {
   });
   if(!parts.length)return null;
   const focus=parts.filter(p=>p.focus);
-  const frame=boundsOf(focus.length?focus:parts);
+  const frame=boundsOf(connection.trackTravel || !focus.length ? parts : focus);
   const anchors=parts.filter(p=>p.anchor).map(p=>{
     const a=axes.reduce((longest,k)=>range(p.bounds,k)>range(p.bounds,longest)?k:longest);
     return {id:p.id,axis:a,diameterMm:p.diameterMm,lengthMm:p.lengthMm,embedMm:p.embedMm,
@@ -61,7 +61,7 @@ export function connectionDrawing(assembly,well,connection) {
   });
   anchors.forEach((a,index)=>a.number=index+1);
   const selected=anchors.length?planes.find(p=>p.normal===anchors[0].axis):planes[1];
-  const views=[selected,selected===planes[0]?planes[1]:planes[0]];
+  const views=connection.trackTravel ? [planes[1],planes[2],planes[0]] : [selected,selected===planes[0]?planes[1]:planes[0]];
   const geometry=parts.map(p=>({...p,edges:featureEdges(p)}));
   return {parts,anchors,frame,views:views.map(plane=>projectDetail(geometry,frame,anchors,plane))};
 }

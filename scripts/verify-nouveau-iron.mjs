@@ -16,7 +16,7 @@ function volume(faces){
 }
 const area=loop=>Math.abs(loop.reduce((sum,[x,y],i)=>{const [u,v]=loop[(i+1)%loop.length];return sum+x*v-y*u;},0)/2);
 for(const plan of ['arc','reverse','ellipse'])for(const turn of ['left','right'])for(const fabrication of ['forged','laser','mixed']){
- const p={...defaults,plan,turn,fabrication,height:2880,flare:300,piercing:plan==='ellipse'?'rosette':'leaves',motif:plan==='ellipse'?'leaf':'scroll'};
+ const p={...defaults,plan,turn,fabrication,height:2880,flare:300,piercing:plan==='ellipse'?'rosette':plan==='reverse'?'iris':'leaves',borderMark:'ribbon',motif:plan==='ellipse'?'leaf':'scroll'};
  const model=nouveau.build(p);
  assert.ok(!model.issues.some(q=>q.level==='error'));
  const panels=makeIronPanels(p);
@@ -47,3 +47,11 @@ for(const plan of ['arc','reverse','ellipse'])for(const turn of ['left','right']
  pieces+=model.parts.length;
 }
 console.log(pieces+' modelonderdelen, '+drawings+' DXF-vakken, links/rechts, plaatvolumes en drie werkmethoden gecontroleerd.');
+const irisParams={...defaults,height:2880,piercing:'iris',borderMark:'ribbon',fabrication:'laser'};
+const iris=makeIronPanels(irisParams)[0];
+assert.equal(iris.holes.length,7*iris.p.cutRepeats);
+assert.equal(iris.marks.length,4);
+assert.ok(iris.web>=irisParams.minimumWeb);
+assert.match(ironDxf(iris),/MARK_ENGRAVE/);
+const tooNarrow=makeIronPanels({...irisParams,minimumWeb:Math.ceil(iris.web)+1})[0];
+assert.throws(()=>ironDxf(tooNarrow),/Dam tussen snijcontouren/);

@@ -28,7 +28,7 @@ for(const [low,high] of [[-400,500],[550,900],[-950,-800],[300,300]]){
     assert.deepEqual(a.structural,model.structural);
   }
 }
-const L=4000,flat={span:L,offset:0,waterLow:0,waterHigh:0};
+const L=4000,flat={span:L,offset:0,waterLow:0,waterHigh:0,trackMode:'open'};
 const base=gangway.build({...flat,pointLoad:0,variableLoad:0});
 const point=gangway.build({...flat,pointLoad:10,variableLoad:0});
 const I=(60*140**3-50*130**3)/12;
@@ -46,7 +46,7 @@ for(const invalid of [{waterLow:1000},{waterNow:1000},{span:1500,waterHigh:3000}
 const saved=newInstance('gangway',emptyWell);
 saved.params={span:4000,offset:-300,width:1000,deck:'timber'};
 const reopened=readWell({...emptyWell,instances:[saved]});
-assert.equal(assembleComponent(reopened.instances[0],reopened).structural.checks.length,18);
+assert.equal(assembleComponent(reopened.instances[0],reopened).structural.checks.length,gangway.build().structural.checks.length);
 
 
 const stressModel=gangway.build({...flat,pointLoad:10,hingePinDiameter:30,rollerAxleDiameter:28,hingePinTau:100});

@@ -1,4 +1,6 @@
 <script>
+  import NouveauWorkshop from './NouveauWorkshop.svelte';
+  export let downloadFile;
   import { heightOn, elevationOf, placementFields, typeOf, wellFields } from './stairwell.js';
   import { glassEdgeEvidenceKey } from './components/glass-edge-design.js';
   export let well, instance, select, change, duplicate, remove, issues = [];
@@ -45,6 +47,15 @@
     <div class="property-section"><h3>{typeOf(instance.type).label}</h3>{@render fields('params',designFields.filter(f=>!f.group),instance.params)}</div>
     {#if instance.type!=='concrete' || instance.params.detailing==='engineered'}
       {#each groups as group}<details class="property-section"><summary>{group}</summary>{@render fields('params',designFields.filter(f=>f.group===group),instance.params)}
+        {#if instance.type==='gangway' && group==='Waterstanden' && instance.params.waterLow<=instance.params.waterHigh}
+          <div class="water-presets" aria-label="Toon waterstand in 3D">
+            <button class="action-btn" onclick={()=>change('params','waterNow',instance.params.waterLow)}>Toon laagwater</button>
+            {#if -instance.params.offset>instance.params.waterLow && -instance.params.offset<instance.params.waterHigh}
+              <button class="action-btn" onclick={()=>change('params','waterNow',-instance.params.offset)}>Toon horizontale stand</button>
+            {/if}
+            <button class="action-btn" onclick={()=>change('params','waterNow',instance.params.waterHigh)}>Toon hoogwater</button>
+          </div>
+        {/if}
         {#if instance.type==='glass' && ['Constructie · plaatbewijs treden','Constructie · plaatbewijs aankomst'].includes(group)}
           {@const tread=group.endsWith('treden')}
           {@const family=tread?'tread':'arrival'}
@@ -57,10 +68,11 @@
         {/if}
       </details>{/each}
     {/if}
+    {#if instance.type==='nouveau'}<NouveauWorkshop {instance} height={heightOn(well,instance.storey)} {downloadFile}/>{/if}
     <details class="property-section"><summary>Plaatsing en bouwlaag</summary>{@render fields('place',placementFields,instance)}
-      <label for="well-level-height">Hoogte van deze bouwlaag</label><div class="numeric-input"><input id="well-level-height" type="number" min="500" max="10000" value={heightOn(well,instance.storey)} onchange={e=>{if (!change('level','height',e.currentTarget.valueAsNumber)) e.currentTarget.value=heightOn(well,instance.storey);}}/><span>mm</span></div>
+      {#if instance.type === 'gangway'}<small>Kadepeil {elevationOf(well,instance.storey)} mm. De roloplegging volgt de gekozen waterstand.</small>{:else}<label for="well-level-height">Hoogte van deze bouwlaag</label><div class="numeric-input"><input id="well-level-height" type="number" min="500" max="10000" value={heightOn(well,instance.storey)} onchange={e=>{if (!change('level','height',e.currentTarget.valueAsNumber)) e.currentTarget.value=heightOn(well,instance.storey);}}/><span>mm</span></div>
       <small>Vertrekpeil {elevationOf(well,instance.storey)} mm · aankomstpeil {elevationOf(well,instance.storey+1)} mm</small>
-      {#if well.heights?.[instance.storey]!=null}<button class="action-btn" onclick={()=>change('level','height',null)}>Standaardhoogte gebruiken</button>{/if}
+      {#if well.heights?.[instance.storey]!=null}<button class="action-btn" onclick={()=>change('level','height',null)}>Standaardhoogte gebruiken</button>{/if}{/if}
       <button class="action-btn" onclick={duplicate}>Kopiëren naar volgende bouwlaag</button>
     </details>
   {/if}

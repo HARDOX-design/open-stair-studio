@@ -280,12 +280,14 @@ async function write(api, sid, project, well, assemblies, bim) {
     const loc = placement(level.pos,axis(i.x,i.y,0,i.rotation)), relLoc = placement(loc);
     const railPos = placement(loc), railPartPos = placement(railPos), flightPos = placement(loc), treadPos = placement(flightPos);
     const height = i.params.accessHeight??heightOn(well,i.storey), elevation = elevationOf(well,i.storey);
-    const form = i.type === 'spiral' ? 'SPIRAL_STAIR' : ['loft','ladder','portable'].includes(i.type) ? 'USERDEFINED' :
+    const ramp = i.type === 'gangway';
+    const curved = i.type === 'nouveau' && i.params.sweep > 0;
+    const form = ramp ? 'STRAIGHT_RUN_RAMP' : curved ? 'CURVED_RUN_STAIR' : i.type === 'spiral' ? 'SPIRAL_STAIR' : ['loft','ladder','portable'].includes(i.type) ? 'USERDEFINED' :
       i.params.layout === 'return' ? 'HALF_TURN_STAIR' : 'STRAIGHT_RUN_STAIR';
-    const stair = e(IFC.IFCSTAIR,guid(keys),null,label(i.mark+' · '+def.label),null,label(def.label),loc,null,typed(IFC.IFCIDENTIFIER,i.mark),enumeration(form));
+    const stair = e(ramp ? IFC.IFCRAMP : IFC.IFCSTAIR,guid(keys),null,label(i.mark+' · '+def.label),null,label(def.label),loc,null,typed(IFC.IFCIDENTIFIER,i.mark),enumeration(form));
     level.stairs.push(stair);
-    const props = [property('Component',def.label),property('Vertrekbouwlaag',i.storey),...(i.params.accessHeight?[]:[property('Aankomstbouwlaag',i.storey+1)]),
-      property('Hoogte',height,'mm'),property('PositieX',i.x,'mm'),property('PositieY',i.y,'mm'),property('Rotatie',i.rotation,'°')];
+    const props = [property('Component',def.label),property('Vertrekbouwlaag',i.storey),...(ramp || i.params.accessHeight?[]:[property('Aankomstbouwlaag',i.storey+1)]),
+      ...(ramp ? [] : [property('Hoogte',height,'mm')]),property('PositieX',i.x,'mm'),property('PositieY',i.y,'mm'),property('Rotatie',i.rotation,'°')];
     for (const f of def.fields) {
       if (f.visibleWhen && !f.visibleWhen(i.params)) continue;
       if (i.type==='concrete' && i.params.detailing!=='engineered' && f.group && f.key!=='detailing') continue;
@@ -496,10 +498,10 @@ async function write(api, sid, project, well, assemblies, bim) {
       const riseCount=ladder?null:spiral?i.params.risers:treads.length+1;
       const flight = e(IFC.IFCSTAIRFLIGHT,guid([...keys,second?'flight-'+group:'flight']),null,label(spiral?'Spiltrapvlucht':ladder?'Ladderdelen':'Vlucht '+group),null,label(def.label),
         flightPos,null,null,riseCount?count(riseCount):null,count(treads.length),riseCount?typed(IFC.IFCPOSITIVELENGTHMEASURE,height/(i.params.risers??riseCount)):null,
-        i.params.going?typed(IFC.IFCPOSITIVELENGTHMEASURE,i.params.going):null,enumeration(spiral?'SPIRAL':ladder?'USERDEFINED':'STRAIGHT'));
+        i.params.going && !curved ? typed(IFC.IFCPOSITIVELENGTHMEASURE,i.params.going):null,enumeration(curved?'CURVED':spiral?'SPIRAL':ladder?'USERDEFINED':'STRAIGHT'));
       children.push(flight);
       if (!ladder) recordFlight([...keys, 'flight', group], flight, {
-        risers:riseCount, treads:treads.length, rise:height/(i.params.risers??riseCount), going:i.params.going
+        risers:riseCount, treads:treads.length, rise:height/(i.params.risers??riseCount), going:curved ? null : i.params.going
       });
       links.push(aggregate([...keys,second?'flight-treads-'+group:'flight-treads'],flight,treads));
     }
@@ -532,7 +534,7 @@ async function write(api, sid, project, well, assemblies, bim) {
   const bytes = api.SaveModel(sid), reopened = api.OpenModel(bytes);
   if (reopened < 0) throw new Error('Het IFC4-trappenhuis kon niet opnieuw worden geopend.');
   try {
-    if (api.GetModelSchema(reopened) !== 'IFC4' || api.GetLineIDsWithType(reopened,IFC.IFCSTAIR).size() !== assemblies.length ||
+    if (api.GetModelSchema(reopened) !== 'IFC4' || api.GetLineIDsWithType(reopened,IFC.IFCSTAIR).size() + api.GetLineIDsWithType(reopened,IFC.IFCRAMP).size() !== assemblies.length ||
       api.GetLineIDsWithType(reopened,IFC.IFCTRIANGULATEDFACESET).size() !== partCount) throw new Error('Het aantal trappen of componentvolumes in IFC wijkt af.');
   } finally { api.CloseModel(reopened); }
   return bytes;

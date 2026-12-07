@@ -19,6 +19,8 @@ import { fileURLToPath } from 'node:url';
 import { deriveStair, generateStairGeometry, inspectStair, calculateEstimate, stairFamilies, stairForSystem, starterProject } from '../src/stair.js';
 import { ruleProfiles } from '../src/bbl-profiles.js';
 import { readProject } from '../src/project.js';
+import { assembleWell } from '../src/stairwell.js';
+import { createStairwellIfc } from '../src/stairwell-ifc.js';
 import { deriveEngineering } from '../src/engineering.js';
 import { buildStairDetails } from '../src/stair-details.js';
 import { buildWorkshop, individualTreads, treadStockAllowance } from '../src/workshop.js';
@@ -41,7 +43,7 @@ const isRecord = (value) => value !== null && typeof value === 'object' && !Arra
 export function projectFrom(input = {}) {
   if (!isRecord(input)) throw new ApiError('invalid_input', 'The input must be an object.');
   let raw;
-  if (isRecord(input.project) && isRecord(input.project.stair)) raw = input.project;
+  if (isRecord(input.project) && ('stair' in input.project || 'stairEnabled' in input.project || 'stairwell' in input.project)) raw = input.project;
   else {
     raw = structuredClone(starterProject);
     if (isRecord(input.project)) Object.assign(raw.project, input.project);
@@ -56,6 +58,22 @@ export function projectFrom(input = {}) {
   } catch (error) {
     throw new ApiError('invalid_project', error.message);
   }
+}
+
+// An explicit component selection wins, as it does when reopening the saved file in the GUI.
+function componentSelection(model) {
+  const well = model.stairwell;
+  const selected = model.designSelection && well.instances.find(i => i.id === model.designSelection);
+  if (selected) return { ...well, instances: [selected] };
+  if (model.stairEnabled) return null;
+  if (!well.instances.length) throw new ApiError('empty_project', 'Het project bevat geen trap of component.');
+  return well;
+}
+
+function componentDimensions(assemblies) {
+  return assemblies.map(({ instance, metrics, bounds }) => ({
+    id: instance.id, mark: instance.mark, family: instance.type, metrics, bounds,
+  }));
 }
 
 /** Geometry, checks and workshop as the app derives them (App.svelte), without the drawing views. */
@@ -130,13 +148,27 @@ export const operations = {
   derive: {
     description: 'The dimensions of a stair: risers, treads, rise, going, pitch, total run and clear width.',
     inputSchema: stairInput,
-    run: (input) => dimensionsOf(projectFrom(input)),
+    run: (input) => {
+      const model = projectFrom(input);
+      const well = componentSelection(model);
+      return well ? { components: componentDimensions(assembleWell(well)) } : dimensionsOf(model);
+    },
   },
   check: {
     description: 'Check a stair against its rule profile and the geometry, with the engineering findings: as in Controleren in the app.',
     inputSchema: stairInput,
     run: (input) => {
       const model = projectFrom(input);
+      const well = componentSelection(model);
+      if (well) {
+        const assemblies = assembleWell(well);
+        const components = assemblies.map(({ instance, issues, structural }) => ({
+          id: instance.id, mark: instance.mark, family: instance.type, issues,
+          structuralStatus: structural?.status ?? 'open', checks: structural?.checks ?? [],
+        }));
+        const passes = components.every(c => c.structuralStatus === 'pass' && !c.issues.some(f => f.level === 'error'));
+        return { passes, components };
+      }
       const { geometry, designChecks } = analyse(model);
       const dossier = deriveEngineering(model, geometry);
       const findings = designChecks.map(finding);
@@ -152,6 +184,7 @@ export const operations = {
     inputSchema: stairInput,
     run: (input) => {
       const model = projectFrom(input);
+      if (componentSelection(model)) throw new ApiError('unsupported_estimate', 'De houtbegroting ondersteunt dit component niet.');
       const { workshop, invalid, designChecks } = analyse(model);
       if (invalid) throw new ApiError('invalid_geometry', designChecks.find((item) => item.level === 'error').detail);
       const allowance = treadStockAllowance(individualTreads(workshop), model.treadCam.stockMargin);
@@ -164,6 +197,17 @@ export const operations = {
     inputSchema: stairInput,
     run: async (input) => {
       const model = projectFrom(input);
+      const well = componentSelection(model);
+      if (well) {
+        const bytes = await createStairwellIfc(model.project, well, model.bim);
+        const buffer = Buffer.from(bytes);
+        const step = buffer.toString('utf8');
+        const mark = well.instances.length === 1 ? well.instances[0].mark : model.project.number;
+        return { name: (mark || 'componenten').replace(/[^\w.-]+/g, '_') + '.ifc', schema: 'IFC4',
+          stairs: (step.match(/=IFCSTAIR\(/g) ?? []).length, ramps: (step.match(/=IFCRAMP\(/g) ?? []).length,
+          flights: (step.match(/=IFCSTAIRFLIGHT\(/g) ?? []).length,
+          landings: (step.match(/=IFCSLAB\([^;]*,\.LANDING\.\);/g) ?? []).length, base64: buffer.toString('base64') };
+      }
       const { geometry, invalid, designChecks } = analyse(model);
       if (invalid) throw new ApiError('invalid_geometry', designChecks.find((item) => item.level === 'error').detail);
       const { createIfc4WithApi } = await import('../src/ifc-export-core.js');
@@ -238,7 +282,7 @@ async function main() {
   return { ok: true, version: starterProject.version, result: await run(request.operation, request.input) };
 }
 
-const STATUS = { unknown_operation: 404, too_large: 413, invalid_json: 400 };
+const STATUS = { empty_project: 422, unsupported_estimate: 422, unknown_operation: 404, too_large: 413, invalid_json: 400 };
 const statusOf = (code) => STATUS[code] ?? (code?.startsWith('invalid_') ? 422 : 500);
 const digest = (text) => createHash('sha256').update(text).digest();
 

@@ -55,3 +55,7 @@ curl -s -H "Authorization: Bearer <sleutel>" -H "Content-Type: application/json"
 | `POST /api/v1/operations/{naam}` | Eén bewerking; de invoer is het lichaam |
 
 Een fout in de invoer geeft 422, een onbekende bewerking 404, ongeldige JSON 400, meer dan 2 MiB 413.
+
+### Opgeslagen catalogusontwerpen
+
+Bij een opgeslagen componentselectie gebruiken de bewerkingen die selectie. Als de klassieke trap uit staat en er geen selectie is opgeslagen, gebruiken ze de componenten in de projectopstelling. Zo geeft een opgeslagen woonarkloopbrug ook via de API een IfcRamp. Voor deze projecten geeft `derive` een lijst `components` met maten en omhullenden. Bij `check` bevat die lijst de ontwerpbevindingen en constructieve deeltoetsen per component. Open constructieve beoordelingen geven `passes: false`. De houtbegroting geeft voor een component `unsupported_estimate` (HTTP 422).

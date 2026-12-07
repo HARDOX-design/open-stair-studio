@@ -58,3 +58,33 @@ test('the HTTP service: token, operations and status codes', async () => {
     server.close();
   }
 });
+
+test('saved catalog designs use the selected real component in all operations', async () => {
+  const { readFile } = await import('node:fs/promises');
+  for (const [file, family, entity] of [
+    ['atelier-irisfries', 'nouveau', 'IFCSTAIR'],
+    ['woonark-geborgde-rolbaan', 'gangway', 'IFCRAMP'],
+  ]) {
+    const project = JSON.parse(await readFile(new URL('../examples/' + file + '.oss.json', import.meta.url), 'utf8'));
+    const selected = project.stairwell.instances[0];
+    const mixed = { ...project, stairEnabled: true, designSelection: selected.id };
+    const selectedDimensions = await run('derive', { project: mixed });
+    assert.deepEqual(selectedDimensions.components.map(c => c.id), [selected.id]);
+    project.stair = null;
+    const input = { project };
+    const dimensions = await run('derive', input);
+    assert.deepEqual(dimensions.components.map(c => c.family), [family]);
+    assert.ok(dimensions.components[0].metrics.length > 0);
+    const check = await run('check', input);
+    assert.equal(check.components[0].family, family);
+    assert.equal(check.passes, false);
+    if (family === 'gangway') assert.ok(check.components[0].checks.some(c => c.id === 'track-anchor-L' && c.status === 'open'));
+    await assert.rejects(run('estimate', input), { code: 'unsupported_estimate' });
+    const output = await run('ifc', input);
+    const step = Buffer.from(output.base64, 'base64').toString('utf8');
+    assert.ok(step.includes('=' + entity + '('));
+    assert.equal(family === 'gangway' ? output.ramps : output.stairs, 1);
+    project.stairwell.instances = [];
+    await assert.rejects(run('derive', input), { code: 'empty_project' });
+  }
+});

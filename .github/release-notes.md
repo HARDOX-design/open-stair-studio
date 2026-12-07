@@ -2,6 +2,13 @@
 
 OpenAEC desktopsoftware voor parametrisch trapontwerp, berekeningen, werkvoorbereiding, CNC-voorbereiding en IFC4-uitwisseling.
 
+## Nieuw in 2026.50.0
+
+- Ontwerp art-nouveautrappen met gebogen handregels, smeedwerk en laserpanelen. Exporteer elk vak als DXF met afzonderlijke snijcontouren en graveerlijnen.
+- Modelleer woonarkloopbruggen over een instelbaar peilbereik, met rolbaan, vanglip, berekeningen, verbindingsbladen en IFC-uitvoer. Ontbrekende projectweerstanden blijven als open toets zichtbaar.
+
+- De SuperCloud-API herkent de gekozen ontwerpcomponent bij het openen van een opgeslagen project.
+
 ## Nieuw in 2026.49.1
 
 - Open Stair Studio volgt vanaf nu de versienummering jaar.week.volgnummer, net als de andere OpenAEC-programma's. Een bestaande installatie van 0.13.38 krijgt deze versie gewoon als update aangeboden.

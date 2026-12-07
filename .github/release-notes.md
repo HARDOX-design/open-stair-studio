@@ -2,6 +2,12 @@
 
 OpenAEC desktopsoftware voor parametrisch trapontwerp, berekeningen, werkvoorbereiding, CNC-voorbereiding en IFC4-uitwisseling.
 
+## Nieuw in 2026.50.1
+
+- De Rust-kern bouwt de houten trappen van De Vries en AA op uit hun leveranciersmaten, inclusief verdreven treden, wangprofielen, spillen en aansluitingen. Alle negen uitvoeringen zijn linksom en rechtsom gecontroleerd.
+- De werkbladen gebruiken de Rust-kern voor CNC-opspanningen, gereedschapskeuze en freesbanen. 330 geposte programma’s zijn byte voor byte vergeleken met de referentie.
+- Ook componentvalidatie en bestandsuitvoer lopen via Rust, waaronder IFC4, IFCX, DXF en werkplaats-ZIP. Op Windows kunnen werkbladen direct als PDF worden opgeslagen op A4 of A3.
+
 ## Nieuw in 2026.50.0
 
 - Ontwerp art-nouveautrappen met gebogen handregels, smeedwerk en laserpanelen. Exporteer elk vak als DXF met afzonderlijke snijcontouren en graveerlijnen.

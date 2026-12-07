@@ -1,6 +1,9 @@
 <script>
+  import {exportSheetPdf} from './sheet-pdf.js';
+  import { csvDocument, jsonDocument } from './exchange-files.js';
   import { onMount, tick } from 'svelte';
   import Icon from './Icon.svelte';
+  import BlueprintRibbon from './BlueprintRibbon.svelte';
   import UpdateControl from './UpdateControl.svelte';
   import WinderControls from './WinderControls.svelte';
   import WinderSchedule from './WinderSchedule.svelte';
@@ -377,7 +380,12 @@
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') { event.preventDefault(); saveProject(); }
     };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    const pdfError=event=>notify('PDF-export mislukt: '+event.detail);
+    window.addEventListener('oss-pdf-error',pdfError);
+    return () => {
+      window.removeEventListener('keydown',onKeyDown);
+      window.removeEventListener('oss-pdf-error',pdfError);
+    };
   });
 
   function notify(message) {
@@ -467,13 +475,12 @@
     } catch(error) {hostContext=null;notify(error.message);}
     finally {hostLoading=false;}
   }
-  const csvCell = value => `"${String(value ?? '').replaceAll('"', '""')}"`;
   function exportPartsCsv() {
     if (!model.stairEnabled) return notify('Kies eerst een traptype.');
     if (invalidGeometry) return notify(invalidGeometry.detail);
     if (housingIssues.length) return notify(housingIssues[0].message);
     const rows = timberSystem ? makePartsCsvRows(workshop, model.stair.material, { treads: treadParts, margin: model.treadCam.stockMargin }) : referenceRows;
-    downloadFile(`${model.stair.mark}-onderdelenstaat.csv`, '\ufeff' + rows.map(row => row.map(csvCell).join(';')).join('\r\n'), 'text/csv;charset=utf-8');
+    downloadFile(`${model.stair.mark}-onderdelenstaat.csv`, csvDocument(rows), 'text/csv;charset=utf-8');
     notify('Onderdelenstaat als CSV geëxporteerd');
   }
   function exportPlanDxf() {
@@ -486,8 +493,8 @@
   async function downloadBim(name, bytes, format) {
     if (format==='ifcx') {
       const {createIfcx}=await import('./ifc-export.js');
-      const layer=await createIfcx(bytes);
-      downloadFile(name+'.ifcx',JSON.stringify(layer),'application/json');
+      const layer=await createIfcx(bytes,true);
+      downloadFile(name+'.ifcx',layer,'application/json');
     } else downloadFile(name+'.ifc',bytes,'application/x-step');
   }
   async function exportIfc(format='ifc') {
@@ -546,7 +553,7 @@
   function saveProject() {
     if (document.activeElement instanceof HTMLInputElement && document.activeElement.type === 'number') document.activeElement.blur();
     const projectFile={...model,stair:model.stairEnabled?model.stair:null,designSelection:activeView==='Trapontwerp'?wellItem?.id??null:null};
-    downloadFile(`${model.project.number}-${activeView==='Trapontwerp'&&wellItem?wellItem.mark:model.stairEnabled?model.stair.mark:'leeg-project'}.oss.json`, JSON.stringify(projectFile, null, 2), 'application/json');
+    downloadFile(`${model.project.number}-${activeView==='Trapontwerp'&&wellItem?wellItem.mark:model.stairEnabled?model.stair.mark:'leeg-project'}.oss.json`, jsonDocument(projectFile), 'application/json');
     commitSession({ ...session, savedModel: JSON.stringify(model) }, 'Download van OSS-projectbestand gestart');
   }
   async function openProject(event) {
@@ -596,8 +603,9 @@
     activeRibbon = 'CNC';
     activeView = 'Trede-CNC';
   }
-  function printPdf() {
+  function outputSheet(asPdf = false) {
     if (model.stairEnabled && activeView !== 'Trapontwerp' && invalidGeometry) return notify(invalidGeometry.detail);
+    if (asPdf) return exportSheetPdf(model.project.number+'-'+activeView);
     window.print();
   }
   function selectRibbon(tab) {
@@ -640,15 +648,7 @@
     <div class="titlebar-tools"><span class="edition-label">OpenAEC · trappen</span><UpdateControl {dirty} /><FeedbackDialog /><BlueprintSettings /><BlueprintWindowControls /></div>
   </header>
 
-  <div class="ribbon-tabs oa-tabs" role="tablist" use:blueprintTabs aria-label="Werkstromen">
-    {#each visibleRibbonTabs as tab}
-      <button role="tab" aria-label={'Werkstroom ' + tab} aria-selected={activeRibbon === tab} class:active={activeRibbon === tab} onclick={() => selectRibbon(tab)}>{tab}</button>
-    {/each}
-    <span class="ribbon-tab-spacer"></span>
-    <span class="active-ribbon-hint">{stairTab}</span>
-  </div>
-
-  <section class="ribbon" aria-label="Opdrachten">
+  <BlueprintRibbon tabs={visibleRibbonTabs} active={activeRibbon} hint={stairTab} select={selectRibbon}>
     {#if activeRibbon === 'Start'}
       <div class="ribbon-group"><div class="ribbon-group-buttons"><button class="ribbon-command" onclick={newProject}><Icon name="file.new" size={24} /><span>Nieuw<br />project</span></button><button class="ribbon-command" onclick={() => projectFile.click()}><Icon name="file.open" size={24} /><span>Project<br />openen</span></button><button class="ribbon-command" onclick={saveProject}><Icon name="file.save" size={24} /><span>Project<br />opslaan</span></button></div><small>Project</small></div>
       <div class="ribbon-group design-families"><label for="practice-example">Praktijkvoorbeelden</label>
@@ -658,7 +658,7 @@
         </select>
       </div>
       <div class="ribbon-group"><div class="ribbon-group-buttons"><button class="ribbon-command" onclick={undo} disabled={!history.length}><Icon name="edit.undo" size={24} /><span>Ongedaan<br />maken</span></button><button class="ribbon-command" onclick={redo} disabled={!future.length}><Icon name="edit.redo" size={24} /><span>Opnieuw<br />uitvoeren</span></button></div><small>Bewerken · Ctrl+Z / Ctrl+Y</small></div>
-      {#if model.stairEnabled}<div class="ribbon-group"><div class="ribbon-group-buttons"><button class="ribbon-command" onclick={printPdf}><Icon name="file.export" size={24} /><span>Werkblad<br />afdrukken</span></button></div><small>Uitvoer</small></div>{/if}
+      {#if model.stairEnabled}<div class="ribbon-group"><div class="ribbon-group-buttons"><button class="ribbon-command" onclick={()=>outputSheet()}><Icon name="file.export" size={24} /><span>Werkblad<br />afdrukken</span></button><button class="ribbon-command" onclick={()=>outputSheet(true)}><Icon name="file.export" size={24} /><span>Werkblad<br />als PDF</span></button></div><small>Uitvoer</small></div>{/if}
       <div class="ribbon-group"><div class="ribbon-group-buttons"><button class="ribbon-command" onclick={()=>openExample()}><Icon name="frame.layout" size={24}/><span>Klassieke houten<br/>kwartslag</span></button><button class="ribbon-command" onclick={()=>openExample(landingFrameExample)}><Icon name="frame.editor" size={24}/><span>Kwartslag op<br/>bordesraam</span></button><button class="ribbon-command" id="example-stairplan-half-landing" onclick={()=>openExample(stairplanHalfLanding)}><Icon name="frame.layout" size={24}/><span>Halfslag met bordes<br/>Stairplan</span></button><button class="ribbon-command" id="example-staircon-glass" onclick={()=>openExample(stairconGlass)}><Icon name="frame.layout" size={24}/><span>Glazen trap<br/>Staircon</span></button><button class="ribbon-command" id="example-glass-plate-analysis" onclick={()=>openExample(glassPlateExample,'Plaatberekening')}><Icon name="validation.workspace" size={24}/><span>Rekenvoorbeeld<br/>glasplaat</span></button><button class="ribbon-command" onclick={()=>openExample(artNouveauExample)}><Icon name="frame.layout" size={24}/><span>Art nouveau<br/>irisfries</span></button><button class="ribbon-command" onclick={()=>openExample(gangwayExample)}><Icon name="frame.editor" size={24}/><span>Woonark<br/>geborgde rolbaan</span></button><button class="ribbon-command" onclick={()=>openExample(laminatedExample)}><Icon name="profile.manage" size={24}/><span>Gelamineerde<br/>bordesboom</span></button><button class="ribbon-command" onclick={()=>openExample(planLaminatedExample)}><Icon name="profile.manage" size={24}/><span>Halfslag met<br/>gebogen bomen</span></button></div><small>Voorbeeldprojecten</small></div>
     {:else if activeRibbon === 'Trap ontwerpen'}
       <div class="ribbon-group design-families"><label for="ontwerp-type">Traptype ontwerpen</label>
@@ -682,7 +682,7 @@
       <div class="ribbon-group"><div class="ribbon-group-buttons"><button class="ribbon-command" onclick={() => rightTab = 'Controleren'}><Icon name="validation.workspace" size={24} /><span>Model-<br />controle</span></button><button class="ribbon-command" onclick={() => rightTab = 'Controleren'}><Icon name="frame.plausibility" size={24} /><span>Bbl-profiel<br />kiezen</span></button></div><small>Toetsing</small></div>
       <div class="ribbon-group"><div class="ribbon-group-buttons"><button class="ribbon-command" onclick={() => activeView = 'Doorsnede'}><Icon name="view.fit" size={24} /><span>Vrije hoogte<br />bekijken</span></button><button class="ribbon-command" onclick={() => activeView = 'Engineering'}><Icon name="calculation.recalculate" size={24} /><span>Constructie<br />berekenen</span></button></div><small>Geometrie & constructie</small></div>
     {:else if activeRibbon === 'Werkvoorbereiding'}
-      <div class="ribbon-group"><div class="ribbon-group-buttons"><button class="ribbon-command" onclick={() => activeView = 'Onderdelen'}><Icon name="planning.cut-list" size={24} /><span>Onderdelen-<br />staat</span></button><button class="ribbon-command" onclick={() => activeView = 'Calculatie'}><Icon name="calculation.recalculate" size={24} /><span>Calculatie<br />openen</span></button><button class="ribbon-command" onclick={printPdf}><Icon name="file.export" size={24} /><span>Werkblad<br />afdrukken</span></button></div><small>Werkvoorbereiding</small></div>
+      <div class="ribbon-group"><div class="ribbon-group-buttons"><button class="ribbon-command" onclick={() => activeView = 'Onderdelen'}><Icon name="planning.cut-list" size={24} /><span>Onderdelen-<br />staat</span></button><button class="ribbon-command" onclick={() => activeView = 'Calculatie'}><Icon name="calculation.recalculate" size={24} /><span>Calculatie<br />openen</span></button><button class="ribbon-command" onclick={()=>outputSheet()}><Icon name="file.export" size={24} /><span>Werkblad<br />afdrukken</span></button><button class="ribbon-command" onclick={()=>outputSheet(true)}><Icon name="file.export" size={24} /><span>Werkblad<br />als PDF</span></button></div><small>Werkvoorbereiding</small></div>
       <div class="ribbon-group"><div class="ribbon-group-buttons"><button class="ribbon-command" onclick={exportPartsCsv}><Icon name="file.export" size={24} /><span>Onderdelen<br />naar CSV</span></button><button class="ribbon-command" onclick={exportPlanDxf}><Icon name="file.export" size={24} /><span>Plan naar<br />DXF</span></button></div><small>Uitwisseling · referentie</small></div>
       {#if timberSystem}<div class="ribbon-group"><div class="ribbon-group-buttons">{#if canWang}<button class="ribbon-command" onclick={showWangbladen}><Icon name="file.structure" size={24} /><span>Wangbladen<br />infrezingen</span></button>{/if}<button class="ribbon-command" onclick={() => activeView='Houtdetails'}><Icon name="profile.manage" size={24} /><span>Houtdetails<br />en profielen</span></button>{#if hasLanding && !invalidGeometry}<button class="ribbon-command" onclick={() => activeView='Bordesraam'}><Icon name="file.structure" size={24} /><span>Bordesraam<br />en naden</span></button>{/if}</div><small>Werkplaats</small></div>{/if}
     {:else if activeRibbon === 'CNC'}
@@ -697,7 +697,7 @@
     {/if}
     <span class="ribbon-spacer"></span>
     <button class="ribbon-save" onclick={saveProject}><Icon name="file.save" size={16} /> Opslaan</button>
-  </section>
+  </BlueprintRibbon>
 
   <div class="document-tabs oa-document-tabs" use:blueprintTabs aria-label="Modelweergaven" role="tablist">
     {#if activeView==='Trapontwerp'}<button class="oa-document-tab active" role="tab" aria-selected="true" onclick={()=>openWell()}><Icon name="frame.layout" size={16}/>Trap ontwerpen{wellItem?' · '+wellItem.mark:''}</button>{:else if !model.stairEnabled}<button class="oa-document-tab active" role="tab" aria-selected="true"><Icon name="file.new" size={16}/>Nieuw project</button>{:else}
@@ -778,7 +778,7 @@
       {:else if activeView === 'Houtdetails'}
         <TimberDetailSheet {model} geometry={workshop} {details} {downloadFile} {updateCam} {updateRiserCam} {updateRiserDetailCam}/>
       {:else if activeView === 'Onderdelen'}
-        <div class="production-view"><div class="production-head"><div><span class="eyebrow">WERKVOORBEREIDING · CONCEPT</span><h1>{sheetMode === 'detail' ? 'Tredeblad' : 'Onderdelenstaat'}</h1><p>Afgeleid van de huidige geometrie · {model.stair.mark} · revisie {model.project.revision}</p></div><div class="button-row"><button class="action-btn" onclick={exportPartsCsv}>CSV</button><button class="action-btn" onclick={printPdf}><Icon name="file.export" /> PDF / afdrukken</button></div></div><div class="production-summary"><div><span>Traptype</span><b>{dimensions.family.label}</b></div><div><span>Houtsoort</span><b>{model.stair.material}</b></div><div><span>Vloerhoogte</span><b>{model.stair.floorHeight} mm</b></div><div><span>Netto houtvolume</span><b>{workshop.volume.toFixed(3)} m³</b></div></div>
+        <div class="production-view"><div class="production-head"><div><span class="eyebrow">WERKVOORBEREIDING · CONCEPT</span><h1>{sheetMode === 'detail' ? 'Tredeblad' : 'Onderdelenstaat'}</h1><p>Afgeleid van de huidige geometrie · {model.stair.mark} · revisie {model.project.revision}</p></div><div class="button-row"><button class="action-btn" onclick={exportPartsCsv}>CSV</button><button class="action-btn" onclick={()=>outputSheet(true)}><Icon name="file.export" /> Werkblad als PDF</button></div></div><div class="production-summary"><div><span>Traptype</span><b>{dimensions.family.label}</b></div><div><span>Houtsoort</span><b>{model.stair.material}</b></div><div><span>Vloerhoogte</span><b>{model.stair.floorHeight} mm</b></div><div><span>Netto houtvolume</span><b>{workshop.volume.toFixed(3)} m³</b></div></div>
           <FlightSchedule {dimensions}/>
           {#if hasTreadSheets || sheetMode === 'detail'}
             <WinderSchedule geometry={hasTreadSheets ? workshop : { ...workshop, parts: treadParts }} {model} stockMargin={model.treadCam.stockMargin} {housingIssues} {downloadFile} {openHousing} {openTreadCam} bind:selectedId={selectedTreadId} bind:mode={sheetMode} />
@@ -792,7 +792,7 @@
             <div class="production-warning"><Icon name="frame.editor" /><div><b>Tredeverbindingen in de stukstaat</b><span>{model.joinery.type==='full-contour'?'De zaagcontour omvat de ingelaten tredekoppen. Het netto wangvolume volgt de gefreesde contouren.':'De tredecontour en ruwmaat omvatten de insteeklippen. Het netto wangvolume is verminderd met de nominale infrezingen.'} De hoekafwerking van de frees telt alleen mee in de CNC-banen.</span><button class="action-btn" onclick={showWangbladen}>Wangbladen bekijken</button></div></div>
           {/if}</div>
       {:else if activeView === 'Calculatie'}
-        <div class="production-view"><div class="production-head"><div><span class="eyebrow">RAMING · INSTELBARE AANNAMES</span><h1>Calculatie</h1><p>Indicatie op basis van de bruto onderdelenstaat en jouw ingevoerde tarieven. Geen offerte.</p></div><button class="action-btn" onclick={printPdf}><Icon name="file.export" /> Raming afdrukken</button></div><div class="estimate-layout"><div class="estimate-inputs"><label for="estimate-tread-stock">Inkoopmaat treden<select id="estimate-tread-stock" value={model.estimate.treadStock} onchange={e => updateRoot('estimate', 'treadStock', e.currentTarget.value)}><option value="board">Ruwmaat tredeblad</option><option value="cnc">CNC-opspanmaat · {model.treadCam.stockMargin} mm rand per zijde</option></select></label><label>Houtprijs <span>€/m³</span><input type="number" min="0" step="50" value={model.estimate.timberPricePerM3} onchange={e => updateRoot('estimate','timberPricePerM3',e.currentTarget)} /></label><label>Zaag-/uitvalfactor <span>×</span><input type="number" min="1" max="3" step="0.01" value={model.estimate.wasteFactor} onchange={e => updateRoot('estimate','wasteFactor',e.currentTarget)} /></label><label>Werkuren <span>uur</span><input type="number" min="0" step="0.5" value={model.estimate.laborHours} onchange={e => updateRoot('estimate','laborHours',e.currentTarget)} /></label><label>Uurtarief <span>€/uur</span><input type="number" min="0" step="1" value={model.estimate.laborRate} onchange={e => updateRoot('estimate','laborRate',e.currentTarget)} /></label><label>Opslag <span>%</span><input type="number" min="0" step="1" value={model.estimate.overheadPercent} onchange={e => updateRoot('estimate','overheadPercent',e.currentTarget)} /></label><label>Brutomarge op verkoopprijs <span>%</span><input type="number" min="0" max="99" step="1" value={model.estimate.marginPercent} onchange={e => updateRoot('estimate','marginPercent',e.currentTarget)} /></label></div><div class="estimate-result"><span>{housingIssues.length ? 'VOORLOPIGE RAMING · VERBINDINGEN AANPASSEN' : 'INDICATIEVE VERKOOPPRIJS'}</span><strong>€ {estimate.indicativePrice.toLocaleString('nl-NL',{minimumFractionDigits:2,maximumFractionDigits:2})}</strong><dl><dt>Hout volgens model</dt><dd>{estimate.volume.toFixed(3)} m³</dd>{#if workshop.blankVolume !== undefined || model.estimate.treadStock === 'cnc'}<dt>Bruto hout op ruwmaat</dt><dd>{estimate.blankVolume.toFixed(3)} m³</dd>{#if model.estimate.treadStock === 'cnc'}<dt>Waarvan CNC-opspanranden</dt><dd>{cncAllowance.toFixed(3)} m³</dd>{/if}<dt>Inkoopvolume incl. uitval</dt><dd>{estimate.materialVolume.toFixed(3)} m³</dd>{/if}{#if workshop.detailTakeoff}<dt>Waarvan houtdetails ({workshop.detailTakeoff.count} st.)</dt><dd>{workshop.detailTakeoff.stock.toFixed(3)} m³ bruto</dd>{/if}<dt>Hout incl. uitval</dt><dd>€ {estimate.materials.toFixed(2)}</dd><dt>Arbeid</dt><dd>€ {estimate.labor.toFixed(2)}</dd><dt>Kostprijs incl. opslag</dt><dd>€ {estimate.costPrice.toFixed(2)}</dd><dt>Marge</dt><dd>€ {estimate.margin.toFixed(2)}</dd></dl></div></div><div class="production-warning"><Icon name="status.warning" size={18} /><div><b>Raming op eigen aannames</b><span>Geen beslag, afwerking, transport, montage, btw, inkoopcondities of bewerkingen buiten de bruto hout- en urenraming.</span></div></div></div>
+        <div class="production-view"><div class="production-head"><div><span class="eyebrow">RAMING · INSTELBARE AANNAMES</span><h1>Calculatie</h1><p>Indicatie op basis van de bruto onderdelenstaat en jouw ingevoerde tarieven. Geen offerte.</p></div><button class="action-btn" onclick={()=>outputSheet()}><Icon name="file.export" /> Raming afdrukken</button></div><div class="estimate-layout"><div class="estimate-inputs"><label for="estimate-tread-stock">Inkoopmaat treden<select id="estimate-tread-stock" value={model.estimate.treadStock} onchange={e => updateRoot('estimate', 'treadStock', e.currentTarget.value)}><option value="board">Ruwmaat tredeblad</option><option value="cnc">CNC-opspanmaat · {model.treadCam.stockMargin} mm rand per zijde</option></select></label><label>Houtprijs <span>€/m³</span><input type="number" min="0" step="50" value={model.estimate.timberPricePerM3} onchange={e => updateRoot('estimate','timberPricePerM3',e.currentTarget)} /></label><label>Zaag-/uitvalfactor <span>×</span><input type="number" min="1" max="3" step="0.01" value={model.estimate.wasteFactor} onchange={e => updateRoot('estimate','wasteFactor',e.currentTarget)} /></label><label>Werkuren <span>uur</span><input type="number" min="0" step="0.5" value={model.estimate.laborHours} onchange={e => updateRoot('estimate','laborHours',e.currentTarget)} /></label><label>Uurtarief <span>€/uur</span><input type="number" min="0" step="1" value={model.estimate.laborRate} onchange={e => updateRoot('estimate','laborRate',e.currentTarget)} /></label><label>Opslag <span>%</span><input type="number" min="0" step="1" value={model.estimate.overheadPercent} onchange={e => updateRoot('estimate','overheadPercent',e.currentTarget)} /></label><label>Brutomarge op verkoopprijs <span>%</span><input type="number" min="0" max="99" step="1" value={model.estimate.marginPercent} onchange={e => updateRoot('estimate','marginPercent',e.currentTarget)} /></label></div><div class="estimate-result"><span>{housingIssues.length ? 'VOORLOPIGE RAMING · VERBINDINGEN AANPASSEN' : 'INDICATIEVE VERKOOPPRIJS'}</span><strong>€ {estimate.indicativePrice.toLocaleString('nl-NL',{minimumFractionDigits:2,maximumFractionDigits:2})}</strong><dl><dt>Hout volgens model</dt><dd>{estimate.volume.toFixed(3)} m³</dd>{#if workshop.blankVolume !== undefined || model.estimate.treadStock === 'cnc'}<dt>Bruto hout op ruwmaat</dt><dd>{estimate.blankVolume.toFixed(3)} m³</dd>{#if model.estimate.treadStock === 'cnc'}<dt>Waarvan CNC-opspanranden</dt><dd>{cncAllowance.toFixed(3)} m³</dd>{/if}<dt>Inkoopvolume incl. uitval</dt><dd>{estimate.materialVolume.toFixed(3)} m³</dd>{/if}{#if workshop.detailTakeoff}<dt>Waarvan houtdetails ({workshop.detailTakeoff.count} st.)</dt><dd>{workshop.detailTakeoff.stock.toFixed(3)} m³ bruto</dd>{/if}<dt>Hout incl. uitval</dt><dd>€ {estimate.materials.toFixed(2)}</dd><dt>Arbeid</dt><dd>€ {estimate.labor.toFixed(2)}</dd><dt>Kostprijs incl. opslag</dt><dd>€ {estimate.costPrice.toFixed(2)}</dd><dt>Marge</dt><dd>€ {estimate.margin.toFixed(2)}</dd></dl></div></div><div class="production-warning"><Icon name="status.warning" size={18} /><div><b>Raming op eigen aannames</b><span>Geen beslag, afwerking, transport, montage, btw, inkoopcondities of bewerkingen buiten de bruto hout- en urenraming.</span></div></div></div>
         {#if geometry.landingFasteners?.length}
           <div class="production-view"><div class="property-section"><h3>Bordesbeslag in de raming</h3><label for="fastener-price">Prijs per bordesschroef</label><div class="numeric-input"><input id="fastener-price" type="number" min="0" max="1000" step="0.1" value={model.estimate.fastenerUnitPrice} onchange={e=>updateRoot('estimate','fastenerUnitPrice',e.currentTarget)} /><span>€ / st.</span></div><p>{geometry.landingFasteners.length} schroeven · € {estimate.hardware.toFixed(2)} opgenomen in de kostprijs. Gebouwankers en beslag blijven buiten deze raming.</p></div></div>
         {/if}

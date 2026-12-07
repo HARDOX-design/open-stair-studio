@@ -1,4 +1,5 @@
 <script>
+  import { jsonDocument } from './exchange-files.js';
   import {
     camRanges, compileHousingJob, defaultCam, housingFileStem, laminatedHousingDatum,
     validateCamField, writeHousingDxf, writeLinuxCnc
@@ -80,7 +81,7 @@
           ...(op.finish?{finishToolCentres:op.finish}:{})
         }))
       };
-      downloadFile(stem+'.cam.json',JSON.stringify(job,null,2),'application/json');
+      downloadFile(stem+'.cam.json',jsonDocument(job),'application/json');
     }
   }
 </script>

@@ -1,3 +1,5 @@
+let precastCore;
+export function registerLocalPrecastCore(core) { precastCore=core; }
 const group='Bijlegwapening · rekenbasis';
 const num=(key,label,max,unit)=>({key,label,group,type:'number',unit,min:0,max,step:'any',default:0});
 const ref=(key,label)=>({key,label,group,type:'text',default:'',maxLength:160});
@@ -51,12 +53,18 @@ function designBasis(z,c,p,flights,liftStations,parts) {
   if(z.kind==='bearing') {
     const match=/^vlucht-([12])-(onder|boven)strip$/.exec(z.targetId);
     const reaction=match?flights[Number(match[1])-1]?.[match[2]==='onder'?'left':'right']:null;
-    const maxLeverMm=upperLever(z,c,p,parts);
-    const validArm=finitePositive(p.bearingTieLever)&&p.bearingTieLever<maxLeverMm;
-    const arm=(p.tongue+p.joint)/2;
-    const tie=validArm&&finitePositive(reaction)?reaction*arm/p.bearingTieLever+p.bearingTieHorizontal:null;
+    const numeric=precastCore && JSON.parse(precastCore.precast_local_detail_json(JSON.stringify({
+      kind:z.kind,flight:c.kind==='flight',head:z.targetId.endsWith('bovenstrip'),tongue:p.tongue,joint:p.joint,
+      top:c.detail.supportX?.[1],count:c.detail.count,rise:c.detail.rise,thickness:p.landingThickness,
+      bars:z.barIds.map(id=>parts.find(b=>b.id===id)?.bendSchedule),yield:p.barYield,factor:p.reinforcementFactor,
+      lever:p.bearingTieLever,reaction,horizontal:p.bearingTieHorizontal,minimum:p.bearingBarArea
+    })));
+    const maxLeverMm=numeric?numeric.maxLeverMm:upperLever(z,c,p,parts);
+    const validArm=numeric?numeric.validArm:finitePositive(p.bearingTieLever)&&p.bearingTieLever<maxLeverMm;
+    const arm=numeric?numeric.loadArmMm:(p.tongue+p.joint)/2;
+    const tie=numeric?numeric.forceKN:validArm&&finitePositive(reaction)?reaction*arm/p.bearingTieLever+p.bearingTieHorizontal:null;
     return {forceKN:tie,reactionKN:reaction,leverMm:p.bearingTieLever,maxLeverMm,loadArmMm:arm,requiredTailMm:p.bearingBarTail,
-      requiredAreaMm2:Math.max(tie?1000*tie/fyd:0,p.bearingBarArea),reference:p.bearingBarReference,
+      requiredAreaMm2:numeric?numeric.requiredAreaMm2:Math.max(tie?1000*tie/fyd:0,p.bearingBarArea),reference:p.bearingBarReference,
       evidence:finitePositive(tie)&&documented(p.bearingBarReference),path:p.bearingBarPath==='verified',
       note:'Horizontale trekband uit de steunreactie maal afstand tot de inspringende hoek gedeeld door de onderbouwde hefboomsarm, plus horizontale ontwerptrek. Verifieer drukschoor, knoop, splijten en verticale ophangwapening apart.'+
         (!validArm?' De ingevoerde hefboomsarm moet kleiner zijn dan de afstand van beide horizontale, getekende trekstaven tot de uiterste drukrand op de schouderdoorsnede.':'')};
@@ -64,14 +72,19 @@ function designBasis(z,c,p,flights,liftStations,parts) {
   if(z.kind==='lifting') {
     const station=liftStations.find(s=>s.id===z.targetId);
     const loads=[station?.freeKN,station?.stripKN].filter(Number.isFinite);
-    const forceKN=loads.length?Math.max(...loads):null;
+    const forceKN=precastCore?JSON.parse(precastCore.precast_local_detail_json(JSON.stringify({
+      kind:z.kind,free:station?.freeKN,strip:station?.stripKN,minimum:p.liftBarArea
+    }))).forceKN:loads.length?Math.max(...loads):null;
     return {forceKN,requiredAreaMm2:p.liftBarArea,requiredTailMm:p.liftBarTail,reference:p.liftBarReference,
       evidence:finitePositive(forceKN)&&Number.isFinite(station?.stripKN)&&documented(p.liftBarReference)&&documented(p.liftingReference)&&documented(p.riggingReference),
       path:p.liftBarTransfer==='separate'&&finitePositive(p.requiredLiftingStrength)&&p.liftingStrength>=p.requiredLiftingStrength,
       note:'De strengkracht beschrijft de belasting op deze huls. Voor de krachtinleiding zijn een geverifieerd productdetail voor de werkelijke trekrichting en een aangetoonde hijssterkte vereist.'+
         (p.liftBarTransfer==='contact'?' Het vereiste rechtstreekse contact met de hulsvoet is voor de vrijliggende haarspeld niet aangetoond.':'')};
   }
-  return {forceKN:p.connectionTension,requiredAreaMm2:Math.max(p.anchorBarArea,p.connectionTension*1000/fyd),requiredTailMm:p.anchorBarTail,
+  const requiredArea=precastCore?JSON.parse(precastCore.precast_local_detail_json(JSON.stringify({
+    kind:z.kind,minimum:p.anchorBarArea,tension:p.connectionTension,yield:p.barYield,factor:p.reinforcementFactor
+  }))).requiredAreaMm2:Math.max(p.anchorBarArea,p.connectionTension*1000/fyd);
+  return {forceKN:p.connectionTension,requiredAreaMm2:requiredArea,requiredTailMm:p.anchorBarTail,
     reference:p.anchorBarReference,path:p.anchorBarPath==='verified',evidence:documented(p.anchorBarReference)&&documented(p.connectionReference)&&
       (p.connectionTension>0||p.connectionShear>0)&&(!p.connectionShear||p.anchorBarArea>0),
     note:'Minimum uit het ingevoerde detail en de benodigde staaldoorsnede voor axiale ontwerptrek op één bout. Bij afschuiving is de projectspecifieke bijlegeis nodig. De vrije U vereist aangetoonde overdracht via beton en verankering aan beide zijden van het breukvlak.'+

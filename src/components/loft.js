@@ -1,3 +1,4 @@
+import { validateComponent } from '../component-validation.js';
 import { box, tube } from './solids.js';
 
 const degrees = Math.PI / 180;
@@ -48,14 +49,18 @@ function build(params = {}) {
   const p = Object.assign(Object.fromEntries(fields.map(f => [f.key, f.default])), { height: 2880 }, params);
   const issues = [], metrics = [], guides = [];
   const issue = (text, level = 'error') => issues.push({ level, text });
-  for (const f of fields) {
-    if (f.type === 'number' && (!Number.isFinite(p[f.key]) || p[f.key] < f.min || p[f.key] > f.max))
-      issue(`${f.label} moet tussen ${f.min} en ${f.max} ${f.unit} liggen.`);
+  if (validateComponent) {
+    issues.push(...validateComponent({op: 'build', kind: 'loft', raw: p}));
+  } else {
+    for (const f of fields) {
+      if (f.type === 'number' && (!Number.isFinite(p[f.key]) || p[f.key] < f.min || p[f.key] > f.max))
+        issue(`${f.label} moet tussen ${f.min} en ${f.max} ${f.unit} liggen.`);
+    }
+    if (!Number.isInteger(p.rungsPerSegment)) issue('Geef een geheel aantal treden per segment op.');
+    for (const f of fields.filter(f=>f.type==='select'))
+      if (!f.options.some(([id])=>id===p[f.key])) issue('Controleer de keuze voor '+f.label.toLowerCase()+'.');
+    if (!Number.isFinite(p.height) || p.height <= p.slabThickness + 300) issue('Geef een verdiepingshoogte op die ruimte biedt onder het plafond.');
   }
-  if (!Number.isInteger(p.rungsPerSegment)) issue('Geef een geheel aantal treden per segment op.');
-  for (const f of fields.filter(f=>f.type==='select'))
-    if (!f.options.some(([id])=>id===p[f.key])) issue('Controleer de keuze voor '+f.label.toLowerCase()+'.');
-  if (!Number.isFinite(p.height) || p.height <= p.slabThickness + 300) issue('Geef een verdiepingshoogte op die ruimte biedt onder het plafond.');
   if (issues.length) return { parts: [], metrics, issues, guides };
 
   const angle = p.angle * degrees, ceiling = p.height - p.slabThickness;
@@ -233,17 +238,24 @@ function build(params = {}) {
       }
     }
   }
-  if (p.grip==='with' && railHalf + 31 >= insideHalf - 23) issue('Ladder met handgreep raakt de zijruimte voor het openingsbeslag. Vergroot de sparing of verklein de ladderbreedte.');
-  if (packedMinX < near || packedMaxX > far) issue('Het gevouwen ladderpakket steekt voorbij de binnenkant van de luikkast. Vergroot de sparingslengte.');
-  else if (openingMaxX > far) issue('Tijdens het kantelen raakt het gevouwen pakket de kop van de luikkast. Vergroot de sparingslengte.');
-  if (sweep > p.freeRun) issue(`Bij bediening ontbreekt ${Math.ceil(sweep - p.freeRun)} mm vrije ruimte tot het obstakel.`);
-  if (lowest < -.01) issue(`Luik of ladder zou tijdens bediening ${Math.ceil(-lowest)} mm door de ondervloer bewegen. Pas inbouwhoogte of luiklengte aan.`);
   const aboveFloor = Math.max(0, packageTop - p.height, ceiling + p.frameHeight - p.height);
-  if (aboveFloor > p.freeAbove) issue(`Boven de afgewerkte bovenvloer is ${Math.ceil(aboveFloor)} mm vrije opberghoogte nodig.`);
   const first = opened[0](point(rungStart,0,0));
   const stepRise = pitch * Math.sin(angle), upperStep = p.height - first.z;
-  if (upperStep > stepRise * 1.25) issue('De overstap van de hoogste trede naar de bovenvloer is groter dan 1,25 maal de berekende tredeafstand. Stem het uitstapdetail af op de inbouwsituatie.', 'warning');
-  if (pitch <= 100) issue('De treden liggen te dicht bij elkaar voor dit ladderdetail.');
+  if (validateComponent) {
+    issues.push(...validateComponent({op: 'build', kind: 'loft', raw: p, measured: {
+      railHalf, insideHalf, packedMinX, packedMaxX, near, far, openingMaxX,
+      sweep, lowest, aboveFloor, upperStep, stepRise, pitch
+    }}));
+  } else {
+    if (p.grip==='with' && railHalf + 31 >= insideHalf - 23) issue('Ladder met handgreep raakt de zijruimte voor het openingsbeslag. Vergroot de sparing of verklein de ladderbreedte.');
+    if (packedMinX < near || packedMaxX > far) issue('Het gevouwen ladderpakket steekt voorbij de binnenkant van de luikkast. Vergroot de sparingslengte.');
+    else if (openingMaxX > far) issue('Tijdens het kantelen raakt het gevouwen pakket de kop van de luikkast. Vergroot de sparingslengte.');
+    if (sweep > p.freeRun) issue(`Bij bediening ontbreekt ${Math.ceil(sweep - p.freeRun)} mm vrije ruimte tot het obstakel.`);
+    if (lowest < -.01) issue(`Luik of ladder zou tijdens bediening ${Math.ceil(-lowest)} mm door de ondervloer bewegen. Pas inbouwhoogte of luiklengte aan.`);
+    if (aboveFloor > p.freeAbove) issue(`Boven de afgewerkte bovenvloer is ${Math.ceil(aboveFloor)} mm vrije opberghoogte nodig.`);
+    if (upperStep > stepRise * 1.25) issue('De overstap van de hoogste trede naar de bovenvloer is groter dan 1,25 maal de berekende tredeafstand. Stem het uitstapdetail af op de inbouwsituatie.', 'warning');
+    if (pitch <= 100) issue('De treden liggen te dicht bij elkaar voor dit ladderdetail.');
+  }
   issue('De bewegingsruimte volgt de gekozen modelbaan. Controleer uitzwaai, vrije ruimte voor de bediener en montage aan het productblad.', 'info');
 
   const metric = (label, value, unit = 'mm') => metrics.push({label,value,unit});

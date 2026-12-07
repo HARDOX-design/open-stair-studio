@@ -1,4 +1,4 @@
-import clipping from 'polygon-clipping';
+import clipping from './contour-boolean.js';
 
 const eps=1e-6;
 const ring=points=>[points.map(({x,y})=>[x,y])];

@@ -1,5 +1,5 @@
-import ClipperLib from 'clipper-lib';
-import { integerPath, millimetres, ccw, CT, combine, offset } from './clipper-paths.js';
+import { pocketCam } from './pocket-core.js';
+import { isCcw, integerPath, millimetres, ccw, CT, combine, offset } from './clipper-paths.js';
 
 // Integer offsets preserve short nose facets when a larger end mill consumes
 // one of their offset edges. All public coordinates and feeds remain in mm.
@@ -65,6 +65,8 @@ function boundaryWalk(ring,a,b) {
   return [...(length(forward)<=length(back)?forward:back),b];
 }
 function rasterPath(ring,step) {
+  const migrated = pocketCam({kind:'fullRaster',ring,step});
+  if (migrated) return migrated;
   const ys=ring.map(p=>p.y),lo=Math.min(...ys),hi=Math.max(...ys);
   const rows=Math.max(1,Math.ceil((hi-lo)/step));
   if(rows*2>100000) throw new Error('De baanstap vraagt meer dan 100.000 NC-regels voor één huis.');
@@ -111,12 +113,12 @@ export function planFullPocket(pocket,stock,cam) {
   // nominal pocket's own machinable interior.
   const core=offset([nominal],-radius-.00012);
   let relevant=inset.length>1 && core.length
-    ? inset.filter(path=>ClipperLib.Clipper.Orientation(path) && combine([path],core,CT.ctIntersection).length)
+    ? inset.filter(path=>isCcw(path) && combine([path],core,CT.ctIntersection).length)
     : inset;
   // A closed island belongs to the finished part. Milling the outer ring
   // alone would remove it. Fall back to the unextended pocket in this case.
-  if(inset.some(path=>!ClipperLib.Clipper.Orientation(path))) relevant=core;
-  if(relevant.length!==1 || !ClipperLib.Clipper.Orientation(relevant[0]))
+  if(inset.some(path=>!isCcw(path))) relevant=core;
+  if(relevant.length!==1 || !isCcw(relevant[0]))
     throw new Error(pocket.id+' · de frees past niet in de volledige contour. Kies een kleinere diameter.');
   const ring=millimetres(ccw(relevant[0])),points=millimetres(nominal);
   const cornerRing=core.length===1 ? millimetres(ccw(core[0])) : ring;
@@ -136,6 +138,13 @@ export function planFullPocket(pocket,stock,cam) {
   if(contact.some(p=>Math.abs(onFace(p).z)>.001) ||
     pocket.tipWorldContour?.some(p=>{const z=onFace(p).z;return z>=.001 || -z>depth+.001;}))
     throw new Error(pocket.id+' · insteekvlak of einddiepte komt niet overeen met de opspanning.');
+  const finishPlan = pocketCam({kind:'fullFinish',id:pocket.id,radius,depth,ring,points,cornerRing,
+    contacts:[contact,pocket.tipWorldContour].filter(Boolean).map(outline=>outline.map(onFace)),
+    dogbone:cam.cornerMode==='dogbone',openEdge:Boolean(pocket.openEdge),stockPlanes:stock.stockPlanes,partContour:stock.partContour});
+  if (finishPlan) {
+    const {path,rows}=rasterPath(ring,cam.toolDiameter*cam.stepoverPercent/100);
+    return {...op,...finishPlan,raster:path,rows};
+  }
   const joins=(pocket.tipWorldContour?[...contact,...pocket.tipWorldContour]:contact).map(onFace);
   // Relief centres come from the actual mating contour. Facets already
   // cleared by the rounded tool do not need a relief excursion.

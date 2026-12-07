@@ -1,4 +1,4 @@
-import Drawing from 'dxf-writer';
+import Drawing from './workshop-dxf.js';
 import {relievedStockProfile} from './tread-cam.js';
 import {compileLaminationJob, profileBounds, writeLaminationNc} from './lamination-cam.js';
 

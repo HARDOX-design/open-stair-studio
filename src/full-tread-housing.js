@@ -1,4 +1,4 @@
-import clipping from 'polygon-clipping';
+import clipping from './contour-boolean.js';
 import { noseSection } from './timber-tread-profile.js';
 import { combine, CT, integerPath, millimetres } from './clipper-paths.js';
 import { insideFinishedContour } from './housing-cam.js';

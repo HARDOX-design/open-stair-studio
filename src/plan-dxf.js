@@ -1,4 +1,4 @@
-import Drawing from 'dxf-writer';
+import Drawing from './workshop-dxf.js';
 
 export function createPlanDxf({ treads, landings, stringers, newels = [], walkline }) {
   const drawing = new Drawing();

@@ -1,4 +1,5 @@
 <script>
+  import { csvDocument } from './exchange-files.js';
   import {timberDimensions,timberStyles,noseNames} from './timber-settings.js';
   import {isWinder} from './winder.js';
   import {isAaQuarter} from './aa-quarter-settings.js';
@@ -12,8 +13,7 @@
     if (issue) return;
     const rows=[['Merk','Onderdeel','Materiaal','Aantal','Aslengte mm','Diameter mm','Hoogte mm','Dikte mm','Netto m³','Profiel','Ruwlengte mm','Ruwbreedte mm','Ruwdikte mm','Bruto m³'],
       ...parts.map(p=>[p.id,p.label,p.material==='timber'?stair.material:'Verzinkt staal',1,p.lengthMm,p.diameterMm,p.heightMm,p.thicknessMm,p.volumeM3,p.profileName,p.stockLengthMm,p.stockWidthMm,p.stockThicknessMm,p.stockVolumeM3])];
-    const cell=x=>'"'+(typeof x==='number'?x.toLocaleString('nl-NL',{useGrouping:false,maximumFractionDigits:6}):String(x??'')).replaceAll('"','""')+'"';
-    const url=URL.createObjectURL(new Blob(['\uFEFF',rows.map(row=>row.map(cell).join(';')).join('\r\n')],{type:'text/csv;charset=utf-8'}));
+    const url=URL.createObjectURL(new Blob([csvDocument(rows,6)],{type:'text/csv;charset=utf-8'}));
     const anchor=document.createElement('a');
     anchor.href=url;anchor.download=stair.mark+'-leuningen-stootborden.csv';anchor.click();
     setTimeout(()=>URL.revokeObjectURL(url),1000);

@@ -1,5 +1,8 @@
-import earcut from 'earcut';
+import earcut from './triangulate-plan.js';
 import { postCapFaces } from './laminated-stringer.js';
+
+let rustMeshVolume;
+export function registerMeshVolumeCore(check) { rustMeshVolume = check; }
 
 // A triangulated long cheek edge can meet several shorter edges of the
 // neighbouring pocket walls. Split it at their existing vertices. A fan
@@ -71,6 +74,10 @@ export function tessellate(part, toLocal, options = {}) {
   // concave profile. Never mark the IFC tessellation closed if the resulting
   // triangles leave a gap, share inconsistent winding or carry no volume.
   if(options.splitTJunctions)triangles=splitTriangleEdges(coordinates,triangles);
+  if (rustMeshVolume) {
+    rustMeshVolume({coordinates, triangles, label:part.label, expectedVolumeMm3:options.expectedVolumeMm3});
+    return {coordinates, triangles};
+  }
   const edges = new Map();
   let signedVolume = 0;
   for (const t of triangles) {

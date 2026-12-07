@@ -1,4 +1,6 @@
 <script>
+  import {exportSheetPdf} from './sheet-pdf.js';
+  import { csvDocument } from './exchange-files.js';
   import { flushSync, tick } from 'svelte';
   import StairViewport from './StairViewport.svelte';
   import AssemblyEngineering from './AssemblyEngineering.svelte';
@@ -54,9 +56,9 @@
         quantity(p.volumeM3,6),quantity(p.massKg,3),quantity(p.platePattern?.stockLength,2),quantity(p.platePattern?.stockHeight,2),
         quantity(p.platePattern?.thickness,2),quantity(p.platePattern?.stockMassKg,3),...(hasPanels?
           [quantity(p.panelSize?.depth,2),quantity(p.panelSize?.width,2),quantity(p.panelSize?.thickness,2)]:[])]))];
-    const cell=v=>'"'+String(v).replaceAll('"','""')+'"';
-    downloadFile(project.number+'-trappenhuis-onderdelen.csv','\ufeff'+rows.map(row=>row.map(cell).join(';')).join('\r\n'),'text/csv;charset=utf-8');
+    downloadFile(project.number+'-trappenhuis-onderdelen.csv',csvDocument(rows),'text/csv;charset=utf-8');
   }
+  async function pdfSheet(){printing=true;await tick();await exportSheetPdf(project.number+'-trappenhuis');}
   function printSheet(){printing=true;tick().then(()=>window.print());}
 </script>
 <svelte:window onbeforeprint={()=>flushSync(()=>printing=true)} onafterprint={()=>printing=false}/>
@@ -85,10 +87,10 @@
           <div class="fit"><button title="Passend" aria-label="Passend" onclick={()=>viewport?.fit()}><Icon name="view.fit" size={16}/></button><small>{zoom}%</small></div>
         {:else}<p class="notice">Pas de gemarkeerde componentmaten aan om het model te tekenen.</p>{/if}
       {:else if mode==='Prefabdetails'}
-        <PrecastWorkshop bind:this={workshop} assembly={current} {project} {downloadFile} {printSheet} {printing}
+        <PrecastWorkshop bind:this={workshop} assembly={current} {project} {downloadFile} printSheet={pdfSheet} {printing}
           changePlan={(id,changes)=>change('liftPlan',id,changes)} changeParam={(key,value)=>change('params',key,value)} enable={()=>change('params','detailing','engineered')}/>
       {:else if mode==='Plaatwang'}
-        <SteelPlateSheet assembly={current} {project} {downloadFile} {printSheet}/>
+        <SteelPlateSheet assembly={current} {project} {downloadFile} printSheet={pdfSheet}/>
       {:else if mode==='Plaatberekening' && current.structural}
         <GlassPlateSheet assembly={current} {project} {change} compute={solveGlassPlate} {printSheet}/>
       {:else if structuralMode && current.structural}

@@ -1,3 +1,4 @@
+import {treadContour} from './tread-contours.js';
 import { legacyFrontLip } from './timber-riser.js';
 import { placeNewels, transverseCheeks } from './quarter-newels.js';
 
@@ -13,6 +14,11 @@ const degrees = Math.PI / 180;
 // departure, measured from the corner. A board is a parallel strip in plan.
 // Equal residual spacing accounts for its much longer cut on an oblique side.
 function distributeQuarter(increments, before, after, wel, board) {
+  return treadContour({kind:'freeQuarter',increments,before,after,wel,board},
+    ()=>distributeQuarterLegacy(increments,before,after,wel,board));
+}
+
+function distributeQuarterLegacy(increments, before, after, wel, board) {
   let sum = 0;
   const angles = increments.map((value, i) => {
     sum += value;
@@ -47,6 +53,11 @@ function distributeQuarter(increments, before, after, wel, board) {
 // measuring line. Control the narrow going at its end, then divide the
 // remaining cheek length among the other riser planes.
 function postQuarter(increments,post,endX,middleY,lower,wel,board) {
+  return treadContour({kind:'postQuarter',increments,post,endX,middleY,lower,wel,board},
+    ()=>postQuarterLegacy(increments,post,endX,middleY,lower,wel,board));
+}
+
+function postQuarterLegacy(increments,post,endX,middleY,lower,wel,board) {
   const count=increments.length;
   const y=lower ? post.yMin : post.yMax;
   let turn=0;

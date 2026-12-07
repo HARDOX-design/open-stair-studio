@@ -1,5 +1,5 @@
 import * as IFC from 'web-ifc';
-import clipping from 'polygon-clipping';
+import clipping from './contour-boolean.js';
 import {sectionArea,stairBodyTriangles} from './host-section.js';
 
 const MAX_BYTES=120*1024*1024;

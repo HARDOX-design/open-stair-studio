@@ -1,5 +1,5 @@
 <script>
-  import {zipSync,strToU8} from 'fflate';
+  import { csvDocument, workshopZip } from './exchange-files.js';
   import { makeIronPanels,ironDxf } from './components/nouveau-iron.js';
   export let instance,height,downloadFile;
   let selection='BI-01';
@@ -8,15 +8,15 @@
   const coord=points=>points.map(([x,y])=>x+','+(-y)).join(' ');
   const length=pts=>pts.slice(1).reduce((sum,q,i)=>sum+Math.hypot(q[0]-pts[i][0],q[1]-pts[i][1]),0);
   function pack(){
-    const files={},rows=['Vak;Onderdeel;Dikte of diameter mm;Hartlijnlengte mm;Breedte tussen stijlen mm;Stijging hart op hart mm;Kleinste dam mm;Graveerlijnen'];
+    const files={},rows=['Vak;Onderdeel;Dikte of diameter mm;Hartlijnlengte mm;Breedte tussen stijlen mm;Stijging hart op hart mm;Kleinste dam mm;Graveerlijnen'.split(';')];
     for(const item of panels){
-      files[item.id+'.dxf']=strToU8(ironDxf(item));
+      files[item.id+'.dxf']=ironDxf(item);
       const data=[item.width.toFixed(2),item.dy.toFixed(2)];
-      if(item.p.fabrication!=='forged')rows.push([item.id,'Laserplaat',item.p.panelThickness,'',...data,item.web.toFixed(2),item.marks.length].join(';'));
-      if(item.p.fabrication!=='laser')for(const path of item.routes)rows.push([item.id,path.name,item.p.rodDiameter,length(path.points).toFixed(2),...data,'',''].join(';'));
+      if(item.p.fabrication!=='forged')rows.push([item.id,'Laserplaat',item.p.panelThickness,'',...data,item.web.toFixed(2),item.marks.length]);
+      if(item.p.fabrication!=='laser')for(const path of item.routes)rows.push([item.id,path.name,item.p.rodDiameter,length(path.points).toFixed(2),...data,'','']);
     }
-    files['Werkstaat.csv']=strToU8('\ufeff'+rows.join('\r\n'));
-    downloadFile(instance.mark+'-hekwerk.zip',zipSync(files),'application/zip');
+    files['Werkstaat.csv']=csvDocument(rows,undefined,false);
+    downloadFile(instance.mark+'-hekwerk.zip',workshopZip(files),'application/zip');
   }
 </script>
 <div class="property-section"><h3>Werkplaats · hekwerk</h3>

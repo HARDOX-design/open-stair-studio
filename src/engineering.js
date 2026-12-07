@@ -1,3 +1,4 @@
+import { validateComponent } from './component-validation.js';
 import { checkEscapeCapacity, escapeFields, escapeReference } from './escape-capacity.js';
 import { checkResistance, resistanceFields } from './tread-resistance.js';
 import { geometryErrors } from './stair-validity.js';
@@ -42,7 +43,18 @@ const quantityNames = {
   loadPoint: 'Puntlast in het midden'
 };
 
+export function engineeringValidationSchema() {
+  return {
+    keys: Object.keys(defaultEngineering), fields: Object.fromEntries(fieldsByKey),
+    choices: Object.fromEntries(Object.entries(enumOptions).map(([key, options]) => [key, options.map(o=>o.id)])),
+    quantities: quantityNames
+  };
+}
+
 export function validateEngineeringField(key, value) {
+  if (validateComponent) return validateComponent({
+    op: 'engineering', key, raw: value, nullable: value === null
+  });
   if (!Object.hasOwn(defaultEngineering, key)) throw new Error('Onbekend dossiergegeven.');
   const field = fieldsByKey.get(key);
   if (field?.type === 'select') {
@@ -124,17 +136,23 @@ const materials = {
   }
 };
 
+let engineeringCore;
+export function registerEngineeringCore(calculate) { engineeringCore=calculate; }
+
 // One ideal, simply supported span. Area loads refer to a 1 m wide strip.
 // Point loads are carried wholly by one beam with no assumed transverse spread.
 function loadCases(input) {
   if (input.support !== 'two-edge' || input.spanMm === null) return [];
   const length = input.spanMm / 1000;
+  const [areaMoment,areaReaction,pointMoment,pointReaction]=engineeringCore
+    ? engineeringCore(input.spanMm,input.loadArea??0,input.loadPoint??0)
+    : [input.loadArea*length**2/8,input.loadArea*length/2,input.loadPoint*length/4,input.loadPoint/2];
   const cases = [];
   if (input.loadArea !== null) {
     cases.push({
       id: 'area', label: 'Gelijkmatig verdeelde vlaklast',
       assumption: 'Een strook van 1 m breed draagt de opgegeven vlaklast over de hele overspanning. M = qL²/8 en R = qL/2 per oplegging.',
-      moment: input.loadArea * length ** 2 / 8, reaction: input.loadArea * length / 2,
+      moment: areaMoment, reaction: areaReaction,
       momentUnit: 'kN·m/m', reactionUnit: 'kN/m'
     });
   }
@@ -142,7 +160,7 @@ function loadCases(input) {
     cases.push({
       id: 'point', label: 'Puntlast midden op de overspanning',
       assumption: 'Eén ligger neemt de volledige puntlast in het midden op. M = PL/4 en R = P/2 per oplegging. De verdeling over plaatbreedte of draagstaven vraagt een apart model.',
-      moment: input.loadPoint * length / 4, reaction: input.loadPoint / 2,
+      moment: pointMoment, reaction: pointReaction,
       momentUnit: 'kN·m', reactionUnit: 'kN'
     });
   }

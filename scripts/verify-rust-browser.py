@@ -10,6 +10,10 @@ with sync_playwright() as playwright:
     page = browser.new_page()
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
+    # main.js can recover from a kernel registration failure by using JavaScript.
+    # A network entry for the WASM alone therefore cannot establish a Rust start.
+    page.on("console", lambda message: errors.append(message.text)
+            if message.type == "error" and "Rust trapkern" in message.text else None)
     page.goto(url)
     page.wait_for_function("document.body.innerText.includes('Trap ontwerpen')")
     page.wait_for_function("document.querySelector('.surface')?.dataset.camera?.length > 0", timeout=20000)

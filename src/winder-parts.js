@@ -1,3 +1,4 @@
+import {modelSchedule,scheduleMembers} from './model-assembly.js';
 import { laminatedTimberName } from './timber-settings.js';
 
 let rustWinderBoard = null;
@@ -68,6 +69,17 @@ export function treadPart(tread) {
 
 export function buildWinderSchedule(treads, stringers, newels = []) {
   const parts = treads.map(treadPart);
+  if (modelSchedule) {
+    const result=modelSchedule({winder:true,treads:scheduleMembers(parts),beams:scheduleMembers(stringers),
+      newels:newels.map(({id,name,corner,height,length,width,volume,blankVolume,connectedTreadIds,pockets})=>
+        ({id,name,corner,height,length,width,volume,blankVolume,connectedTreadIds,pockets:pockets.map(({treadId,depth})=>({treadId,depth}))}))});
+    for(const [index,joint] of result.joints) (parts[index].newelJoints??=[]).push(joint);
+    for(const row of result.parts) {
+      if(row.kind==='stringer' && row.pocketCount===null) row.pocketCount=undefined;
+      parts.push(row);
+    }
+    return {parts,volume:result.volume,blankVolume:result.blankVolume};
+  }
   for (const post of newels) {
     const connected = new Set(post.connectedTreadIds);
     for (const part of parts.filter(p => p.kind === 'tread' && connected.has(p.id))) {

@@ -1,4 +1,5 @@
 <script>
+  import {exportSheetPdf} from './sheet-pdf.js';
   import { createLandingFrameDxf, landingNotchMarks } from './landing-frame-dxf.js';
   import { checkLandingJoints } from './landing-joint-check.js';
   import RiserGrooveSheet from './RiserGrooveSheet.svelte';
@@ -37,7 +38,7 @@
 
 <div class="production-view landing-sheet">
   <div class="production-head"><div><span class="eyebrow">WERKPLAATS · BORDES</span><h1>Bordesraam en aansluitingen</h1><p>{model.stair.mark} · revisie {model.project.revision} · maten in mm</p></div>
-    {#if landing}<div class="button-row">{#if members.length}<button class="action-btn" onclick={exportDxf}>DXF · 1:1</button>{/if}<button class="action-btn" onclick={()=>window.print()}>PDF / afdrukken</button></div>{/if}
+    {#if landing}<div class="button-row">{#if members.length}<button class="action-btn" onclick={exportDxf}>DXF · 1:1</button>{/if}<button class="action-btn" onclick={()=>exportSheetPdf('Bordesblad')}>Werkblad als PDF</button></div>{/if}
   </div>
   {#if landing}<FlightSchedule dimensions={geometry.dimensions}/>{/if}
   {#if entry||exit}

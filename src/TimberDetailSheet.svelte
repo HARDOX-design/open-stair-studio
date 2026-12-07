@@ -1,4 +1,5 @@
 <script>
+  import {exportSheetPdf} from './sheet-pdf.js';
   import { tick } from 'svelte';
   import TimberProfileDrawing from './TimberProfileDrawing.svelte';
   import StringerScribingSheet from './StringerScribingSheet.svelte';
@@ -45,7 +46,7 @@
     requestedType=type; requestedId=id; selectedStation=null;
     if(type!=='riser') showRiserCam=false;
   }
-  async function print(all) { printList=all; await tick(); window.print(); }
+  async function print(all) { printList=all; await tick(); await exportSheetPdf(all?'Maatstaat':'Detailblad'); }
   const stationForm = s => s.section === 'rond' ? 'Ø ' + mm(s.widthMm) : stockText([s.widthMm,s.depthMm]);
 </script>
 <svelte:window onafterprint={() => printList=false}/>

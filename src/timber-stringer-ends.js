@@ -7,6 +7,11 @@ const key=p=>[p.x,p.y,p.z].map(v=>Math.round(v/EPS)).join(',');
 const midpoint=(a,b)=>({x:(a.x+b.x)/2,y:(a.y+b.y)/2,z:(a.z+b.z)/2});
 const interpolate=(a,b,t)=>({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t,z:a.z+(b.z-a.z)*t});
 
+let stringerEndsCore;
+export function registerStringerEndsCore(calculate) {
+  stringerEndsCore=calculate;
+}
+
 // Cut the existing faceted timber, keeping the intermediate points where a
 // mitred face's diagonal crosses the plane. The same edge in both faces
 // then has precisely the same vertex in the exported solid.
@@ -58,6 +63,16 @@ function blankExtent(vertices,axis) {
 // floor while retaining the plumb face that butts against the trimmer.
 export function finishTimberStringer(beam,stair,{foot=false,head=false,trimHead=head}={}) {
   if(!foot&&!head&&!trimHead) return beam;
+  if(stringerEndsCore) {
+    const {vertices,faces,housingOutline,grainDirection,stockDepthDirection,frame,side,length,width,thickness}=beam;
+    const {type,twoQuarterLayout,stringerFootExtension,stringerTopFinish,floorHeight}=stair;
+    const patch=stringerEndsCore({
+      beam:{vertices,faces,housingOutline,grainDirection,stockDepthDirection,frame,side,length,width,thickness},
+      stair:{type,twoQuarterLayout,stringerFootExtension,stringerTopFinish,floorHeight},foot,head,trimHead
+    });
+    if(patch.points) patch.svgPoints=patch.points.map(p=>p.x.toFixed(2)+','+p.y.toFixed(2)).join(' ');
+    return Object.keys(patch).length ? {...beam,...patch} : beam;
+  }
   const original=beam.vertices, [a,b,c,d]=original;
   const run=Math.hypot(b.x-a.x,b.y-a.y);
   if(!(run>EPS)) return beam;

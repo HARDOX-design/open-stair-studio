@@ -1,3 +1,4 @@
+import { validateComponent } from '../component-validation.js';
 import { box, tube } from './solids.js';
 import { addPrecastDetails, precastDetailFields } from './precast-detail.js';
 import { calculatePrecast, precastEngineeringFields } from '../precast-engineering.js';
@@ -34,6 +35,7 @@ const fields = [
 ];
 
 function messages(p) {
+  if (validateComponent) return validateComponent({op: 'build', kind: 'concrete', raw: p});
   const errors = [];
   for (const f of fields) {
     const valid = f.type === 'select' ? f.options.some(([id]) => id === p[f.key]) :

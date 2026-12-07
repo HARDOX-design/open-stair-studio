@@ -1,4 +1,4 @@
-import Drawing from 'dxf-writer';
+import Drawing from './workshop-dxf.js';
 import { ruleProfiles } from './bbl-profiles.js';
 
 // Zwiers, Houtconstructies, pp. 354–355, fig. 709. Work in a vertical

@@ -1,10 +1,11 @@
-import clip from 'polygon-clipping';
+import {supplierLayout} from './supplier-model.js';
+import {clipPostPlane as cutPlane, rectangularPost as rectangle, postStock, postHousingContours} from './post-contours.js';
+import clip from './contour-boolean.js';
 import { newelDefaults, newelDimensions } from './two-quarter-settings.js';
 
 const eps = 1e-6;
 const distanceToCut=(point,plane)=>(point.x-plane.at.x)*plane.forward.x+(point.y-plane.at.y)*plane.forward.y;
 const ring = points => [points.map(p => [p.x,p.y])];
-const rectangle = (x0,y0,x1,y1) => [{x:x0,y:y0},{x:x1,y:y0},{x:x1,y:y1},{x:x0,y:y1}];
 const area = points => points.reduce((sum,a,i) => {
   const b=points[(i+1)%points.length];
   return sum+a.x*b.y-a.y*b.x;
@@ -96,20 +97,6 @@ export function placeNewels(stair, innerX, nearY, farY, d, minX) {
 // Clip the post to the same two inclined-in-plan cutting lines as the
 // tread. The original polygon ends at the inner stringer; the inserted
 // part may reach across that construction line, but only inside the post.
-function cutPlane(points, plane, sign) {
-  const distance=p=>sign*distanceToCut(p,plane);
-  const result=[];
-  for (let i=0;i<points.length;i++) {
-    const a=points[i], b=points[(i+1)%points.length], da=distance(a), db=distance(b);
-    if (da>=0) result.push(a);
-    if ((da<0)!==(db<0)) {
-      const t=da/(da-db);
-      result.push({x:a.x+t*(b.x-a.x),y:a.y+t*(b.y-a.y)});
-    }
-  }
-  return result;
-}
-
 export function trimAtNewels(contour,posts,front,back,insert,boundSawCuts=false) {
   let result=contour;
   for (const post of posts) {
@@ -199,17 +186,25 @@ function postFaces(post) {
 
 export function finishNewels(posts,treads,reflect) {
   return posts.map(source=>{
-    const pts=source.points.map(reflect), points=area(pts)>0 ? pts : pts.toReversed();
-    const ys=points.map(p=>p.y);
-    const post={...source,points,yMin:Math.min(...ys),yMax:Math.max(...ys),connectedTreadIds:[],pockets:[]};
+    if(supplierLayout){
+      const post=supplierLayout({kind:'devriesPost',post:source,points:source.points.map(reflect),
+        treads:treads.map(({id,step,elevation,thickness,points})=>({id,step,elevation,thickness,points}))});
+      if(post.issue)throw new Error(post.issue);
+      const connected=new Set(post.connectedTreadIds);
+      for(const tread of treads)if(connected.has(tread.id))
+        (tread.newelConnections??=[]).push({newelId:post.id,depth:post.housing});
+      post.svgPoints=post.points.map(p=>p.x.toFixed(2)+','+p.y.toFixed(2)).join(' ');
+      return post;
+    }
+    const {points,yMin,yMax}=postStock(source.points.map(reflect),source.lowerZ,source.upperZ);
+    const post={...source,points,yMin,yMax,connectedTreadIds:[],pockets:[]};
     let removed=0;
     for (const tread of treads) {
-      const cuts=post.housing ? clip.intersection(ring(post.points),ring(tread.points)) : [];
+      const cuts=post.housing ? postHousingContours(post.points,tread.points) : [];
       if (!cuts.length && !touchesNewel(tread.points,post)) continue;
       post.connectedTreadIds.push(tread.id);
       (tread.newelConnections??=[]).push({newelId:post.id,depth:post.housing});
-      for (const [index,polygon] of cuts.entries()) {
-        const profile=vertices(polygon[0]);
+      for (const [index,profile] of cuts.entries()) {
         const lowerZ=tread.elevation-tread.thickness-post.clearance/2, upperZ=tread.elevation+post.clearance/2;
         post.pockets.push({id:post.id+'-H-'+tread.step+(index?'-'+(index+1):''),treadId:tread.id,
           points:profile,lowerZ,upperZ,depth:post.housing});

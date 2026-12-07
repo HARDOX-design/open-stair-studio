@@ -1,4 +1,5 @@
 <script>
+  import {exportSheetPdf} from './sheet-pdf.js';
   import FlightSchedule from './FlightSchedule.svelte';
   export let rows;
   export let material;
@@ -10,7 +11,7 @@
 <div class="production-view">
   <header class="production-head">
     <div><span class="eyebrow">ONDERDELEN · COÖRDINATIE</span><h1>Tredecontouren</h1><p>{material} · nominale omhulling voor de productuitwerking.</p></div>
-    <div class="button-row"><button class="action-btn" onclick={exportCsv}>CSV</button><button class="action-btn" onclick={() => window.print()}>Afdrukken / PDF</button></div>
+    <div class="button-row"><button class="action-btn" onclick={exportCsv}>CSV</button><button class="action-btn" onclick={() => exportSheetPdf('Onderdelenstaat')}>Onderdelenstaat als PDF</button></div>
   </header>
   <FlightSchedule {dimensions}/>
   <table class="parts-table">

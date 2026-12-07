@@ -1,3 +1,4 @@
+import {supplierLayout} from './supplier-model.js';
 import sections from './aa-stringer-sections.json' with {type:'json'};
 import {sawnWinderPlank,interpolate} from './sawn-winder-plank.js';
 import {cutFullContourStock} from './full-contour-solid.js';
@@ -14,26 +15,35 @@ function blank(stair,layout,role,profile){
   const side=outer?-hand:hand,axis=entry?'x':'y',cross=entry?'y':'x';
   // The active support stations are registered to the nearest micron.
   const mm=n=>Math.round(n*1000)/1000;
+  layout.map.preload?.(axis,[...profile.upper,...profile.lower].map(([s])=>mm(s)));
   const face=layout.map(cross,mm(profile.inside));
   const world=(s,z,d)=>entry?{x:s,y:hand*face+side*d,z}:{x:face-side*hand*d,y:hand*s,z};
-  const heightScale=stair.floorHeight/2960;
-  const mapLine=(line,top)=>line.map(([s,z])=>{
-    const upper=interpolate(profile.upper,s);
-    // The depth control scales the section perpendicular to the original saw line.
-    const scaled=upper*heightScale-(upper-z)*heightScale*(stair.stringerDepth/280);
-    return [layout.map(axis,mm(s)),Math.max(0,Math.min(stair.floorHeight,(top?z*heightScale:scaled)+(stair.stringerUpstand??0)))];
-  });
-  const upper=mapLine(profile.upper,true),lower=mapLine(profile.lower,false);
-  // The source plates overlap at the return. The 12 mm lead of the upper
-  // flight therefore needs a real rebate on the inside of the lower flight.
-  let shoulder;
-  if(role==='outer-entry'){
-    shoulder=upper.at(-1)[0]-stair.stringerThickness;
-    const trim=line=>{
-      const tip=[shoulder,interpolate(line,shoulder)];
-      line.splice(line.findIndex(([s])=>s>=shoulder-.0002),line.length,tip);
-    };
-    trim(upper);trim(lower);
+  let upper,lower,shoulder;
+  if(supplierLayout){
+    const mapped=line=>line.map(([s])=>layout.map(axis,mm(s)));
+    const section=supplierLayout({kind:'section',aa:true,stair,role,profile,
+      mappedUpper:mapped(profile.upper),mappedLower:mapped(profile.lower)});
+    if(section.issue)throw new Error(section.issue);
+    ({upper,lower,shoulder}=section);
+  }else{
+    const heightScale=stair.floorHeight/2960;
+    const mapLine=(line,top)=>line.map(([s,z])=>{
+      const upper=interpolate(profile.upper,s);
+      // The depth control scales the section perpendicular to the original saw line.
+      const scaled=upper*heightScale-(upper-z)*heightScale*(stair.stringerDepth/280);
+      return [layout.map(axis,mm(s)),Math.max(0,Math.min(stair.floorHeight,(top?z*heightScale:scaled)+(stair.stringerUpstand??0)))];
+    });
+    upper=mapLine(profile.upper,true),lower=mapLine(profile.lower,false);
+    // The source plates overlap at the return. The 12 mm lead of the upper
+    // flight therefore needs a real rebate on the inside of the lower flight.
+    if(role==='outer-entry'){
+      shoulder=upper.at(-1)[0]-stair.stringerThickness;
+      const trim=line=>{
+        const tip=[shoulder,interpolate(line,shoulder)];
+        line.splice(line.findIndex(([s])=>s>=shoulder-.0002),line.length,tip);
+      };
+      trim(upper);trim(lower);
+    }
   }
   const beam=sawnWinderPlank(stair,{role,side,number:entry?1:2,name:names[roles.indexOf(role)]},
     upper,lower,world,shoulder,12);
@@ -85,10 +95,20 @@ export function buildAaQuarterStringers(stair,treads,layout){
   parts.push({id:stair.mark+'-V1-UIT-SB',kind:'riser',points:closure.points,lower:closure.lowerZ,upper:closure.upperZ});
   return roles.filter(role=>src[role]).map(role=>{
     const beam=blank(stair,layout,role,src[role]),profile=beam.sawnProfile;
-    profile.aaHousings=parts.flatMap(p=>housing(beam,p));
-    profile.aaPostIds=layout.newels.filter(p=>intersection(p.points,beam.points).some(loop=>area(loop)>.01)).map(p=>p.id);
+    let tools;
+    if(supplierLayout){
+      const joints=supplierLayout({kind:'aaBeamJoints',parts,posts:layout.newels.map(({id,points})=>({id,points})),
+        beam:{id:beam.id,thickness:beam.thickness,points:beam.points},normal:profile.normal,
+        outline:profile.outline,axis:profile.aaSection.axis});
+      if(joints.issue)throw new Error(joints.issue);
+      profile.aaHousings=joints.pockets;profile.aaPostIds=joints.posts;tools=joints.cutters;
+    }else{
+      profile.aaHousings=parts.flatMap(p=>housing(beam,p));
+      profile.aaPostIds=layout.newels.filter(p=>intersection(p.points,beam.points).some(loop=>area(loop)>.01)).map(p=>p.id);
+      tools=cutters(profile);
+    }
     if(profile.aaHousings.length){
-      const finished=cutFullContourStock(beam,cutters(profile));
+      const finished=cutFullContourStock(beam,tools);
       beam.aaFinished=finished;
       beam.meshFaces=finished.faces;
       beam.volume=finished.volume;
@@ -98,6 +118,13 @@ export function buildAaQuarterStringers(stair,treads,layout){
 }
 
 export function aaPostStringerCuts(post,beams){
+  if(supplierLayout){
+    const cuts=supplierLayout({kind:'aaPostBeams',post:{points:post.points},beams:beams
+      .filter(b=>b.sawnProfile.aaPostIds.includes(post.id))
+      .map(b=>({id:b.id,points:b.points,section:b.sawnProfile.aaSection}))});
+    if(cuts.issue)throw new Error(cuts.issue);
+    return cuts.cuts;
+  }
   return beams.filter(b=>b.sawnProfile.aaPostIds.includes(post.id)).flatMap(b=>{
     const {axis,sign,upper,lower}=b.sawnProfile.aaSection;
     const pos=p=>p[axis]*sign;

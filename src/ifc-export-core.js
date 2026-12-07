@@ -1,3 +1,5 @@
+import { saveIfcFile } from './exchange-files.js';
+import { facetedShell } from './ifc-attributes.js';
 import { tessellate } from './ifc-tessellate.js';
 import {isSurveyedQuarter} from './single-quarter-settings.js';
 import {isAaQuarter} from './aa-quarter-settings.js';
@@ -781,6 +783,14 @@ function writeModel(api, sid, model, geometry) {
     if(indexedDetail(part)){
       return meshRepresentation(tessellate(part,p=>[p.x,p.y,p.z]));
     }
+    if (facetedShell) {
+      const {coordinates,loops}=facetedShell(part.faces);
+      const vertices=coordinates.map(coord=>e(IFC.IFCCARTESIANPOINT,
+        coord.map(value=>api.CreateIfcType(sid,IFC.IFCLENGTHMEASURE,value))));
+      const faces=loops.map(indices=>e(IFC.IFCFACE,[e(IFC.IFCFACEOUTERBOUND,
+        e(IFC.IFCPOLYLOOP,indices.map(index=>vertices[index])),enumValue('T'))]));
+      return representation([e(IFC.IFCFACETEDBREP,e(IFC.IFCCLOSEDSHELL,faces))],'Brep');
+    }
     const vertices=new Map();
     const faces=part.faces.map(polygon=>{
       const loop=polygon.map(v=>{
@@ -985,7 +995,7 @@ function writeModel(api, sid, model, geometry) {
   ];
   for (const relation of aggregates) api.WriteLine(sid, relation);
   api.WriteLine(sid, project);
-  const bytes = api.SaveModel(sid);
+  const bytes = saveIfcFile(api, IFC, sid);
   const validationId = api.OpenModel(bytes);
   if (validationId < 0) throw new Error('De IFC4-export kon niet opnieuw worden geopend.');
   try {

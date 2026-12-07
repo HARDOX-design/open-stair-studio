@@ -1,3 +1,4 @@
+import { validateComponent } from './component-validation.js';
 import { nouveau, gangway } from './components/architectural.js';
 import { concrete } from './components/concrete.js';
 import { steelStair, escapeStair } from './components/steel-stair.js';
@@ -8,7 +9,7 @@ import { checkEscapeCapacity } from './escape-capacity.js';
 import { spiral } from './components/spiral.js';
 import { loft } from './components/loft.js';
 import { boundsOf, box } from './components/solids.js';
-import { motionWarnings } from './stairwell-sweep.js';
+import { motionWarnings, placeZone } from './stairwell-sweep.js';
 import { readLiftPlans } from './precast-plans.js';
 
 export const componentTypes = [glassStair,cantileverStair,steelStair,escapeStair,portableStair,ladder,concrete,spiral,loft,nouveau,gangway];
@@ -50,6 +51,7 @@ function fromFields(fields, object) {
 }
 
 export function readWell(raw) {
+  if (validateComponent) return validateComponent({op: 'well', raw});
   if (!raw || !Array.isArray(raw.instances) || raw.instances.length > 80) throw new Error('Ongeldig trappenhuis of te veel componenten.');
   const well = fromFields(wellFields, {...emptyWell,...raw});
   if (raw.uid != null && (typeof raw.uid !== 'string' || !/^[\w-]{1,64}$/.test(raw.uid))) throw new Error('Ongeldige identificatie van het trappenhuis.');
@@ -221,6 +223,18 @@ const intersects = (a,b) => a && b && a.xmax>b.xmin+.01 && b.xmax>a.xmin+.01 && 
 
 export function assembleWell(well,plateRevision=glassPlateCacheRevision()) {
   const result=well.instances.map(i=>{const a=cachedAssembly(i,well,plateRevision);return {...a,issues:[...a.issues]};});
+  if (validateComponent) {
+    if (result.length < 2) return result;
+    const raw = result.map(a => ({
+      mark: a.instance.mark, bounds: a.bounds, zone: placeZone(a, well),
+      parts: a.parts.map((p, i) => ({label: p.label, moves: !!p.moves, bounds: a.partBounds[i]}))
+    }));
+    for (const [i, j, text] of validateComponent({op: 'assembly', raw})) {
+      result[i].issues.push({level: 'warning', text});
+      result[j].issues.push({level: 'warning', text});
+    }
+    return result;
+  }
   for (let i=0;i<result.length;i++) for (let j=i+1;j<result.length;j++) {
     const a=result[i], b=result[j];
     if(!intersects(a.bounds,b.bounds)) continue;

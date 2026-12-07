@@ -1,5 +1,8 @@
+import { fixture } from './cnc-fixture.js';
+import { pocketCam } from './pocket-core.js';
+import { machiningProgram } from './machining-program.js';
 import { cncIdentifier } from './housing-cam.js';
-import earcut from 'earcut';
+import earcut from './triangulate-plan.js';
 import { checkShoulderReach } from './riser-board-reach.js';
 import { defaultRiserCam, defaultRiserDetailCam, validateRiserCamField } from './riser-board-settings.js';
 
@@ -120,6 +123,13 @@ function emptyRectangles(stock,obstacles) {
 
 function clearLayer(paths,z,stock,keep,cam,budget) {
   if(!stock || stock.x1-stock.x0<EPS || stock.y1-stock.y0<EPS) return;
+  const generated=pocketCam({kind:'riserLayer',z,stock,keep,diameter:cam.toolDiameter,
+    stepover:cam.stepoverPercent,remaining:budget.remaining});
+  if (generated) {
+    budget.remaining=generated.remaining;
+    for (const path of generated.paths) paths.push(path);
+    return;
+  }
   const r=cam.toolDiameter/2+.00002;
   // Allow centre lines beyond a stock edge; the jig must leave this apron free.
   const apron=box(stock.x0-2*r,stock.x1+2*r,stock.y0-2*r,stock.y1+2*r);
@@ -147,18 +157,25 @@ function clearLayer(paths,z,stock,keep,cam,budget) {
   }
 }
 
-function makeSetup(part,geometry,cam,metadata,spec,budget) {
-  const {prisms,blank,stock,datum}=geometry;
-  const {axis,side,root,id,label}=spec;
-  const verticalSetup=Math.abs(axis.z)>.5;
-  const xAxis=verticalSetup?pt(0,1):pt(-axis.y,axis.x);
+function localStockFrame(axis,localCorners) {
+  const calculated=fixture({kind:'riserFrame',axis,corners:localCorners});
+  if(calculated) return calculated;
+  const xAxis=Math.abs(axis.z)>.5?pt(0,1):pt(-axis.y,axis.x);
   const yAxis=cross(axis,xAxis);
   const unitFrame={origin:pt(0,0),xAxis,yAxis,zAxis:axis};
-  const localCorners=stock.corners.map(p=>coord(part.riserFrame,p));
   const projected=localCorners.map(p=>coord(unitFrame,p));
   const [minX,maxX]=range(projected,'x'),[minY,maxY]=range(projected,'y');
   const [,maxZ]=range(projected,'z');
   const localFrame={...unitFrame,origin:world(unitFrame,pt(minX,minY,maxZ))};
+  return {localFrame,minX,minY,maxX,maxY,maxZ};
+}
+
+function makeSetup(part,geometry,cam,metadata,spec,budget) {
+  const {prisms,blank,stock,datum}=geometry;
+  const {axis,side,root,id,label}=spec;
+  const verticalSetup=Math.abs(axis.z)>.5;
+  const {localFrame,minX,minY,maxX,maxY,maxZ}=localStockFrame(axis,stock.corners.map(p=>coord(part.riserFrame,p)));
+  const {xAxis,yAxis}=localFrame;
   const projection=p=>coord(localFrame,p);
   const floor=dot(axis,root)-maxZ;
   let start=0, localBlank=blank;
@@ -231,15 +248,15 @@ function toolsFor(settings,defaults) {
   return cam;
 }
 
-export function compileRiserBoardJob(part,parameters=defaultRiserCam,metadata={},issues=[],detailParameters=defaultRiserDetailCam) {
-  const error=issues.find(i=>i.level==='error' && (!i.riserId || i.riserId===part?.id));
-  if(error || part?.fabricationIssue) throw new Error(error?.message??part.fabricationIssue);
-  const cam=toolsFor(parameters,defaultRiserCam);
-  const geometry=readStock(part),body=geometry.prisms[0],h=body.z1;
+function riserFixtureSpecs(part,geometry,cam,h,detailParameters) {
+  const cut=part.riserCornerCut?.edge.map(p=>coord(part.riserFrame,{...p,z:part.riserFrame.origin.z}));
+  const calculated=fixture({kind:'riserSpecs',height:h,plan:geometry.prisms[0].plan,cut,diameter:cam.toolDiameter,
+    detailDiameter:detailParameters.toolDiameter??defaultRiserDetailCam.toolDiameter,frame:part.riserFrame,
+    features:geometry.prisms.slice(1).map(({feature:{inward,tongueWorldContour}})=>({inward,tongueWorldContour}))});
+  if(calculated) return {specs:calculated.specs,detailSides:new Set(calculated.detailSides)};
   const specs=[{id:'bovenkant',label:'Bovenkant',axis:vertical,root:pt(0,0,h)},
     {id:'voet',label:'Voet',axis:pt(0,0,-1),root:pt(0,0)}];
-  const plan=body.plan;
-  const cut=part.riserCornerCut?.edge.map(p=>coord(part.riserFrame,{...p,z:part.riserFrame.origin.z}));
+  const plan=geometry.prisms[0].plan;
   const area=plan.reduce((s,a,i)=>s+a.x*plan[(i+1)%plan.length].y-a.y*plan[(i+1)%plan.length].x,0);
   const counts={links:0,rechts:0};
   const detailSides=new Set();
@@ -276,10 +293,20 @@ export function compileRiserBoardJob(part,parameters=defaultRiserCam,metadata={}
       }
     }
   }
+  const diameter=detailParameters.toolDiameter??defaultRiserDetailCam.toolDiameter;
+  for(const spec of specs) spec.detail=detailSides.has(spec.side) && diameter<cam.toolDiameter;
+  return {specs,detailSides};
+}
+
+export function compileRiserBoardJob(part,parameters=defaultRiserCam,metadata={},issues=[],detailParameters=defaultRiserDetailCam) {
+  const error=issues.find(i=>i.level==='error' && (!i.riserId || i.riserId===part?.id));
+  if(error || part?.fabricationIssue) throw new Error(error?.message??part.fabricationIssue);
+  const cam=toolsFor(parameters,defaultRiserCam);
+  const geometry=readStock(part),body=geometry.prisms[0],h=body.z1;
+  const {specs,detailSides}=riserFixtureSpecs(part,geometry,cam,h,detailParameters);
   const budget={remaining:100000-specs.length*20};
   const detail=detailSides.size?toolsFor(detailParameters,defaultRiserDetailCam):cam;
   const setups=specs.map(spec=>{
-    spec.detail=detailSides.has(spec.side) && detail.toolDiameter<cam.toolDiameter;
     return makeSetup(part,geometry,spec.detail?detail:cam,metadata,spec,budget);
   }).filter(Boolean);
   const job={partId:part.id,stock:geometry.stock,datum:{name:'K',length:geometry.stock.length/2,height:geometry.stock.height/2},
@@ -295,13 +322,7 @@ export function writeRiserBoardLinuxCnc(job,setup) {
     ...(setup.newelSideCut?['(Newel-side cut through full riser height)']:[]),
     '(One file per fixture orientation. Probe datum K at G54 '+xyz(setup.datum)+'.)',
     '(Exact rectangular stock. Clamp wide faces clear of cutter and holder. Centre-cut end mill D'+format(cam.toolDiameter)+' mm.)',
-    ...['xAxis','yAxis','zAxis'].map(k=>'('+k+' in board thickness / length / height: '+xyz(setup.boardAxes[k])+')'),
-    'G21 G17 G90 G94 G97 G40 G49 G80 G61 G54','G0 Z'+format(cam.safeZ),'M3 S'+format(cam.spindleSpeed)];
-  for(const path of setup.paths){
-    const xy=p=>'X'+format(p.x)+' Y'+format(p.y);
-    lines.push('G0 Z'+format(cam.safeZ),'G0 '+xy(path.points[0]),'G1 Z'+format(path.z)+' F'+format(cam.plungeFeed));
-    path.points.slice(1).forEach((p,i)=>lines.push('G1 '+xy(p)+(i?'':' F'+format(cam.cutFeed))));
-  }
-  lines.push('G0 Z'+format(cam.safeZ),'M5','M2');
-  return lines.join('\n')+'\n';
+    ...['xAxis','yAxis','zAxis'].map(k=>'('+k+' in board thickness / length / height: '+xyz(setup.boardAxes[k])+')')];
+  const blocks=setup.paths.map(path=>({start:path.points[0],moves:path.points.slice(1),levels:[path.z]}));
+  return machiningProgram(lines,cam,blocks,format);
 }

@@ -1,4 +1,5 @@
-import earcut from 'earcut';
+import { validateComponent } from '../component-validation.js';
+import earcut from '../triangulate-plan.js';
 import { box, prism, tube } from './solids.js';
 import { glassDesignFields, floatingDesignFields, designGlass, designFloating } from './glass-design.js';
 
@@ -62,12 +63,16 @@ const circle=(x,z,r)=>Array.from({length:12},(_,i)=>[x+r*Math.cos(i*Math.PI/6),z
 function begin(fields,input) {
   const p={height:2880,...Object.fromEntries(fields.map(f=>[f.key,f.default])),...input};
   const parts=[],metrics=[],issues=[],guides=[],result={parts,metrics,issues,guides};
-  for(const f of fields) {
-    const value=p[f.key];
-    if(f.type==='select'?!f.options.some(([v])=>v===value):f.type==='text'?typeof value!=='string'||value.length>160:!Number.isFinite(value)||value<f.min||value>f.max||
-      (f.step===1&&!Number.isInteger(value))) issues.push({level:'error',text:'Controleer '+f.label.toLowerCase()+'.'});
+  if (validateComponent) {
+    issues.push(...validateComponent({op: 'build', kind: fields === glassFields ? 'glass' : 'cantilever', raw: p}));
+  } else {
+    for(const f of fields) {
+      const value=p[f.key];
+      if(f.type==='select'?!f.options.some(([v])=>v===value):f.type==='text'?typeof value!=='string'||value.length>160:!Number.isFinite(value)||value<f.min||value>f.max||
+        (f.step===1&&!Number.isInteger(value))) issues.push({level:'error',text:'Controleer '+f.label.toLowerCase()+'.'});
+    }
+    if(!Number.isFinite(p.height)||p.height<=0||p.height>10000) issues.push({level:'error',text:'Geef een vloerverschil tussen 0 en 10.000 mm op.'});
   }
-  if(!Number.isFinite(p.height)||p.height<=0||p.height>10000) issues.push({level:'error',text:'Geef een vloerverschil tussen 0 en 10.000 mm op.'});
   const floorPlate=isFloorPlate(p), arrivalDepth=floorPlate?p.glassEndDepth:p.landingDepth;
   const rise=p.height/p.risers,run=(p.risers-1)*p.going,end=run+arrivalDepth;
   const add=(id,label,kind,material,faces,properties)=>parts.push({id,label,kind,material,faces,...properties});
@@ -137,15 +142,19 @@ function glassBuild(input={}) {
   const floorPlate=isFloorPlate(p);
   const carrierEnd=floorPlate?end-p.glassFloorOverlap:end;
   const endBearing=carrierEnd-run-setback;
-  if(floorPlate && (endBearing<=4 || ((p.guard!=='none' || p.glassFloorOverlap>0) && endBearing<16)))
-    issues.push({level:'error',text:'De eindplaat heeft vóór de vloerrand onvoldoende ruimte voor de oplegband of de gekozen hekvoet. Vergroot de eindplaatdiepte of verklein de overlap met de vloer.'});
-  if(floorPlate && p.finish==='frit' && p.glassEndDepth<47)
-    issues.push({level:'error',text:'De drie zeefdrukstroken passen niet op deze eindplaat. Kies helder glas of een grotere eindplaatdiepte.'});
-  if(supportDepth<=4 || (p.guard!=='none' && .45*supportDepth<14) || (p.finish==='frit' && depth<47))
-    issues.push({level:'error',text:'De plaatdiepte biedt te weinig ruimte voor de oplegband en de gekozen neusmarkering of balustrade.'});
-  if(depth>=2*p.going)
-    issues.push({level:'error',text:'Bij deze zaagtandwang moet de glasplaat eindigen vóór de tweede volgende tredeneus.'});
-  if(rise<=thickness+40) issues.push({level:'error',text:'De optrede biedt onvoldoende hoogte voor glas, oplegschoen en onderstoel.'});
+  if (validateComponent) {
+    issues.push(...validateComponent({op: 'build', kind: 'glass', raw: p, measured: {floorPlate, endBearing, supportDepth, depth, rise, thickness}}));
+  } else {
+    if(floorPlate && (endBearing<=4 || ((p.guard!=='none' || p.glassFloorOverlap>0) && endBearing<16)))
+      issues.push({level:'error',text:'De eindplaat heeft vóór de vloerrand onvoldoende ruimte voor de oplegband of de gekozen hekvoet. Vergroot de eindplaatdiepte of verklein de overlap met de vloer.'});
+    if(floorPlate && p.finish==='frit' && p.glassEndDepth<47)
+      issues.push({level:'error',text:'De drie zeefdrukstroken passen niet op deze eindplaat. Kies helder glas of een grotere eindplaatdiepte.'});
+    if(supportDepth<=4 || (p.guard!=='none' && .45*supportDepth<14) || (p.finish==='frit' && depth<47))
+      issues.push({level:'error',text:'De plaatdiepte biedt te weinig ruimte voor de oplegband en de gekozen neusmarkering of balustrade.'});
+    if(depth>=2*p.going)
+      issues.push({level:'error',text:'Bij deze zaagtandwang moet de glasplaat eindigen vóór de tweede volgende tredeneus.'});
+    if(rise<=thickness+40) issues.push({level:'error',text:'De optrede biedt onvoldoende hoogte voor glas, oplegschoen en onderstoel.'});
+  }
   if(issues.length) return s.result;
   for(const t of stations) {
     if(t.kind==='tread') t.d=depth;
@@ -312,8 +321,12 @@ function armWeld(x,z,y,halfWidth,halfHeight,leg) {
 function floatingBuild(input={}) {
   const s=begin(floatingFields,input),{p,issues,add,metric,stations,run,end,rise}=s;
   const woodenSkin=(p.thickness-p.armHeight-2)/2;
-  if(woodenSkin<10||2*p.armWall>=Math.min(p.armWidth,p.armHeight)) issues.push({level:'error',text:'De koker vraagt een open kern en aan boven- en onderzijde minstens 10 mm hout in dit model.'});
-  if(rise<=p.thickness+15) issues.push({level:'error',text:'De optrede moet hoger zijn dan de houten huls met de vrije tussenruimte.'});
+  if (validateComponent) {
+    issues.push(...validateComponent({op: 'build', kind: 'cantilever', raw: p, measured: {woodenSkin, rise}}));
+  } else {
+    if(woodenSkin<10||2*p.armWall>=Math.min(p.armWidth,p.armHeight)) issues.push({level:'error',text:'De koker vraagt een open kern en aan boven- en onderzijde minstens 10 mm hout in dit model.'});
+    if(rise<=p.thickness+15) issues.push({level:'error',text:'De optrede moet hoger zijn dan de houten huls met de vrije tussenruimte.'});
+  }
   if(issues.length) return s.result;
   const free=['free','both'].includes(p.guard),plateT=12,root=plateT+p.wallGap,edge=root+p.width;
   for(const t of stations) {

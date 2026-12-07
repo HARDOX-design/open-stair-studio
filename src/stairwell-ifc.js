@@ -1,3 +1,4 @@
+import { saveIfcFile } from './exchange-files.js';
 import { tessellate } from './ifc-tessellate.js';
 import { stairMeasureProperties } from './ifc-stair-properties.js';
 import * as IFC from 'web-ifc';
@@ -537,7 +538,7 @@ async function write(api, sid, project, well, assemblies, bim) {
     await Promise.all(guidRequests.slice(j,j+256).map(async r => {r.token.value = await compressedId(r.name);}));
   }
   for (const link of links) api.WriteLine(sid,link);
-  const bytes = api.SaveModel(sid), reopened = api.OpenModel(bytes);
+  const bytes = saveIfcFile(api, IFC, sid), reopened = api.OpenModel(bytes);
   if (reopened < 0) throw new Error('Het IFC4-trappenhuis kon niet opnieuw worden geopend.');
   try {
     if (api.GetModelSchema(reopened) !== 'IFC4' || api.GetLineIDsWithType(reopened,IFC.IFCSTAIR).size() + api.GetLineIDsWithType(reopened,IFC.IFCRAMP).size() !== assemblies.length ||

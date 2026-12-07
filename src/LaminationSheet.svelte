@@ -1,4 +1,5 @@
 <script>
+  import {exportSheetPdf} from './sheet-pdf.js';
   import { buildLaminationPlan, compileLaminationJob, laminationFileStem, profileBounds,
     writeLaminationAssemblyDxf, writeLaminationDxf, writeLaminationNc } from './lamination-cam.js';
   import { defaultTreadCam, treadCamRanges } from './tread-cam.js';
@@ -66,7 +67,7 @@
   <div class="production-head">
     <div><span class="eyebrow">WERKPLAATS · GEBOGEN BOOM</span><h1>Lamineerblad</h1>
       {#if beam}<p>{model.project.number} · {beam.id} · revisie {model.project.revision}</p>{/if}</div>
-    {#if plan}<button class="action-btn controls" onclick={()=>window.print()}>PDF / afdrukken</button>{/if}
+    {#if plan}<button class="action-btn controls" onclick={()=>exportSheetPdf('Lamineerblad')}>Werkblad als PDF</button>{/if}
   </div>
   {#if !beam}
     <p>Kies bij een houten bordestrap een gelamineerde onderboom om de persopstelling en de freesbladen te openen.</p>

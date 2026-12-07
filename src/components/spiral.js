@@ -1,3 +1,4 @@
+import { validateComponent } from '../component-validation.js';
 import { box, prism, tube, railSweep } from './solids.js';
 
 const tau = 2 * Math.PI;
@@ -78,14 +79,18 @@ function build(parameters = {}) {
   const p = { height:2880, ...defaults, ...parameters };
   const parts = [], metrics = [], issues = [], guides = [];
   const result = { parts, metrics, issues, guides };
-  for (const f of fields) {
-    const n = p[f.key];
-    if (f.type === 'select' ? !f.options.some(([id]) => id === n) :
-      !Number.isFinite(n) || n < f.min || n > f.max || (integerFields.has(f.key) && !Number.isInteger(n))) {
-      issues.push({level:'error',text:`Ongeldige invoer voor ${f.label.toLowerCase()}.`});
+  if (validateComponent) {
+    issues.push(...validateComponent({op: 'build', kind: 'spiral', raw: p}));
+  } else {
+    for (const f of fields) {
+      const n = p[f.key];
+      if (f.type === 'select' ? !f.options.some(([id]) => id === n) :
+        !Number.isFinite(n) || n < f.min || n > f.max || (integerFields.has(f.key) && !Number.isInteger(n))) {
+        issues.push({level:'error',text:`Ongeldige invoer voor ${f.label.toLowerCase()}.`});
+      }
     }
+    if (!Number.isFinite(p.height) || p.height <= 0 || p.height > 10000) issues.push({level:'error', text:'Geef een positief vloerverschil op van ten hoogste 10.000 mm.'});
   }
-  if (!Number.isFinite(p.height) || p.height <= 0 || p.height > 10000) issues.push({level:'error', text:'Geef een positief vloerverschil op van ten hoogste 10.000 mm.'});
   if (issues.length) return result;
 
   const ro = p.diameter/2, columnR = p.columnDiameter/2, hubR = columnR + 15;
@@ -95,8 +100,12 @@ function build(parameters = {}) {
   const railTube = 21, postR = 8, footDepth = 14, hubRoot = hubR - 3;
   const ribDrop = Math.min(120, .64 * rise);
   const outerClear=p.guard==='with'?railR-railTube:ro;
-  if (walkR <= hubR || walkR >= outerClear) issues.push({level:'error',text:'De klimlijn moet tussen de buitenzijde van de spilhuls en de vrije binnenzijde van de leuning liggen.'});
-  if (rise <= Math.max(footDepth + thickness + ribDrop, p.foldDepth + footDepth)) issues.push({level:'error',text:'De optrede biedt onvoldoende ruimte voor de trederand, voetplaat en consoles.'});
+  if (validateComponent) {
+    issues.push(...validateComponent({op: 'build', kind: 'spiral', raw: p, measured: {walkR, hubR, outerClear, rise, footDepth, thickness, ribDrop}}));
+  } else {
+    if (walkR <= hubR || walkR >= outerClear) issues.push({level:'error',text:'De klimlijn moet tussen de buitenzijde van de spilhuls en de vrije binnenzijde van de leuning liggen.'});
+    if (rise <= Math.max(footDepth + thickness + ribDrop, p.foldDepth + footDepth)) issues.push({level:'error',text:'De optrede biedt onvoldoende ruimte voor de trederand, voetplaat en consoles.'});
+  }
   if (issues.length) return result;
   const add = (id,label,kind,faces,material = 'galvanized') => {if(kind!=='railing'||p.guard==='with')parts.push({id,label,kind,material,faces});};
   const metric = (label, value, unit = 'mm') => metrics.push({label,value,unit});

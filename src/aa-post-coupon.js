@@ -1,4 +1,4 @@
-import Drawing from 'dxf-writer';
+import Drawing from './workshop-dxf.js';
 import {compileAaPostJob,writeAaPostNc,writeAaPostDxf} from './aa-post-cam.js';
 import {compileTreadJob,relievedStockProfile} from './tread-cam.js';
 import {cncIdentifier} from './housing-cam.js';

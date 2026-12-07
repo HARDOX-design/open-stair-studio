@@ -1,4 +1,4 @@
-import clipping from 'polygon-clipping';
+import clipping from './contour-boolean.js';
 import { legacyFrontLip, riserPlaneOffset } from './timber-riser.js';
 
 const rectangle = (x0,y0,x1,y1) => [[[x0,y0],[x1,y0],[x1,y1],[x0,y1]]];

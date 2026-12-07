@@ -2,11 +2,13 @@ import assert from 'node:assert/strict';
 import {readFileSync, writeFileSync} from 'node:fs';
 import {join} from 'node:path';
 import * as IFC from 'web-ifc';
+import {registerRustCore} from '../src/stair-core-register.js';
 import {createIfc4WithApi} from '../src/ifc-export-core.js';
 import {createIfcxWithApi} from '../src/ifcx-export.js';
 import {generateStairGeometry, starterProject} from '../src/stair.js';
 import {createStairwellIfc} from '../src/stairwell-ifc.js';
 
+await registerRustCore(readFileSync(new URL("../src/stair-core-wasm/stair_core_bg.wasm",import.meta.url)));
 const api = new IFC.IfcAPI();
 await api.Init();
 const destination = process.argv[2];

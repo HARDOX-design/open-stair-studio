@@ -1,5 +1,5 @@
 import {buildViewportMesh} from './viewport-mesh.js';
-import clipping from 'polygon-clipping';
+import clipping from './contour-boolean.js';
 
 const TOL=0.1;
 const key=p=>`${Math.round(p[0]/TOL)},${Math.round(p[1]/TOL)}`;

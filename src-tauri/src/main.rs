@@ -16,9 +16,33 @@ async fn open_feedback_issue(url: String) -> Result<(), String> {
         .map_err(|e| e.to_string())
 }
 
+#[cfg(windows)]
+mod pdf;
+
+#[tauri::command]
+async fn export_sheet_pdf(
+    window: tauri::WebviewWindow,
+    paper: String,
+) -> Result<tauri::ipc::Response, String> {
+    #[cfg(windows)]
+    {
+        pdf::render(window, &paper)
+            .await
+            .map(tauri::ipc::Response::new)
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = (window, paper);
+        Err("Deze desktopomgeving ondersteunt geen PDF-export.".into())
+    }
+}
+
 fn main() {
     tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![open_feedback_issue])
+        .invoke_handler(tauri::generate_handler![
+            open_feedback_issue,
+            export_sheet_pdf
+        ])
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_process::init())
         .run(tauri::generate_context!())

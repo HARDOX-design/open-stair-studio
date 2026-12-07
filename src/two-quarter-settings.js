@@ -1,3 +1,4 @@
+import {projectValidation} from './project-validation.js';
 export const twoQuarterDefaults = {
   twoQuarterLayout: 'automatic', outerLength: null, outerDepth: null, middleOffset: 0,
   firstQuarterAngles: [22.5,22.5,22.5,22.5], secondQuarterAngles: [22.5,22.5,22.5,22.5],
@@ -68,6 +69,8 @@ export const devriesOpenTwoQuarterSettings = {
 };
 
 export function quarterOffsetError(offsets, treadCount) {
+  const issue=projectValidation({kind:'offsets', values:offsets, count:treadCount});
+  if (issue!==undefined) return issue;
   if (!Array.isArray(offsets) || offsets.length > 8 ||
       (offsets.length && (offsets.length < 2 || (treadCount !== undefined && offsets.length !== treadCount))))
     return 'Geef één grensverschuiving per verdreven trede op of kies de automatische verdeling.';
@@ -81,6 +84,8 @@ export function equalQuarterAngles(count) {
 }
 
 export function quarterAngleError(angles) {
+  const issue=projectValidation({kind:'angles', values:angles});
+  if (issue!==undefined) return issue;
   if (!Array.isArray(angles) || angles.length < 2 || angles.length > 8)
     return 'Kies twee tot acht verdreven treden per kwart.';
   if (!angles.every(angle => Number.isFinite(angle) && angle > 0 && angle < 90))

@@ -1,5 +1,6 @@
+import { integerBoolean } from './contour-boolean.js';
 import Clipper from 'clipper-lib';
-import earcut from 'earcut';
+import earcut from './triangulate-plan.js';
 
 // Coordinates in the renderer are metres. One clipping grid unit is 0.001 mm.
 const grid = 1e6;
@@ -30,7 +31,7 @@ function localBounds(bounds, frame) {
 // fill of their trapezoids is the solid's cross-section, including inner loops.
 // This also accepts a long triangle edge meeting several shorter ones.
 function cutLoops(points, axis, position, upper, u, v, crop, baseline) {
-  const clip = new Clipper.Clipper();
+  const paths = [];
   const openEnds = new Set();
   const mark = (p) => {
     const key = p.X + ',' + p.Y;
@@ -51,14 +52,18 @@ function cutLoops(points, axis, position, upper, u, v, crop, baseline) {
     }
     const [a,b] = hits;
     mark(a); mark(b);
-    if (a.X !== b.X) clip.AddPath([a,b,{X:b.X,Y:baseline},{X:a.X,Y:baseline}], ptSubject, true);
+    if (a.X !== b.X) paths.push([a,b,{X:b.X,Y:baseline},{X:a.X,Y:baseline}]);
   }
   // Open surface models have no material interior to colour.
   if (openEnds.size) return [];
-  clip.AddPath(crop, ptClip, true);
-  const tree = new Clipper.PolyTree();
-  clip.Execute(Clipper.ClipType.ctIntersection, tree, pftEvenOdd, pftEvenOdd);
-  return Clipper.JS.PolyTreeToExPolygons(tree);
+  return integerBoolean({paths,other:[crop],evenOddTree:true},()=>{
+    const clip = new Clipper.Clipper();
+    clip.AddPaths(paths, ptSubject, true);
+    clip.AddPath(crop, ptClip, true);
+    const tree = new Clipper.PolyTree();
+    clip.Execute(Clipper.ClipType.ctIntersection, tree, pftEvenOdd, pftEvenOdd);
+    return Clipper.JS.PolyTreeToExPolygons(tree);
+  });
 }
 
 export function sectionCaps(mesh, box) {

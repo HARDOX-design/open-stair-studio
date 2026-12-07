@@ -1,4 +1,6 @@
-import Drawing from 'dxf-writer';
+import { fixture } from './cnc-fixture.js';
+import { profileProgram } from './profile-nc.js';
+import Drawing from './workshop-dxf.js';
 import { compensatedProfilePath } from './clipper-paths.js';
 import { cncIdentifier } from './housing-cam.js';
 import { defaultTreadCam, validateTreadCamField } from './tread-cam.js';
@@ -7,12 +9,13 @@ import { stringerDrawingJob } from './housings.js';
 const distance = (a,b) => Math.hypot(b.x-a.x,b.y-a.y);
 const move = (p,dx,dy) => ({x:p.x+dx,y:p.y+dy});
 const number = n => String(Number(n.toFixed(4)));
-const xy = p => 'X'+number(p.x)+' Y'+number(p.y);
 const pairs = points => points.map(p=>[p.x,p.y]);
 
-export function profileBounds(points) {
+export function profileBounds(points,margin=0) {
+  const calculated=points.length && fixture({kind:'profileBounds',points,margin});
+  if(calculated) return calculated;
   const xs=points.map(p=>p.x),ys=points.map(p=>p.y);
-  return {minX:Math.min(...xs),maxX:Math.max(...xs),minY:Math.min(...ys),maxY:Math.max(...ys)};
+  return {minX:Math.min(...xs)-margin,maxX:Math.max(...xs)+margin,minY:Math.min(...ys)-margin,maxY:Math.max(...ys)+margin};
 }
 
 function positiveValue(value, min, max, name) {
@@ -74,9 +77,7 @@ export function compileLaminationJob(part, settings={}, metadata={}, maxCornerSt
   const radius=cam.toolDiameter/2;
   if(cam.stockMargin<cam.toolDiameter+.01) throw new Error('Vergroot de vrije opspanrand tot minstens '+number(cam.toolDiameter+.01)+' mm per zijde.');
   const path=profilePath?profilePath(part.contour,radius):compensatedProfilePath(part.contour,radius,[],maxCornerStock);
-  const bounds=profileBounds(part.contour),travel=profileBounds(path);
-  const stock={minX:bounds.minX-cam.stockMargin,minY:bounds.minY-cam.stockMargin,
-    maxX:bounds.maxX+cam.stockMargin,maxY:bounds.maxY+cam.stockMargin};
+  const stock=profileBounds(part.contour,cam.stockMargin),travel=profileBounds(path);
   if(travel.minX-radius<stock.minX || travel.minY-radius<stock.minY ||
      travel.maxX+radius>stock.maxX || travel.maxY+radius>stock.maxY) throw new Error('De baan verlaat de vrije opspanrand.');
   const passes=Math.ceil(totalDepth/cam.stepDown);
@@ -99,12 +100,7 @@ export function writeLaminationNc(job, preparation=[]) {
     '(Centre-cut tool D'+number(cam.toolDiameter)+' mm, flute '+number(cam.fluteLength)+' mm. Material '+number(part.thickness)+' mm.)',
     '(Secure part and waste separately through all passes on a spoilboard. No holding tabs.)'];
   if(part.key==='stringer') lines.push('(Inside face up. Machine all tread and riser housings first with stringer pocket program in this same G54.)');
-  lines.push('G21 G17 G90 G94 G97 G40 G49 G80 G61 G54','G0 Z'+number(cam.safeZ),'M3 S'+number(cam.spindleSpeed),
-    ...preparation,'G0 '+xy(path[0]));
-  const cut=path.slice(1).map((p,i)=>'G1 '+xy(p)+(i===0?' F'+number(cam.cutFeed):''));
-  for(const z of levels) lines.push('G1 Z'+number(z)+' F'+number(cam.plungeFeed),...cut);
-  lines.push('G0 Z'+number(cam.safeZ),'M5','M2');
-  return lines.join('\n')+'\n';
+  return profileProgram(lines, cam, path, levels, preparation);
 }
 
 function addPath(d,name,colour,points,closed) {

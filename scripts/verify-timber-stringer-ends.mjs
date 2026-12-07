@@ -7,6 +7,9 @@ import { pointOnHousingFrame } from '../src/housings.js';
 import { compileHousingJob, writeHousingDxf, writeLinuxCnc } from '../src/housing-cam.js';
 import { createIfc4WithApi } from '../src/ifc-export-core.js';
 import { createIfcxWithApi } from '../src/ifcx-export.js';
+import { readFileSync } from 'node:fs';
+import { registerRustCore } from '../src/stair-core-register.js';
+import { finishTimberStringer } from '../src/timber-stringer-ends.js';
 
 function near(a,b,what,accuracy=1e-5) {assert(Math.abs(a-b)<accuracy,what+' ('+a+' / '+b+')');}
 function closed(beam) {
@@ -21,6 +24,32 @@ function closed(beam) {
   assert(beam.volume>0 && beam.blankVolume>=beam.volume-1e-10,beam.id);
 }
 
+// Evaluate the legacy blanks in isolation first, so that a change in a
+// preceding winder or stringer operation cannot hide a finishing regression.
+const parity=[];
+for(const type of ['straight','quarter_turn','quarter_winder','half_winder','two_quarter_winder']) {
+  for(const turnDirection of ['left','right']) {
+    const stair={...starterProject.stair,type,turnDirection,landingElevationMm:1350,
+      stringerFootExtension:0,stringerTopFinish:'plumb'};
+    for(const beam of generateStairGeometry(stair).stringers.filter(b=>b.endTreatment)) {
+      const {foot,head}=beam.endTreatment;
+      const options={foot:!!foot,head:!!head};
+      const settings={...stair,stringerFootExtension:40,stringerTopFinish:'floor-flush'};
+      parity.push({beam,settings,options,expected:finishTimberStringer(beam,settings,options)});
+    }
+  }
+}
+await registerRustCore(readFileSync(new URL('../src/stair-core-wasm/stair_core_bg.wasm',import.meta.url)));
+for(const {beam,settings,options,expected} of parity) {
+  const actual=finishTimberStringer(beam,settings,options);
+  assert.deepEqual(actual.faces,expected.faces,beam.id+' indexed cut faces');
+  assert.deepEqual(actual.housingOutline,expected.housingOutline,beam.id+' cheek contour');
+  assert.equal(actual.vertices.length,expected.vertices.length);
+  for(const [i,p] of actual.vertices.entries()) {
+    for(const k of ['x','y','z']) near(p[k],expected.vertices[i][k],beam.id+' vertex '+i);
+  }
+  for(const k of ['volume','blankVolume','length','width']) near(actual[k],expected[k],beam.id+' '+k);
+}
 const api = new IFC.IfcAPI();
 await api.Init();
 let cheeks=0,exchanges=0;

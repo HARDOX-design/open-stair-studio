@@ -16,7 +16,7 @@ function exportApi() {
 export async function createIfc4(model, geometry) {
   return createIfc4WithApi(await exportApi(), model, geometry);
 }
-export async function createIfcx(bytes) {
+export async function createIfcx(bytes, asText = false) {
   const {createIfcxWithApi} = await import('./ifcx-export.js');
-  return createIfcxWithApi(await exportApi(), bytes);
+  return createIfcxWithApi(await exportApi(), bytes, asText);
 }

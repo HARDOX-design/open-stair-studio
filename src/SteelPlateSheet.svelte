@@ -19,7 +19,7 @@
     <div class="tools"><label>Wang <select value={selected.id} onchange={e=>selectedId=e.currentTarget.value}>
       {#each plates as plate}<option value={plate.id}>{plate.id} · {plate.label}</option>{/each}
     </select></label><button class="action-btn" onclick={exportDxf}>Nominale plaat-DXF</button>
-      <button class="action-btn" onclick={printSheet}>Blad afdrukken / PDF</button></div>
+      <button class="action-btn" onclick={printSheet}>Blad als PDF</button></div>
     <p>Lokale plaatprojectie: X langs de vlucht, Z vanaf onderkant voetregel. Dit is geen buitenaanzicht; de getoonde opleghoeken zitten aan de binnenzijde van de gekozen wang. De witte opening is een echte uitsparing.</p>
     <figure><svg viewBox={[-45,-45,profile.stockLength+90,profile.stockHeight+90].join(' ')}
         role="img" aria-label={'Buitencontour en opening van '+selected.id}>

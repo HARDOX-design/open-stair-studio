@@ -1,4 +1,4 @@
-import earcut from 'earcut';
+import earcut from './triangulate-plan.js';
 
 const epsilon = 1e-7;
 const orient = (a,b,c) => (b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x);

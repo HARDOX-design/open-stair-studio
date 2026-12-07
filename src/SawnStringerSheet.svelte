@@ -1,4 +1,6 @@
 <script>
+  import {exportSheetPdf} from './sheet-pdf.js';
+  import { jsonDocument } from './exchange-files.js';
   import {sawnStringerPart, compileSawnStringerJob, writeSawnStringerDxf, writeSawnStringerNc} from './sawn-stringer-cam.js';
   import {laminationFileStem,profileBounds} from './lamination-cam.js';
   import {defaultTreadCam,treadCamRanges} from './tread-cam.js';
@@ -42,7 +44,7 @@
 <div class="production-view sawn-stringer-sheet">
   <div class="production-head"><div><h1>{machining?'Wang frezen':'Wangblad'} · contour en sponningen</h1>
     {#if beam}<p>{model.project.number} · revisie {model.project.revision} · {hand} bij oplopen · {beam.name}</p>{/if}
-  </div><button class="action-btn controls" onclick={()=>window.print()}>PDF / afdrukken</button></div>
+  </div><button class="action-btn controls" onclick={()=>exportSheetPdf('Zaagstaat')}>Werkblad als PDF</button></div>
   <label class="beam-choice controls" for="sawn-wang">Wangdeel
     <select id="sawn-wang" value={beam?.id} onchange={e=>selectedBeamId=e.currentTarget.value}>
       {#each beams as b}<option value={b.id}>{b.id} · {b.name}</option>{/each}
@@ -96,7 +98,7 @@
   <div class="actions controls">
     <button class="action-btn" disabled={!part} onclick={()=>downloadFile(filename+'.dxf',writeSawnStringerDxf(part),'application/dxf')}>DXF · wangcontour en sponningen</button>
     <button class="action-btn" disabled={!job} onclick={()=>downloadFile(filename+'.ngc',writeSawnStringerNc(job),'text/plain')}>LinuxCNC · wangcontour en sponningen</button>
-    {#if part?.housings}<button class="action-btn" disabled={!job} onclick={()=>downloadFile(filename+'.cam.json',JSON.stringify(job,null,2)+'\n','application/json')}>CAM JSON</button>{/if}
+    {#if part?.housings}<button class="action-btn" disabled={!job} onclick={()=>downloadFile(filename+'.cam.json',jsonDocument(job)+'\n','application/json')}>CAM JSON</button>{/if}
   </div>
 </div>
 

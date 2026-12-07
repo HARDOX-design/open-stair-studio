@@ -1,7 +1,7 @@
 // MITC4 Reissner–Mindlin plate on two finite compression-only Winkler bands.
 // On ascent x runs from nose to rear, y from the right glass edge to the left. Length mm, force N.
 // Rotations are the two components of grad(w); w is positive downwards.
-import {E,nu,shearFactor,plateElementStiffness} from './glass-plate-element.js';
+import {E,nu,shearFactor,glassCore,plateElementStiffness} from './glass-plate-element.js';
 const gauss = [-1/Math.sqrt(3),1/Math.sqrt(3)];
 
 
@@ -65,7 +65,8 @@ function makeMesh(p,target) {
 // No artificial clamps, weak springs or rotations are added for rigid modes.
 function factor(mesh,p,active) {
   if(mesh.cache.has(active)) return mesh.cache.get(active);
-  const {n,stride,supports}=mesh, a=mesh.stiffness.slice();
+  const {n,stride,supports}=mesh;
+  const a=mesh.stiffness.slice();
   for(let i=0;i<supports.length;i++) if(active.charCodeAt(i)===49) {
     const s=supports[i], k=p.bedding*s.area;
     for(let j=0;j<4;j++) for(let l=0;l<4;l++) {
@@ -218,6 +219,14 @@ export function solveGlassPlate(input) {
   const p={uniformLiveLoad:0,...input};
   const fail=reason=>({ok:false,reason,cases:[]});
   if(!valid(p)) return fail('Controleer plaatmaten, lastafdruk, positieve bedding, dragende bladen en belastingen.');
+  if (glassCore) {
+    // Successful JSON results omit the optional reason. Keep the public JS shape.
+    const keys=['width','depth','ply','plies','bedding','patch','padWidth','padInset','padStart','padEnd',
+      'areaLoad','pointLoad','uniformLiveLoad'];
+    const result=JSON.parse(glassCore.glass_plate_json(JSON.stringify(p,keys)));
+    if (result.ok) result.reason=undefined;
+    return result;
+  }
   const distinct=sites(p), cases=[];
   const length=Math.max(p.width,p.depth);
   const fine=Math.min(p.patch/2.5,p.padWidth/2.5,length/32,(p.padEnd-p.padStart)/2.5);

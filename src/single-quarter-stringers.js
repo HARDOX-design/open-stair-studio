@@ -1,3 +1,4 @@
+import {supplierLayout} from './supplier-model.js';
 import {quarterStringerSections} from './single-quarter-sections.js';
 import {floorCut, includeMovedNoses, interpolate, sawnWinderPlank} from './sawn-winder-plank.js';
 
@@ -73,13 +74,20 @@ export function buildSingleQuarterStringers(stair,variant,treads,mapStation){
   const heightFactor=stair.floorHeight/3000, raise=stair.stringerUpstand??0;
   return boards.map(board=>{
     const {role,axis,inside,start,end,shoulder,side}=board, profile=source[role];
-    const knots=sectionKnots(profile,axis,inside,hand,treads,start,end,role==='outer-exit'?stock:null);
-    const moveStation=x=>interpolate(knots,x);
-    const uncut=axis==='y'?unclippedHead(profile.upper):profile.upper;
-    const top=includeMovedNoses(uncut,knots).map(([x,z])=>[moveStation(x),z*heightFactor+raise]);
-    const upper=stair.stringerTopFinish==='floor-flush'?floorCut(top,stair.floorHeight,true):top;
-    const under=axis==='x'?unclippedFoot(profile.lower):profile.lower;
-    const lower=floorCut(includeMovedNoses(under,knots).map(([x,z])=>[moveStation(x),underside(stair,profile,x,z)]),0,false);
+    let upper,lower;
+    if(supplierLayout){
+      const section=supplierLayout({kind:'section',stair,role,profile,board,treads:treads.map(t=>t.points)});
+      if(section.issue)throw new Error(section.issue);
+      ({upper,lower}=section);
+    }else{
+      const knots=sectionKnots(profile,axis,inside,hand,treads,start,end,role==='outer-exit'?stock:null);
+      const moveStation=x=>interpolate(knots,x);
+      const uncut=axis==='y'?unclippedHead(profile.upper):profile.upper;
+      const top=includeMovedNoses(uncut,knots).map(([x,z])=>[moveStation(x),z*heightFactor+raise]);
+      upper=stair.stringerTopFinish==='floor-flush'?floorCut(top,stair.floorHeight,true):top;
+      const under=axis==='x'?unclippedFoot(profile.lower):profile.lower;
+      lower=floorCut(includeMovedNoses(under,knots).map(([x,z])=>[moveStation(x),underside(stair,profile,x,z)]),0,false);
+    }
     const world=(s,z,w)=>axis==='x'?
       {x:s,y:hand*inside+side*w,z}:{x:inside-side*hand*w,y:hand*s,z};
     const beam=sawnWinderPlank(stair,board,upper,lower,world,shoulder,rebate);

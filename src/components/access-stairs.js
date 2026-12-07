@@ -1,3 +1,4 @@
+import { validateComponent } from '../component-validation.js';
 import { box, boundsOf, prism, tube } from './solids.js';
 
 const n=(key,label,value,min,max,unit='mm',step=1)=>({key,label,default:value,min,max,unit,step,type:'number'});
@@ -35,11 +36,15 @@ const number=i=>String(i).padStart(2,'0');
 function design(fields,input) {
   const p={...Object.fromEntries(fields.map(f=>[f.key,f.default])),...input};
   const result={parts:[],metrics:[],issues:[],guides:[]};
-  for(const f of fields) {
-    const v=p[f.key];
-    const valid=f.type==='select'?f.options.some(([id])=>v===id):
-      Number.isFinite(v)&&v>=f.min&&v<=f.max&&(f.step!==1||Number.isInteger(v));
-    if(!valid) result.issues.push({level:'error',text:'Controleer de invoer voor '+f.label.toLowerCase()+'.'});
+  if (validateComponent) {
+    result.issues.push(...validateComponent({op: 'build', kind: fields === portableFields ? 'portable' : 'ladder', raw: p}));
+  } else {
+    for(const f of fields) {
+      const v=p[f.key];
+      const valid=f.type==='select'?f.options.some(([id])=>v===id):
+        Number.isFinite(v)&&v>=f.min&&v<=f.max&&(f.step!==1||Number.isInteger(v));
+      if(!valid) result.issues.push({level:'error',text:'Controleer de invoer voor '+f.label.toLowerCase()+'.'});
+    }
   }
   return {p,result};
 }
@@ -114,9 +119,14 @@ function portableBuild(input={}) {
   const {p,result:r}=design(portableFields,input);
   if(r.issues.length) return r;
   const h=p.accessHeight,rise=h/p.steps,th=p.stepThickness,sole=15;
-  if(rise<=sole+th) {
-    r.issues.push({level:'error',text:'De onderste trede heeft onvoldoende ruimte boven de voeten. Verklein het aantal optredes of de trededikte.'});
-    return r;
+  if (validateComponent) {
+    r.issues.push(...validateComponent({op: 'build', kind: 'portable', raw: p, measured: {rise, sole, th}}));
+    if (r.issues.length) return r;
+  } else {
+    if(rise<=sole+th) {
+      r.issues.push({level:'error',text:'De onderste trede heeft onvoldoende ruimte boven de voeten. Verklein het aantal optredes of de trededikte.'});
+      return r;
+    }
   }
   const k=1/Math.tan(p.angle*deg),zSeat=h-th,stileWidth=32,stileDepth=80;
   const half=p.width/2, ySide=half-stileWidth/2,inside=half-stileWidth;
@@ -175,8 +185,13 @@ function ladderBuild(input={}) {
   const h=p.accessHeight,k=1/Math.tan(p.angle*deg),run=k*h,padded=p.endProtection==='padded';
   const pitch=p.rungPitch>0?p.rungPitch*Math.sin(p.angle*deg):h/(p.rungs+1);
   const firstTop=(h-(p.rungs-1)*pitch)/2;
-  if(pitch<=p.rungSize+15 || firstTop<=p.rungSize+(padded?15:0)) {
-    r.issues.push({level:'error',text:'De gekozen sportafstand laat onvoldoende ruimte tussen opeenvolgende sporten en bij de voet.'});return r;
+  if (validateComponent) {
+    r.issues.push(...validateComponent({op: 'build', kind: 'ladder', raw: p, measured: {pitch, firstTop, padded}}));
+    if (r.issues.length) return r;
+  } else {
+    if(pitch<=p.rungSize+15 || firstTop<=p.rungSize+(padded?15:0)) {
+      r.issues.push({level:'error',text:'De gekozen sportafstand laat onvoldoende ruimte tussen opeenvolgende sporten en bij de voet.'});return r;
+    }
   }
   const sideWidth=p.stileWidth,depth=p.stileDepth,half=p.width/2,inside=half-sideWidth,sideY=half-sideWidth/2;
   const dx=depth*Math.hypot(1,k)/2, axis=z=>k*z, contact=run+dx+(padded?7:0);

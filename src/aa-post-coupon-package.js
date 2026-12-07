@@ -1,4 +1,4 @@
-import {strToU8,zipSync} from 'fflate';
+import {jsonDocument,workshopZip} from './exchange-files.js';
 import {writeAaCouponDxf,writeAaCouponNc} from './aa-post-coupon.js';
 
 const mm=new Intl.NumberFormat('nl-NL',{maximumFractionDigits:3});
@@ -78,7 +78,7 @@ export function writeAaPostCouponSheetHtml(coupon){
 }
 
 export function aaPostCouponFiles(coupon){
-  const files={'OPSTELBLAD.html':writeAaPostCouponSheetHtml(coupon),'proefstuk.cam.json':JSON.stringify(coupon,null,2)+'\n'};
+  const files={'OPSTELBLAD.html':writeAaPostCouponSheetHtml(coupon),'proefstuk.cam.json':jsonDocument(coupon)+'\n'};
   for(const part of coupon.parts)for(const setup of part.setups){
     const file=stem(coupon,part,setup);
     files[file+'.ngc']=writeAaCouponNc(coupon,part.key,setup.id);
@@ -88,5 +88,5 @@ export function aaPostCouponFiles(coupon){
 }
 
 export function writeAaPostCouponZip(coupon,files=aaPostCouponFiles(coupon)){
-  return zipSync(Object.fromEntries(Object.entries(files).map(([name,value])=>[name,strToU8(value)])),{level:6});
+  return workshopZip(files);
 }

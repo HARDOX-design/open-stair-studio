@@ -1,3 +1,4 @@
+import { validateComponent } from './component-validation.js';
 import { precastDetailFields } from './components/precast-detail.js';
 
 const lift='Hijsen';
@@ -39,6 +40,7 @@ const record=x=>x!=null&&typeof x==='object'&&!Array.isArray(x);
 function valueFor(key,value) {
   const f=fieldsByKey.get(key);
   if(!f) throw new Error('Onbekend hijsplangegeven: '+key+'.');
+  if (validateComponent) return validateComponent({op: 'field', field: f, raw: value});
   if(f.type==='select' && f.options.some(([id])=>id===value)) return value;
   if(f.type==='text' && typeof value==='string' && value.length<=f.maxLength && !/[\u0000-\u001f]/u.test(value)) return value.trim();
   if(f.type==='number' && Number.isFinite(value) && value>=f.min && value<=f.max && (f.step!==1||Number.isInteger(value))) return value;
@@ -49,6 +51,7 @@ function valueFor(key,value) {
 // overrides when the stair switches from return to straight or loses its base landing.
 export function readLiftPlans(raw) {
   if(raw===undefined) return {};
+  if (validateComponent) return validateComponent({op: 'lift', raw});
   if(!record(raw)) throw new Error('Ongeldige hijsplannen van prefabelementen.');
   const plans={};
   for(const [id,source] of Object.entries(raw)) {

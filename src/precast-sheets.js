@@ -1,3 +1,4 @@
+import { csvDocument } from './exchange-files.js';
 export const isBar = part => part.kind==='rebar';
 export const detailNames = {
   mainBar:'Hoofdstaaf', crossBar:'Verdeelstaaf', liftAnchor:'Hijsanker',
@@ -46,7 +47,7 @@ export function makeDetailCsv(sheet, mark) {
       part.diameterMm,part.lengthMm,from?.x,from?.y,from?.z,to?.x,to?.y,to?.z,part.targetId,part.mandrelMm,part.bendRadiusMm,part.anchorageMm,
       part.bendSchedule?JSON.stringify(part.bendSchedule):'']);
   }
-  return '\ufeff'+rows.map(row=>row.map(v=>'"'+String(typeof v==='number' ? v.toLocaleString('nl-NL',{useGrouping:false,maximumFractionDigits:3}) : v??'').replaceAll('"','""')+'"').join(';')).join('\r\n');
+  return csvDocument(rows,3);
 }
 
 // Equal scale in horizontal and vertical directions. Dimensions and schedules

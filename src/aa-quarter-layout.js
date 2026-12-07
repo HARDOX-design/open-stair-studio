@@ -1,6 +1,9 @@
-import clip from 'polygon-clipping';
+import {stationLookup,supplierPlanes,supplierKnots} from './supplier-stations.js';
+import {postStock,postHousingContours} from './post-contours.js';
+import {treadContour} from './tread-contours.js';
+import clip from './contour-boolean.js';
 import {aaQuarterPlans,aaQuarterSettings} from './aa-quarter-settings.js';
-import {goingBandWidth} from './going-band.js';
+import {supplierLayout,supplierTread} from './supplier-model.js';
 import {aaPostSolid} from './aa-post-solid.js';
 import {touchesNewel} from './quarter-newels.js';
 
@@ -11,7 +14,6 @@ const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const area=p=>p.reduce((sum,a,i)=>{const b=p[(i+1)%p.length];return sum+a.x*b.y-a.y*b.x;},0)/2;
 const ccw=p=>area(p)>0?p:p.toReversed();
 const rect=(x0,y0,x1,y1)=>[pt(x0,y0),pt(x1,y0),pt(x1,y1),pt(x0,y1)];
-const span=(p,key)=>Math.max(...p.map(a=>a[key]))-Math.min(...p.map(a=>a[key]));
 const ring=p=>[p.map(v=>[v.x,v.y])];
 const openRing=p=>p[0].slice(0,-1).map(([x,y])=>pt(x,y));
 const svgPoints=p=>p.map(v=>v.x.toFixed(2)+','+v.y.toFixed(2)).join(' ');
@@ -21,21 +23,24 @@ const svgPoints=p=>p.map(v=>v.x.toFixed(2)+','+v.y.toFixed(2)).join(' ');
 function stationMap(s,source){
   const [L,D]=source.size,dl=s.outerLength-L,dd=s.outerDepth-D,dw=s.width-aaQuarterSettings[source.code].width;
   const entry=source.beams['Boom 1 Links'][1]-26, three=source.stringers===3;
-  const x=[[0,0],...(source.posts.C || three?[[90,0]]:[]),[L-980,dl-dw],[L-890,dl-dw],[L-38,dl],[L,dl]];
-  const y=[[0,0],[38,0],[entry,three?dd:dw],[entry+90,three?dd:dw],...(!three?[[D-117,dd]]:[]),[D-27,dd],[D,dd]];
-  const knots={x,y};
-  for(const pairs of [x,y]){
-    pairs.sort((a,b)=>a[0]-b[0]);
-    if(pairs.some(([a,u],i)=>i && a+u < pairs[i-1][0]+pairs[i-1][1]-.0001))return null;
-  }
-  return (axis,value)=>{
+  const knots=supplierKnots(true,[L,D,s.outerLength,s.outerDepth,dw,entry,Number(three),Number(!!source.posts.C)],()=>{
+    const x=[[0,0],...(source.posts.C || three?[[90,0]]:[]),[L-980,dl-dw],[L-890,dl-dw],[L-38,dl],[L,dl]];
+    const y=[[0,0],[38,0],[entry,three?dd:dw],[entry+90,three?dd:dw],...(!three?[[D-117,dd]]:[]),[D-27,dd],[D,dd]];
+    for(const pairs of [x,y]){
+      pairs.sort((a,b)=>a[0]-b[0]);
+      if(pairs.some(([a,u],i)=>i && a+u < pairs[i-1][0]+pairs[i-1][1]-.0001))return null;
+    }
+    return {x,y};
+  });
+  if (!knots) return null;
+  return stationLookup(knots,true,(axis,value)=>{
     const pairs=knots[axis];
     for(let i=1;i<pairs.length;i++){
       const [a,u]=pairs[i-1],[b,v]=pairs[i];
       if(value<=b && b-a>1e-6)return value+u+(v-u)*Math.max(0,(value-a)/(b-a));
     }
     return value+pairs.at(-1)[1];
-  };
+  });
 }
 
 // At each boundary of a cheek or post the factory tread has a 12 mm tongue.
@@ -73,9 +78,8 @@ function line(a,b){
   if(n.x+n.y<0){n.x=-n.x;n.y=-n.y;}
   return {a,b,center,n,c:dot(center,n)};
 }
-function frame(edge,map,offset,degrees){
-  const mapped=p=>pt(map('x',p.x),map('y',p.y));
-  const raw=line(mapped(edge.a),mapped(edge.b));
+function frame([ax,ay,bx,by,degrees,offset]){
+  const raw=line(pt(ax,ay),pt(bx,by));
   const theta=degrees*Math.PI/180,c=Math.cos(theta),s=Math.sin(theta);
   const n=pt(c*raw.n.x-s*raw.n.y,s*raw.n.x+c*raw.n.y);
   return {n,c:dot(raw.center,n)+offset};
@@ -119,12 +123,12 @@ function rectPart(bounds,map,reflect,sideInset=0){
 }
 function stockPosts(s,src,map,reflect){
   return Object.entries(src.posts).map(([name,p])=>{
-    const points=ccw(p.plan.map(([x,y])=>reflect(pt(map('x',x),map('y',y)))));
-    const xs=points.map(p=>p.x),ys=points.map(p=>p.y),length=span(points,'y'),width=span(points,'x');
-    const lowerZ=p.bottom*s.floorHeight/2960,upperZ=p.top*s.floorHeight/2960,height=upperZ-lowerZ;
-    return {id:s.mark+'-SP-'+name,corner:name,name:'Spil '+name,points,xMin:Math.min(...xs),xMax:Math.max(...xs),
-      yMin:Math.min(...ys),yMax:Math.max(...ys),lowerZ,upperZ,length,width,height,housing:s.aaHousingDepth,clearance:0,
-      blankVolume:length*width*height/1e9,svgPoints:svgPoints(points),connectedTreadIds:[],pockets:[]};
+    const mapped=p.plan.map(([x,y])=>reflect(pt(map('x',x),map('y',y))));
+    const lowerZ=p.bottom*s.floorHeight/2960,upperZ=p.top*s.floorHeight/2960;
+    const stock=postStock(mapped,lowerZ,upperZ);
+    return {id:s.mark+'-SP-'+name,corner:name,name:'Spil '+name,...stock,
+      lowerZ,upperZ,housing:s.aaHousingDepth,clearance:0,
+      svgPoints:svgPoints(stock.points),connectedTreadIds:[],pockets:[]};
   });
 }
 
@@ -138,38 +142,61 @@ export function aaQuarterLayout(s){
     return fail('Controleer de maten van de AA-trap, de tredepositie en de insteek van 0 tot 24 mm.');
   const map=stationMap(s,src);
   if(!map)return fail('Er is onvoldoende ruimte tussen de AA-spillen en buitenwangen bij deze buitenmaten.');
+  if(supplierLayout){
+    const {size,cap,riser,diagonal,outlines}=src;
+    const source={size,cap,riser,diagonal,outlines,posts:Object.entries(src.posts),beams:Object.entries(src.beams)};
+    const model=supplierLayout({aa:true,stair:s,knots:map.knots,source});
+    if(model.issue)return model;
+    for(const p of model.newels)p.svgPoints=svgPoints(p.points);
+    return {...model,map};
+  }
   const hand=s.turnDirection==='right'?-1:1,reflect=p=>pt(p.x,hand*p.y),mirror=loop=>ccw(loop.map(reflect));
   const faces=supportStations(src),rise=s.floorHeight/16,walkline=[],treads=[];
   const raw=src.outlines.map(outline=>cleanLoop(outline.map(([x,y])=>pt(x,y))));
+  for (const [k,axis] of ['x','y'].entries()) {
+    map.preload?.(axis,[...raw.flatMap(row=>row.map(p=>p[axis])),
+      ...Object.values(src.posts).flatMap(post=>post.plan.map(p=>p[k])),
+      ...faces[axis].map(p=>p.face),src.cap[k],src.cap[k+3],src.riser[k],src.riser[k+3]]);
+  }
+  const mappedFaces=Object.fromEntries(Object.entries(faces).map(([axis,stations])=>
+    [axis,stations.map(f=>({...f,liveMouth:map(axis,f.face)}))]));
   const boundaries=raw.map(mainEdges);
   const offset=i=>s.singleQuarterOffsets?.[i]??0,rotation=i=>s.singleQuarterRotations?.[i]??0;
   const front=i=>boundaries[i]?.[0]??line(pt(src.cap[0],src.cap[1]),pt(src.cap[3],src.cap[1]));
   const goingShift=i=>i<src.diagonal[0]-1?i*(s.going-220):
     i>=src.diagonal.at(-1)?(i-15)*(s.going-220):0;
+  const planes=supplierPlanes(Array.from({length:16},(_,i)=>{
+    const e=front(i);
+    return [map('x',e.a.x),map('y',e.a.y),map('x',e.b.x),map('y',e.b.y),
+      rotation(i),offset(i)-s.nosing+goingShift(i)];
+  }),frame);
   let exitRiserSeat,floorNosingPlan;
   for(let i=0;i<15;i++){
     const edges=boundaries[i],next=i+1,sourceNext=front(next);
-    const nextNose=frame(sourceNext,map,offset(next)-s.nosing+goingShift(next),rotation(next));
+    const nextNose=planes[next];
     // The rear of the lower tread and the next nose share a single live
     // station. Resizing a run cannot scale the projection of the wel.
     const reference=[edges[0],{n:sourceNext.n,c:sourceNext.c+40}];
-    const live=[frame(edges[0],map,offset(i)-s.nosing+goingShift(i),rotation(i)),
+    const live=[planes[i],
       {n:nextNose.n,c:nextNose.c+s.wel}];
-    const project=p=>livePoint(p,reference,live,faces,map,s.aaHousingDepth);
-    const contour=cleanLoop(raw[i].map(project));
+    const source=[...raw[i],edges[0].a,edges[0].b];
+    const projected=treadContour({kind:'aa',source,mapped:source.map(p=>pt(map('x',p.x),map('y',p.y))),
+      reference,live,faces:mappedFaces,depth:s.aaHousingDepth},
+      ()=>source.map(p=>livePoint(p,reference,live,faces,map,s.aaHousingDepth)));
+    const contour=cleanLoop(projected.slice(0,-2));
     if(contour.length<3 || area(contour)<50)return fail('Ongeldige zaagcontour bij AA-trede '+(i+1)+'.');
-    const frontEdge=[project(edges[0].a),project(edges[0].b)],start=midpoint(...frontEdge);
-    const stop=cast(start,live[0].n,nextNose),depth=cast(start,live[0].n,live[1]);
+    const frontEdge=projected.slice(-2),start=midpoint(...frontEdge);
+    const {going:stop,depth,narrow}=treadContour({kind:'aaDepths',origin:start,normal:live[0].n,
+      edge:frontEdge,next:nextNose,back:live[1]},()=>({
+      going:cast(start,live[0].n,nextNose),depth:cast(start,live[0].n,live[1]),
+      narrow:Math.max(0,Math.min(...frontEdge.map(p=>cast(p,live[0].n,live[1]))))
+    }));
     if(!(stop>0 && depth>0) || frontEdge.some(p=>dot(p,nextNose.n)>nextNose.c+.1))
       return fail('De neuslijnen kruisen bij AA-trede '+(i+1)+'. Controleer de verschuivingen en draaihoeken.');
     const end=pt(start.x+stop*live[0].n.x,start.y+stop*live[0].n.y);
-    const points=mirror(contour),direction=reflect(live[0].n),a=area(points);
-    treads.push({id:s.mark+'-TD-'+String(i+1).padStart(2,'0'),flightIndex:0,step:i+1,level:i+1,points,
-      svgPoints:svgPoints(points),elevation:rise*(i+1),thickness:s.treadThickness,area:a,volume:a*s.treadThickness/1e9,
-      center:reflect(midpoint(start,end)),direction,frontEdge:frontEdge.map(reflect),length:span(points,'x'),width:span(points,'y'),
-      isWinder:Math.abs(live[0].n.x*live[1].n.y-live[0].n.y*live[1].n.x)>.001,
-      depthAtWalkline:depth,goingAtWalkline:stop,narrowDepth:Math.max(0,Math.min(...frontEdge.map(p=>cast(p,live[0].n,live[1])))),
-      eligibleAt170Mm:goingBandWidth(frontEdge,live[0].n,contour,170)});
+    treads.push(supplierTread({aa:true,mark:s.mark,step:i+1,rise,thickness:s.treadThickness,
+      right:s.turnDirection==='right',profile:contour,start,end,normal:live[0].n,rearNormal:live[1].n,
+      edge:frontEdge,opening:frontEdge,goingContour:contour,going:stop,depth,narrow}));
     walkline.push(reflect(start));
     if(i===14){
       walkline.push(reflect(end));
@@ -191,11 +218,15 @@ export function aaQuarterLayout(s){
       treads.at(-1).exitRiserSeat=exitRiserSeat;
     }
   }
-  const inner=src.beams['Boom 1 Links'],outer=src.beams['Boom 2 Rechts'],exit=src.beams['Boom 2 Links'];
-  const cornerX=exit?exit[3]:src.cap[0]+12;
-  const rails=[[[0,38],[outer[0],38],[outer[0],src.size[1]]],
-    [[0,inner[1]],[cornerX,inner[1]],[cornerX,src.size[1]]]].map(row=>row.map(([x,y])=>reflect(pt(map('x',x),map('y',y)))));
-  return {map,treads,newels:stockPosts(s,src,map,reflect),walkline,rails,floorNosingPlan,exitRiserSeat};
+  return finalize({treads,walkline,floorNosingPlan,exitRiserSeat});
+  function finalize(model){
+    if(model.issue)return model;
+    const inner=src.beams['Boom 1 Links'],outer=src.beams['Boom 2 Rechts'],exit=src.beams['Boom 2 Links'];
+    const cornerX=exit?exit[3]:src.cap[0]+12;
+    const rails=[[[0,38],[outer[0],38],[outer[0],src.size[1]]],
+      [[0,inner[1]],[cornerX,inner[1]],[cornerX,src.size[1]]]].map(row=>row.map(([x,y])=>reflect(pt(map('x',x),map('y',y)))));
+    return {...model,map,newels:stockPosts(s,src,map,reflect),rails};
+  }
 }
 
 export function finishAaPosts(layout,stair,stringers,stringerCuts){
@@ -204,10 +235,24 @@ export function finishAaPosts(layout,stair,stringers,stringerCuts){
     {id:stair.mark+'-V1-UIT-SB',points:closure.points,elevation:closure.upperZ,thickness:closure.upperZ-closure.lowerZ}];
   for(const p of layout.newels){
     const cuts=stringerCuts(p,stringers);
+    if(supplierLayout){
+      const parts=[...layout.treads,...other].map(({id,step,elevation,thickness,points})=>
+        ({id,step,elevation,thickness,points,kind:step?'tread':id===other[0].id?'floorNosing':'riser'}));
+      const joins=supplierLayout({kind:'aaConnections',post:p,cuts,parts});
+      if(joins.issue)throw new Error(joins.issue);
+      p.connectedTreadIds=joins.connections;p.pockets=joins.pockets;p.aaMortises=joins.mortises;
+      if(joins.details.length)p.aaDetailConnections=joins.details;
+      const connected=new Set(joins.connections);
+      for(const tread of layout.treads)if(connected.has(tread.id))
+        (tread.newelConnections??=[]).push({newelId:p.id,depth:p.housing});
+      const finished=aaPostSolid(p,joins.cuts);
+      p.aaFinished=finished;p.meshFaces=finished.faces;p.volume=finished.volume;
+      continue;
+    }
     for(const t of [...layout.treads,...other]){
       const bottom=t.elevation-t.thickness;
       if(t.elevation<=p.lowerZ || bottom>=p.upperZ)continue;
-      const overlaps=clip.intersection(ring(t.points),ring(p.points)).map(openRing).filter(loop=>Math.abs(area(loop))>.01);
+      const overlaps=postHousingContours(t.points,p.points,true);
       if(!overlaps.length){
         if(t.step && !p.housing && touchesNewel(t.points,p)){
           p.connectedTreadIds.push(t.id);
@@ -228,7 +273,7 @@ export function finishAaPosts(layout,stair,stringers,stringerCuts){
     }
     const finished=aaPostSolid(p,cuts);
     p.aaMortises=cuts.flatMap(({partId,kind,points,lowerZ,upperZ})=>
-      clip.intersection(ring(points),ring(p.points)).map(openRing).filter(loop=>Math.abs(area(loop))>.01)
+      postHousingContours(points,p.points,true)
         .map(loop=>({partId,kind,points:loop,partnerPlan:points,lowerZ:Math.max(lowerZ,p.lowerZ),upperZ:Math.min(upperZ,p.upperZ)})));
     p.aaFinished=finished;p.meshFaces=finished.faces;p.volume=finished.volume;
   }

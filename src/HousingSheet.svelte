@@ -1,4 +1,5 @@
 <script>
+  import {exportSheetPdf} from './sheet-pdf.js';
   import { tick } from 'svelte';
   import HousingDrawing from './HousingDrawing.svelte';
 
@@ -17,7 +18,7 @@
   async function printDrawings(all) {
     printAll = all;
     await tick();
-    window.print();
+    await exportSheetPdf(all?'Alle wangbladen':'Wangblad');
   }
 </script>
 

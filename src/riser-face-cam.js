@@ -1,3 +1,4 @@
+import { fixture, rectangularStock } from './cnc-fixture.js';
 import { compileHousingJob } from './housing-cam.js';
 
 const xy = (x,y) => ({x,y});
@@ -20,7 +21,16 @@ export function riserFaceSetups(part, margin=0) {
     contour=part.points.map(p=>xy(p.x-minX,p.y-minY));
   }
   if(!top || !Array.isArray(contour)) throw new Error('Het onderdeel mist het planknulpunt voor de stootbordgroef.');
-  const stockLength=length+2*margin,stockWidth=width+2*margin;
+  const calculated=fixture({kind:'grooveSetups',id:part.id,top,contour,nose:part.nose,length,width,margin,
+    elevation:part.elevation,thickness:part.thickness,pockets:pockets.map(({id,face,inward,worldContour})=>({id,face,inward,worldContour}))});
+  if(calculated) {
+    const originals=new Map(pockets.map(p=>[p.id,p]));
+    return calculated.map(setup=>({...setup,pockets:setup.pockets.map(({id,contour})=>{
+      const pocket=originals.get(id);
+      return {...pocket,treadId:pocket.riserId,contour};
+    })}));
+  }
+  const {length:stockLength,width:stockWidth}=rectangularStock(length,width,part.thickness,margin);
   // Finish with the top face up for the outside-profile program.
   return ['underside','top'].filter(face=>pockets.some(p=>p.face===face)).map(face=>{
     const bottom=face==='underside', sign=bottom?-1:1, y0=bottom?width+margin:-margin;

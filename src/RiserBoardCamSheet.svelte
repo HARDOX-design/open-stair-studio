@@ -1,4 +1,5 @@
 <script>
+  import {exportSheetPdf} from './sheet-pdf.js';
   import { mm, stockText } from './timber-sheet.js';
   import { checkRiserBoardFit } from './riser-board-fit.js';
   import { compileRiserBoardJob, writeRiserBoardLinuxCnc } from './riser-board-cam.js';
@@ -99,7 +100,7 @@
       </div>
       {#if inputError}<p role="alert">{inputError}</p>{/if}
     </details>
-    {#if job?.setups.length}<button class="action-btn" onclick={() => window.print()}>CNC-bladen PDF</button>{/if}
+    {#if job?.setups.length}<button class="action-btn" onclick={() => exportSheetPdf('Stootbord-CNC')}>CNC-bladen PDF</button>{/if}
   </div>
   {#if result.problem}
     <div class="problem" role="status"><h2>{part.id} · CNC-stootbordblad</h2><p>{result.problem}</p></div>

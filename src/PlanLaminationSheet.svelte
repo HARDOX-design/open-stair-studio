@@ -1,4 +1,5 @@
 <script>
+  import {exportSheetPdf} from './sheet-pdf.js';
   import { buildPlanLaminationShop, compilePlanLaminationJob, planPartFileStem, writePlanLaminationDxf,
     writePlanLaminationNc, writePlanLaminationFinishNc, writePlanPressDxf } from './plan-lamination-cam.js';
   import SightMouthDetail from './SightMouthDetail.svelte';
@@ -51,7 +52,7 @@
 <div class="production-view plan-lamination-sheet">
   <div class="production-head"><div><span class="eyebrow">WERKPLAATS · GELAMINEERDE WANG</span><h1>Lamineerblad verdreven trap</h1>
     {#if beam}<p>{model.project.number} · revisie {model.project.revision} · {beam.id} · {label(beam)} · {beam.planLamination.hand>0?'linksom':'rechtsom'} bij oplopen</p>{/if}
-    </div>{#if plan}<button class="action-btn controls" onclick={()=>window.print()}>PDF / afdrukken</button>{/if}</div>
+    </div>{#if plan}<button class="action-btn controls" onclick={()=>exportSheetPdf('Lamineerblad')}>Werkblad als PDF</button>{/if}</div>
   {#if !beam}<p>Kies bij een verdreven kwartslag of halfslag een in plattegrond gelamineerde binnen- of buitenwang.</p>
   {:else}
     <label class="choice controls">Gebogen wang <select value={beam.id} onchange={e=>selectedBeam=e.currentTarget.value}>

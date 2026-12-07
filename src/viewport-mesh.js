@@ -1,4 +1,4 @@
-import earcut from 'earcut';
+import earcut from './triangulate-plan.js';
 import { pocketedFace,boardFaceOutline } from './viewport-pockets.js';
 import { pointOnHousingFrame } from './housings.js';
 

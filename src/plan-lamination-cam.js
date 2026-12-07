@@ -1,4 +1,6 @@
-import Drawing from 'dxf-writer';
+import { hasPocketCamCore, pocketCam } from './pocket-core.js';
+import { machiningProgram, variableDepthProgram } from './machining-program.js';
+import Drawing from './workshop-dxf.js';
 import { profileBounds, compileLaminationJob } from './lamination-cam.js';
 import { cncIdentifier } from './housing-cam.js';
 import { planFullPocket } from './full-contour-cam.js';
@@ -146,6 +148,9 @@ export function compilePlanLaminationJob(part,settings={},metadata={}) {
 // return to the inset path. No round cutter disk ever crosses a sight line.
 function compileVisibleFinish(part,{cam,stock}) {
   const includedAngleDeg=part.visibleFinish.includedAngleDeg;
+  if (hasPocketCamCore()) return pocketCam({kind:'visibleFinish',angle:includedAngleDeg,
+    thickness:part.thickness,cam:{breakthrough:cam.breakthrough,stepDown:cam.stepDown},stock,
+    pockets:part.pockets.map(({id,contour,through,visibleFinish})=>({id,contour,through,visibleFinish}))});
   if(![90,120].includes(includedAngleDeg) || !part.pockets.length ||
       part.pockets.some(p=>p.visibleFinish?.includedAngleDeg!==includedAngleDeg || !p.through))
     throw new Error('Alle vensters in deze opspanning vragen dezelfde scherpe V-punt en een doorlopende snede.');
@@ -254,6 +259,10 @@ export function writePlanLaminationFinishNc(job) {
     '(Verify actual ply thickness. Secure all isolated plugs, ply and waste on the spoilboard. No holding tabs.)',
     '(After these cuts keep the same setup for operation 2 with the straight end mill.)',
     'G21 G17 G90 G94 G97 G40 G49 G80 G61.1 G54','G0 Z'+f(cam.safeZ),'M3 S'+f(cam.spindleSpeed)];
+  const nativeProgram = variableDepthProgram(lines, cam, v, v.operations.map(({id, path}) => ({
+    id: cncIdentifier(id), path
+  })), f);
+  if (nativeProgram !== undefined) return nativeProgram;
   for(const op of v.operations) {
     lines.push('(V window '+cncIdentifier(op.id)+')');
     for(let i=1;i<=v.passes;i++) {
@@ -300,19 +309,10 @@ export function writePlanLaminationNc(job) {
   if(job.visibleFinish) lines.push('(Operation 2. First run the matching V-window program. Keep visible side DOWN and XY datum. Touch off end mill Z0 on back.)');
   else if(part.key==='lamella') lines.push('(Unformed ply. Stair-facing surface UP. X+ uphill on blank chord. Pockets first, net profile last.)');
   else lines.push('(Horizontal setup. Machine X and Y parallel to project X and Y. Stack bottom at Z'+f(part.z0)+' mm.)');
-  lines.push('G21 G17 G90 G94 G97 G40 G49 G80 G61 G54','G0 Z'+f(cam.safeZ),'M3 S'+f(cam.spindleSpeed));
-  const cut=(points,start,levels)=>{
-    const moves=points.map((p,i)=>'G1 '+xy(p)+(i===0?' F'+f(cam.cutFeed):''));
-    for(const z of levels) lines.push('G0 Z'+f(cam.safeZ),'G0 '+xy(start),'G1 Z'+f(z)+' F'+f(cam.plungeFeed),...moves);
-  };
-  for(const pocket of job.pockets) {
-    lines.push('(Pocket '+cncIdentifier(pocket.id)+' depth '+f(pocket.depth)+' mm)');
-    cut([...pocket.raster.slice(1),...pocket.finish],pocket.raster[0],pocket.levels);
-  }
-  lines.push('(Outside profile '+cncIdentifier(part.id)+')');
-  cut(job.path.slice(1),job.path[0],job.levels);
-  lines.push('G0 Z'+f(cam.safeZ),'M5','M2');
-  return lines.join('\n')+'\n';
+  const blocks=job.pockets.map(p=>({caption:'(Pocket '+cncIdentifier(p.id)+' depth '+f(p.depth)+' mm)',
+    start:p.raster[0],moves:[...p.raster.slice(1),...p.finish],levels:p.levels}));
+  blocks.push({caption:'(Outside profile '+cncIdentifier(part.id)+')',start:job.path[0],moves:job.path.slice(1),levels:job.levels});
+  return machiningProgram(lines,cam,blocks,f);
 }
 
 function layer(d,name,color) {d.addLayer(name,color,'CONTINUOUS');d.setActiveLayer(name);}

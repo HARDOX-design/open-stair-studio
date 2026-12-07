@@ -1,5 +1,7 @@
 // Constitutive constants for the individually bending, equal glass plies.
 export const E = 70000, nu = .23, shearFactor = 5/6;
+export let glassCore;
+export function registerGlassCore(core) { glassCore = core; }
 const signs = [[-1,-1],[1,-1],[1,1],[-1,1]];
 const gauss = [-1/Math.sqrt(3),1/Math.sqrt(3)];
 
@@ -19,6 +21,7 @@ function derivatives(dx,dy,xi,eta) {
 }
 
 export function plateElementStiffness(dx,dy,p) {
+  if (glassCore) return glassCore.glass_element(dx,dy,p.plies,p.ply);
   const flex=p.plies*E*p.ply**3/(12*(1-nu**2));
   const transverse=p.plies*shearFactor*E*p.ply/(2*(1+nu));
   const k=new Float64Array(144);

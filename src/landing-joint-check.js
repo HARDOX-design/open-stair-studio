@@ -1,3 +1,6 @@
+let calculate;
+export function registerLandingResistanceCore(fn) { calculate = fn; }
+
 // Preliminary equal-share demand for the four landing-frame joints. This is
 // not a Eurocode timber joint design or a host-anchor verification.
 export function checkLandingJoints(model,geometry) {
@@ -31,6 +34,19 @@ export function checkLandingJoints(model,geometry) {
   const validLoads=Number.isFinite(areaM2)&&areaM2>0&&[areaLoad,pointLoad,permanentLoad].every(Number.isFinite)
     &&areaLoad>0&&pointLoad>0&&permanentLoad>=0;
   if(!Number.isFinite(areaM2)||areaM2<=0)reasons.push('De bordesoppervlakte moet positief en eindig zijn.');
+  const members=(geometry.landingFrame??[]).map(({id,length,width,thickness})=>({id,length,width,thickness}));
+  for (const member of members) {
+    if(![member.length,member.width,member.thickness].every(v=>Number.isFinite(v)&&v>0))
+      reasons.push(`Randligger ${member.id} heeft geen geldige doorsnede of overspanning.`);
+  }
+  const input={members,screwsPerJoint,areaM2,areaLoad,pointLoad,permanentLoad,gammaG,gammaQ,declaredRd,elasticModulus,bendingRd,deflectionRatio};
+  const {over,...results}=calculate ? calculate(input) : reference(input,validLoads);
+  return {status:over?'over':reasons.length?'open':'within-input',
+    reasons,areaM2,...results,declaredRd,fasteners:fasteners.length,screwsPerJoint,elasticModulus,bendingRd,deflectionRatio,
+    scope:'G + vlaklast en G + puntlast zijn afzonderlijke gevallen; de grootste belasting per toets is maatgevend. De voorlopige verdeling gebruikt vier eenvoudig opgelegde randliggers en een gelijk aandeel per schroef. De elastische doorbuiging gebruikt karakteristieke lasten. Plaatafdracht, excentriciteit, trek, uittrekken, verbindingstijfheid, randafstanden volgens productgoedkeuring en gebouwankers zijn niet getoetst.'};
+}
+
+function reference({members,screwsPerJoint,areaM2,areaLoad,pointLoad,permanentLoad,gammaG,gammaQ,declaredRd,elasticModulus,bendingRd,deflectionRatio},validLoads) {
   const characteristicCases=validLoads?{
     area:(permanentLoad+areaLoad)*areaM2,
     point:permanentLoad*areaM2+pointLoad
@@ -42,14 +58,12 @@ export function checkLandingJoints(model,geometry) {
   const totalLoad=characteristicCases?Math.max(...Object.values(characteristicCases)):null;
   const designLoad=designCases?Math.max(...Object.values(designCases)):null;
   const governingCase=designCases?(designCases.point>designCases.area?'puntlast':'vlaklast'):null;
-  const jointDemand=designLoad===null?null:designLoad/joints.length;
+  const jointDemand=designLoad===null?null:designLoad/screwsPerJoint.length;
   const screwDemand=jointDemand===null||screwsPerJoint.some(count=>count===0)?null:
     jointDemand/Math.min(...screwsPerJoint);
   const utilization=screwDemand===null||!(declaredRd>0&&Number.isFinite(declaredRd))?null:screwDemand/declaredRd;
-  const memberChecks=(geometry.landingFrame??[]).map(member=>{
+  const memberChecks=members.map(member=>{
     const span=member.length;
-    if(![span,member.width,member.thickness].every(v=>Number.isFinite(v)&&v>0))
-      reasons.push(`Randligger ${member.id} heeft geen geldige doorsnede of overspanning.`);
     const qG=validLoads?permanentLoad*areaM2*1000/(4*span):null;
     const qQ=validLoads?areaLoad*areaM2*1000/(4*span):null;
     const p=validLoads?pointLoad*1000/4:null;
@@ -69,8 +83,5 @@ export function checkLandingJoints(model,geometry) {
       deflectionUtilization:deflection==null||!(deflectionLimit>0)?null:deflection/deflectionLimit};
   });
   const over=utilization>1||memberChecks.some(member=>member.bendingUtilization>1||member.deflectionUtilization>1);
-  return {status:over?'over':reasons.length?'open':'within-input',
-    reasons,areaM2,totalLoad,designLoad,governingCase,characteristicCases,designCases,jointDemand,screwDemand,declaredRd,utilization,
-    fasteners:fasteners.length,screwsPerJoint,memberChecks,elasticModulus,bendingRd,deflectionRatio,
-    scope:'G + vlaklast en G + puntlast zijn afzonderlijke gevallen; de grootste belasting per toets is maatgevend. De voorlopige verdeling gebruikt vier eenvoudig opgelegde randliggers en een gelijk aandeel per schroef. De elastische doorbuiging gebruikt karakteristieke lasten. Plaatafdracht, excentriciteit, trek, uittrekken, verbindingstijfheid, randafstanden volgens productgoedkeuring en gebouwankers zijn niet getoetst.'};
+  return {over,memberChecks,totalLoad,designLoad,governingCase,characteristicCases,designCases,jointDemand,screwDemand,utilization};
 }

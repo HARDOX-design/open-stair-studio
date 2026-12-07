@@ -1,3 +1,4 @@
+import {elevationPoints,modelSchedule,scheduleMembers} from './model-assembly.js';
 import { ruleProfiles } from './bbl-profiles.js';
 import { geometryErrors } from './stair-validity.js';
 import { emptyWell } from './stairwell.js';
@@ -36,7 +37,7 @@ export { ruleProfiles } from './bbl-profiles.js';
 export const starterProject = {
   schema: 'https://openaec.foundation/schemas/open-stair-studio/project-0.13.json',
   app: 'Open Stair Studio',
-  version: '2026.50.0',
+  version: '2026.50.1',
   stairEnabled: true,
   stairwell: structuredClone(emptyWell),
   treadCam: { ...defaultTreadCam },
@@ -330,10 +331,14 @@ export function generateStairGeometry(stair, options) {
       Math.min(...landingFrame.flatMap(m=>m.points.map(p=>p.x))) :
       flight.treadCount * going - (Number(stair.nosing) || 0) + rearOffset +
         (floorBoard ? stair.riserThickness : 0);
-    if (rustClosedStringer && !cutLeft && !cutRight) {
+    if (rustClosedStringer) {
       const support=flight.index===0 ? 0 : flight.baseElevation -
         (frameFoot || !rearFixed ? deckDepth : 0);
       for (const side of [-1, 1]) {
+        if (side>0 ? cutLeft : cutRight) {
+          stringers.push(makeCutStringer(stair,flight,side,normal));
+          continue;
+        }
         const raw=rustClosedStringer({stair,flight,side,normal,entry,endStation,support,floorBoard});
         const beam=finishTimberStringer(raw,stair,{foot:flight.index===0,head:flight.index===dimensions.flightCount-1});
         stringers.push(onFrame && flight.index===0 && usesLaminatedSide(stair,side) && !beam.endTreatmentIssue
@@ -437,6 +442,17 @@ export function generateStairGeometry(stair, options) {
   const frameJoint=onFrame ? trimLandingForStringers(landings[0],stringers,landingFrame) : null;
   const { planBox, footprint, isoFaces } = buildStairViews({ treads, landings, stringers }, width, options);
 
+  const schedule=modelSchedule ? modelSchedule({treads:scheduleMembers(treads),beams:scheduleMembers(stringers),
+    landings:scheduleMembers(landings),frame:scheduleMembers(landingFrame),labels:dimensions.flights.map(f=>f.label),
+    tread:{id:`${stair.mark}-TD`,length:physicalRun,width:treadWidth,thickness}}) :
+    standardSchedule(stair,dimensions,treads,landings,landingFrame,stringers,physicalRun,treadWidth,thickness);
+  const {parts,volume,blankVolume}=schedule;
+  return { dimensions, flights: dimensions.flights, treads, stringers, landings,
+    landingFrame, landingJoints, landingFasteners, landingConnections:frameJoint?.connections??[],
+    landingNotchesValid:frameJoint?.usable??true, planBox, footprint, isoFaces, parts, volume, blankVolume };
+}
+
+function standardSchedule(stair,dimensions,treads,landings,landingFrame,stringers,physicalRun,treadWidth,thickness) {
   const parts = [
     { id: `${stair.mark}-TD`, name: 'Trede · rechthoekig', quantity: treads.length,
       length: physicalRun, width: treadWidth, thickness,
@@ -454,9 +470,7 @@ export function generateStairGeometry(stair, options) {
   const volume = parts.reduce((sum, part) => sum + part.volume, 0);
   const blankVolume = volume + [...stringers,...landings].reduce((sum, beam) => sum +
     Math.max(0, (beam.blankVolume ?? beam.volume) - beam.volume), 0);
-  return { dimensions, flights: dimensions.flights, treads, stringers, landings,
-    landingFrame, landingJoints, landingFasteners, landingConnections:frameJoint?.connections??[],
-    landingNotchesValid:frameJoint?.usable??true, planBox, footprint, isoFaces, parts, volume, blankVolume };
+  return {parts,volume,blankVolume};
 }
 
 export function calculateEstimate(geometry, estimate = starterProject.estimate, cncAllowance = 0) {
@@ -619,6 +633,14 @@ export function inspectStair(model, geometry) {
 }
 
 export function elevationPath(stair, width = 820, height = 520, d = deriveStair(stair)) {
+  if (elevationPoints && Number.isFinite(Number(stair.floorHeight)) && Number.isFinite(Number(stair.going))) {
+    const points = elevationPoints({
+      width, height, floorHeight: Number(stair.floorHeight), going: Number(stair.going),
+      totalRun: d.totalRun, flightCount: d.flightCount, landingTravel: d.landingTravel,
+      stations: d.walklineStations, flights: d.flights
+    });
+    return points.map(([x, y], i) => `${i ? 'L' : 'M'} ${x} ${y}`).join(' ');
+  }
   const pad = { left: 105, right: 132, top: 105, bottom: 110 };
   const sx = (width - pad.left - pad.right) / Math.max(d.totalRun, 1);
   const sy = (height - pad.top - pad.bottom) / Math.max(Number(stair.floorHeight), 1);

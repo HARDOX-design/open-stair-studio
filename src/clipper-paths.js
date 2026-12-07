@@ -1,24 +1,44 @@
+import { integerBoolean } from './contour-boolean.js';
 import ClipperLib from 'clipper-lib';
 
 // One working grid for both the sawn outline and its cutter compensation.
 const scale=1e5;
-export const integerPath=points=>points.map(p=>({X:Math.round(p.x*scale),Y:Math.round(p.y*scale)}));
-export const millimetres=path=>path.map(p=>({x:p.X/scale,y:p.Y/scale}));
-export const ccw=path=>ClipperLib.Clipper.Orientation(path)?path:[...path].reverse();
+let grid, winding, compensated, lineRange;
+export function registerContourGridCore(convert, orientation, profile, range) {
+  grid=convert; winding=orientation; compensated=profile; lineRange=range;
+}
+const packed=(points,x,y)=>points.flatMap(p=>[p[x],p[y]]);
+export function integerPath(points) {
+  if (!grid) return points.map(p=>({X:Math.round(p.x*scale),Y:Math.round(p.y*scale)}));
+  const v=grid(packed(points,'x','y'),true);
+  return points.map((_,i)=>({X:v[2*i],Y:v[2*i+1]}));
+}
+export function millimetres(path) {
+  if (!grid) return path.map(p=>({x:p.X/scale,y:p.Y/scale}));
+  const v=grid(packed(path,'X','Y'),false);
+  return path.map((_,i)=>({x:v[2*i],y:v[2*i+1]}));
+}
+export const isCcw=path=>winding ? winding(packed(path,'X','Y')) : ClipperLib.Clipper.Orientation(path);
+export const ccw=path=>isCcw(path)?path:[...path].reverse();
 export const CT=ClipperLib.ClipType;
 
 export function combine(subject,other,operation) {
-  const clip=new ClipperLib.Clipper(),result=[];
-  clip.AddPaths(subject,ClipperLib.PolyType.ptSubject,true);
-  clip.AddPaths(other,ClipperLib.PolyType.ptClip,true);
-  clip.Execute(operation,result,ClipperLib.PolyFillType.pftNonZero,ClipperLib.PolyFillType.pftNonZero);
-  return result;
+  const op=['intersection','union','difference','xor'][operation];
+  return integerBoolean({paths:subject,other,op},()=>{
+    const clip=new ClipperLib.Clipper(),result=[];
+    clip.AddPaths(subject,ClipperLib.PolyType.ptSubject,true);
+    clip.AddPaths(other,ClipperLib.PolyType.ptClip,true);
+    clip.Execute(operation,result,ClipperLib.PolyFillType.pftNonZero,ClipperLib.PolyFillType.pftNonZero);
+    return result;
+  });
 }
 export function offset(paths,mm) {
-  const tool=new ClipperLib.ClipperOffset(),result=[];
-  tool.AddPaths(paths,ClipperLib.JoinType.jtMiter,ClipperLib.EndType.etClosedPolygon);
-  tool.Execute(result,mm*scale);
-  return result;
+  return integerBoolean({paths,delta:mm*scale},()=>{
+    const tool=new ClipperLib.ClipperOffset(),result=[];
+    tool.AddPaths(paths,ClipperLib.JoinType.jtMiter,ClipperLib.EndType.etClosedPolygon);
+    tool.Execute(result,mm*scale);
+    return result;
+  });
 }
 
 // Interval of a line inside an inset, monotone cheek profile. Curved cheeks
@@ -26,6 +46,10 @@ export function offset(paths,mm) {
 // discard sound wood well away from the tangent's actual station.
 export function insetLineRange(polygon,origin,direction,margin) {
   const rings=margin>0 ? offset([ccw(integerPath(polygon))],-margin).map(millimetres) : [polygon];
+  if (lineRange) {
+    const hits=lineRange(rings.flatMap(ring=>packed(ring,'x','y')),rings.map(r=>r.length),origin.x,origin.y,direction.x,direction.y);
+    return hits.length===2 ? Array.from(hits) : null;
+  }
   const hits=[];
   for(const ring of rings) for(const [i,p] of ring.entries()) {
     const q=ring[(i+1)%ring.length];
@@ -50,15 +74,26 @@ export function compensatedProfilePath(contour,radius,reliefCentres=[],maxCorner
   // Rounded offset joins preserve sharp external corners without dogbones
   // in the nominal pressure faces. Clipper rounds the number of arc
   // subdivisions. Allow for its longer closing chord and NC rounding.
-  const off=new ClipperLib.ClipperOffset(2,.0005*scale),paths=[];
+
   // Rounding a long run of collinear vertices to the integer grid can
   // create alternating microscopic reflex corners. ClipperOffset may
   // generate a full tool-radius spike back into the board at such a point.
-  const clean=ClipperLib.Clipper.CleanPolygon(integerPath(contour),.0002*scale);
-  off.AddPath(ccw(clean),ClipperLib.JoinType.jtRound,ClipperLib.EndType.etClosedPolygon);
-  off.Execute(paths,(radius+.002)*scale);
+  const nominal=integerPath(contour);
+  const paths=integerBoolean({paths:[nominal],delta:(radius+.002)*scale,round:true},()=>{
+    const clean=ClipperLib.Clipper.CleanPolygon(nominal,.0002*scale);
+    const off=new ClipperLib.ClipperOffset(2,.0005*scale),result=[];
+    off.AddPath(ccw(clean),ClipperLib.JoinType.jtRound,ClipperLib.EndType.etClosedPolygon);
+    off.Execute(result,(radius+.002)*scale);
+    return result;
+  });
   if(paths.length!==1) throw new Error('De freesbaan vormt geen enkele gesloten contour.');
   const loop=millimetres(paths[0]);
+  if (compensated) {
+    let vertices;
+    try { vertices=compensated(packed(contour,'x','y'),packed(loop,'x','y'),packed(reliefCentres,'x','y'),radius,maxCornerStock); }
+    catch (error) { throw error instanceof Error ? error : new Error(String(error)); }
+    return Array.from({length:vertices.length/2},(_,i)=>({x:vertices[2*i],y:vertices[2*i+1]}));
+  }
   const nearest=p=>Math.min(...loop.map((q,i)=>edgeDistance(p,q,loop[(i+1)%loop.length])),
     ...reliefCentres.map(q=>distance(p,q)));
   for(const [i,p] of contour.entries()) {

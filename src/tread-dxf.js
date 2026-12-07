@@ -1,4 +1,4 @@
-import Drawing from 'dxf-writer';
+import Drawing from './workshop-dxf.js';
 
 export function createTreadDxf(part) {
   const drawing = new Drawing();

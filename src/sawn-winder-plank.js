@@ -1,4 +1,5 @@
-import earcut from 'earcut';
+import {supplierLayout} from './supplier-model.js';
+import earcut from './triangulate-plan.js';
 import {signedMeshVolume} from './components/solids.js';
 
 export function interpolate(pairs,x) {
@@ -45,6 +46,13 @@ export function floorCut(line,level,upper) {
 export function sawnWinderPlank(stair, {role, name, side, number, reverse=false},
     upper,lower,world,shoulderAt,rebate) {
   const thickness=stair.stringerThickness;
+  if(supplierLayout){
+    const beam=supplierLayout({kind:'plank',role,name,side,number,reverse,upper,lower,shoulder:shoulderAt,
+      thickness,rebate,mark:stair.mark,origin:world(0,0,0),along:world(1,0,0),across:world(0,0,1)});
+    if(beam.issue)throw new Error(beam.issue);
+    beam.svgPoints=beam.points.map(p=>p.x.toFixed(2)+','+p.y.toFixed(2)).join(' ');
+    return beam;
+  }
   const shape=[...upper,...reversed(lower)];
   const tail=reverse,tab=shoulderAt!=null;
   const at0=world(0,0,0),at1=world(tail?-1:1,0,0);

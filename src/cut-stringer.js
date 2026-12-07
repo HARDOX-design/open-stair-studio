@@ -1,5 +1,5 @@
-import earcut from 'earcut';
-import Drawing from 'dxf-writer';
+import earcut from './triangulate-plan.js';
+import Drawing from './workshop-dxf.js';
 import { housedRisers, rearFixedRisers, riserPlaneOffset } from './timber-riser.js';
 import { signedMeshVolume } from './components/solids.js';
 
@@ -14,19 +14,7 @@ const area=points=>Math.abs(points.reduce((sum,p,i)=>{
 // A keepboom has horizontal seats under the treads and a sloping underside.
 // stringerDepth is the minimum vertical web below each seat corner.
 export function makeCutStringer(stair,flight,side,normal) {
-  if(rustCutStringerBlank){
-    const raw=rustCutStringerBlank({stair,flight,side,normal});
-    const {section,vertices}=raw,size=section.length;
-    const cap=earcut(section.flatMap(p=>[p.x,p.z]));
-    const faces=[];
-    for(let i=0;i<cap.length;i+=3){
-      faces.push([cap[i],cap[i+1],cap[i+2]]);
-      faces.push([cap[i+2]+size,cap[i+1]+size,cap[i]+size]);
-    }
-    for(let i=0;i<size;i++){const next=(i+1)%size;faces.push([i,next,next+size,i+size]);}
-    if(signedMeshVolume(vertices,faces)<0)for(const face of faces)face.reverse();
-    return {...raw,faces,meshFaces:faces.map(face=>face.map(i=>vertices[i]))};
-  }
+  if(rustCutStringerBlank) return rustCutStringerBlank({stair,flight,side,normal});
   const {rise,baseElevation}=flight;
   const going=Number(stair.going), treadThickness=Number(stair.treadThickness);
   const thickness=Number(stair.stringerThickness), depth=Number(stair.stringerDepth);

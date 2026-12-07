@@ -1,4 +1,6 @@
+import {modelViews} from './model-assembly.js';
 export function buildStairViews({ treads, landings, stringers, newels = [] }, width, { projectIsometric = true } = {}) {
+  if (modelViews) return modelViews(treads,landings,stringers,newels,width,projectIsometric,0);
   const allPlanPoints = [...treads, ...landings, ...stringers, ...newels].flatMap(part => part.points);
   if (!allPlanPoints.length) {
     return { planBox: { x: -100, y: -100, width: 200, height: 200 }, footprint: { x: 0, y: 0, width: 0, depth: 0 }, isoFaces: [] };
@@ -15,6 +17,7 @@ export function buildStairViews({ treads, landings, stringers, newels = [] }, wi
 }
 
 export function projectStair({ treads, landings, stringers, newels = [] }, quarterTurns = 0) {
+  if (modelViews) return modelViews(treads,landings,stringers,newels,0,true,quarterTurns).isoFaces;
   if (!treads.length && !landings.length && !stringers.length && !newels.length) return [];
   const rawFaces = [];
   const cos = [1, 0, -1, 0][quarterTurns], sin = [0, 1, 0, -1][quarterTurns];

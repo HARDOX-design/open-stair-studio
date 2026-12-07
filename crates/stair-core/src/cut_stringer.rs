@@ -17,8 +17,94 @@ fn round3(v: f64) -> f64 {
     (v * 1000.0).round() / 1000.0
 }
 
-/// Keepboom section, sawn blank and stock contour. The JavaScript adapter
-/// triangulates this polygon with earcut to retain existing IFC mesh winding.
+type Xz = (f64, f64);
+
+fn turn(a: Xz, b: Xz, c: Xz) -> f64 {
+    (b.0 - a.0) * (c.1 - b.1) - (b.1 - a.1) * (c.0 - b.0)
+}
+
+fn encloses(a: Xz, b: Xz, c: Xz, p: Xz) -> bool {
+    (c.0 - p.0) * (a.1 - p.1) >= (a.0 - p.0) * (c.1 - p.1)
+        && (a.0 - p.0) * (b.1 - p.1) >= (b.0 - p.0) * (a.1 - p.1)
+        && (b.0 - p.0) * (c.1 - p.1) >= (c.0 - p.0) * (b.1 - p.1)
+}
+
+// The notched section is a single simple ring. Clip ears in perimeter order,
+// starting at the last inserted corner, to preserve existing IFC face indices.
+fn prism_faces(section: &[Value], vertices: &[Value]) -> Result<Vec<Vec<usize>>, String> {
+    let n = section.len();
+    let pts: Vec<_> = section.iter().map(|p| (x(p), z(p))).collect();
+    let area: f64 = pts
+        .iter()
+        .zip(pts.iter().cycle().skip(1))
+        .map(|(p, q)| p.0 * q.1 - q.0 * p.1)
+        .sum();
+    let mut ring: Vec<_> = (0..n).collect();
+    if area < 0.0 {
+        ring.reverse();
+    }
+    let mut faces = Vec::with_capacity(n * 3);
+    let mut at = n - 1;
+    let mut skipped = 0;
+    while ring.len() > 2 {
+        let count = ring.len();
+        let a = ring[(at + count - 1) % count];
+        let b = ring[at];
+        let c = ring[(at + 1) % count];
+        let blocked = turn(pts[a], pts[b], pts[c]) <= 0.0
+            || ring.iter().enumerate().any(|(i, &p)| {
+                p != a
+                    && p != b
+                    && p != c
+                    && pts[a] != pts[p]
+                    && encloses(pts[a], pts[b], pts[c], pts[p])
+                    && turn(
+                        pts[ring[(i + count - 1) % count]],
+                        pts[p],
+                        pts[ring[(i + 1) % count]],
+                    ) <= 0.0
+            });
+        if blocked {
+            skipped += 1;
+            if skipped == count {
+                return Err("De keepboomdoorsnede heeft geen gesloten zaagcontour.".into());
+            }
+            at = (at + 1) % count;
+        } else {
+            faces.push(vec![a, b, c]);
+            faces.push(vec![c + n, b + n, a + n]);
+            ring.remove(at);
+            at %= ring.len();
+            skipped = 0;
+        }
+    }
+    for i in 0..n {
+        let j = (i + 1) % n;
+        faces.push(vec![i, j, j + n, i + n]);
+    }
+    let coords: Vec<_> = vertices
+        .iter()
+        .map(|v| [x(v), number(v, "y"), z(v)])
+        .collect();
+    let mut volume = 0.0;
+    for face in &faces {
+        let [ax, ay, az] = coords[face[0]];
+        for edge in face[1..].windows(2) {
+            let [bx, by, bz] = coords[edge[0]];
+            let [cx, cy, cz] = coords[edge[1]];
+            volume +=
+                ax * (by * cz - bz * cy) + ay * (bz * cx - bx * cz) + az * (bx * cy - by * cx);
+        }
+    }
+    if volume < 0.0 {
+        for face in &mut faces {
+            face.reverse();
+        }
+    }
+    Ok(faces)
+}
+
+/// Keepboom section, triangulated solid, sawn blank and stock contour.
 pub fn cut_stringer_blank(data: &Value) -> Result<Value, String> {
     let stair = &data["stair"];
     let flight = &data["flight"];
@@ -139,6 +225,11 @@ pub fn cut_stringer_blank(data: &Value) -> Result<Value, String> {
         .map(|p| world(p, -thickness / 2.0))
         .chain(section.iter().map(|p| world(p, thickness / 2.0)))
         .collect();
+    let faces = prism_faces(&section, &vertices)?;
+    let mesh: Vec<Vec<&Value>> = faces
+        .iter()
+        .map(|f| f.iter().map(|&i| &vertices[i]).collect())
+        .collect();
     let c = 1.0_f64.hypot(slope);
     let stock: Vec<(f64, f64)> = section
         .iter()
@@ -199,7 +290,7 @@ pub fn cut_stringer_blank(data: &Value) -> Result<Value, String> {
         "name":format!("Keepboom {} · {}",if side>0 {"links"} else {"rechts"},flight["label"].as_str().unwrap_or("")),
         "length":stock_length,"width":stock_width,"thickness":thickness,"volume":area*thickness/1e9,
         "blankVolume":stock_length*stock_width*thickness/1e9,"minWeb":depth,
-        "section":section,"outline":outline,"vertices":vertices,
+        "section":section,"outline":outline,"vertices":vertices,"faces":faces,"meshFaces":mesh,
         "topEdge":[world(&compact[0],0.0),world(compact.last().unwrap(),0.0)],
         "points":points,"svgPoints":svg_points}),
     )

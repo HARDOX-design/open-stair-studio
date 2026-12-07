@@ -47,6 +47,26 @@ def verify(path, settings, cli):
         assert node["path"].replace("-", "") == ifcopenshell.guid.expand(guid)
         product = model.by_guid(guid)
         assert attributes["bsi::ifc::class"]["code"] == product.is_a()
+        source = attributes["openaec::ifc4"]
+        for relation in getattr(product, "IsDefinedBy", ()):
+            if not relation.is_a("IfcRelDefinesByProperties"):
+                continue
+            definition = relation.RelatingPropertyDefinition
+            if definition.is_a("IfcElementQuantity"):
+                quantities = source["quantitySets"][definition.Name]
+                for quantity in definition.Quantities:
+                    result = quantities[quantity.Name]
+                    assert result["type"] == quantity.is_a()
+                    value = next(v for k, v in quantity.get_info().items() if k.endswith("Value"))
+                    assert result["value"] == value, (guid, definition.Name, quantity.Name)
+                    if quantity.Name == "NetVolume" and result["unit"] == "CUBIC_METRE":
+                        assert attributes["bsi::ifc::prop::NetVolume"] == value
+            elif definition.is_a("IfcPropertySet"):
+                properties = source["propertySets"][definition.Name]
+                for item in definition.HasProperties:
+                    if item.is_a("IfcPropertyListValue") and item.ListValues:
+                        assert properties[item.Name]["value"] == [x.wrappedValue for x in item.ListValues]
+                        assert properties[item.Name]["type"].lower() == item.ListValues[0].is_a().lower()
         if "usd::usdgeom::mesh" not in attributes:
             assert not getattr(product, "Representation", None), guid
             continue

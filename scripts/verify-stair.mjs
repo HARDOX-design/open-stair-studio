@@ -1,10 +1,13 @@
 import assert from 'node:assert/strict';
-import { writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import * as IFC from 'web-ifc';
 import { createIfc4WithApi } from '../src/ifc-export-core.js';
 import { generateStairGeometry, inspectStair, stairFamilies, starterProject } from '../src/stair.js';
 
+import {registerRustCore} from '../src/stair-core-register.js';
+
+await registerRustCore(readFileSync(new URL('../src/stair-core-wasm/stair_core_bg.wasm',import.meta.url)));
 const fixtureDirectory = process.argv[2] === '--fixtures' ? process.argv[3] : undefined;
 
 // Signed tetrahedra also check that each face points outwards. Each directed

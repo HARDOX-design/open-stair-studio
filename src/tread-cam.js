@@ -1,3 +1,6 @@
+import { fixture, rectangularStock } from './cnc-fixture.js';
+import { pocketCam } from './pocket-core.js';
+import { profileProgram } from './profile-nc.js';
 import { compensatedProfilePath } from './clipper-paths.js';
 import { camRanges, cncIdentifier, defaultCam, validateCamField } from './housing-cam.js';
 
@@ -67,7 +70,11 @@ function contourOf(points) {
 // stays at least one cutter radius from the tip, including very acute winders.
 function convexJoin(p, before, after, turn, radius) {
   const start = Math.atan2(before.y,before.x);
-  const count = Math.ceil(turn/(Math.PI/4));
+  // A nominal right angle formed by rotated workshop coordinates may be
+  // a few ulps either side of 90 degrees. Keep the same tangent stations.
+  const sectors = turn/(Math.PI/4);
+  const nearest = Math.round(sectors);
+  const count = Math.max(1, Math.abs(sectors-nearest)<1e-12 ? nearest : Math.ceil(sectors));
   const angle = turn/count;
   const points = [shift(p,before,radius)];
   for (let i=0; i<count; i++) {
@@ -170,6 +177,12 @@ function checkShoulder(contour, index, walk, reliefs) {
 // Adjacent circular chords can be shorter than a cutter radius. Offsetting
 // each chord in isolation then walks backwards across the tongue flank.
 function curvedTongueOutline(contour,tongues,radius) {
+  const inputs={contour,tongues,radius};
+  const fitted=pocketCam({kind:'curvedRoots',...inputs});
+  if (fitted) {
+    const path=compensatedProfilePath(contour,radius,fitted.map(r=>r.center));
+    return pocketCam({kind:'curvedTongue',...inputs,roots:fitted,path});
+  }
   const n=contour.length, roots=[];
   for(const tongue of tongues) {
     const points=tongue.points,half=points.length/2;
@@ -256,8 +269,7 @@ function curvedTongueOutline(contour,tongues,radius) {
 }
 
 function planOutline(contour, tongues, radius) {
-  const reliefs = [];
-  const joins = contour.map((corner,i) => {
+  const joins = pocketCam({kind:'treadJoins',contour,tongues,radius}) ?? contour.map((corner,i) => {
     const prev = contour[(i+contour.length-1)%contour.length], next = contour[(i+1)%contour.length];
     const incoming = unit(delta(corner,prev)), outgoing = unit(delta(next,corner));
     const before = right(incoming), after = right(outgoing);
@@ -276,13 +288,16 @@ function planOutline(contour, tongues, radius) {
     const reliefAxis = flank ? (flank.incoming ? before : after) : bisector;
     const center = shift(corner,reliefAxis,radius);
     const relief = { corner,entry,center,radius,pocketId:flank?.pocketId ?? null };
-    reliefs.push(relief);
     return { points:[entry,center,entry], relief, shoulderWalk:flank ? (flank.incoming ? 1 : -1) : 0 };
   });
 
+  const reliefs=joins.flatMap(join=>join.relief ? [join.relief] : []);
   for (const [index,join] of joins.entries()) {
     if (join.shoulderWalk) join.relief.remainingShoulderLength=checkShoulder(contour,index,join.shoulderWalk,reliefs);
   }
+
+  const path = pocketCam({kind:'treadPath',contour,tongues,radius,joins,reliefs});
+  if (path) return {path,reliefs};
 
   const segments = [];
   const segment = (a,b,reliefIndex=-1) => {
@@ -332,7 +347,6 @@ const f = n => Number(n.toFixed(4)).toString();
 // Use the same verified cutter compensation at the shoulders of a sawn
 // stringer tenon as at the square-rooted ends of an individual tread.
 export const relievedStockProfile=(points,radius)=>planOutline(contourOf(points),[],radius).path;
-const xy = p => 'X'+f(p.x)+' Y'+f(p.y);
 
 export function treadFileStem(part, metadata = {}) {
   return [cncIdentifier(metadata.number,32,true),metadata.revision && 'rev-'+cncIdentifier(metadata.revision,16,true),
@@ -351,15 +365,19 @@ export function compileTreadJob(part, settings = defaultTreadCam, metadata = {})
   const radius = toolDiameter/2, totalDepth = part.thickness + breakthrough;
   if (fluteLength < totalDepth) throw new Error('De snijlengte is te kort voor de trededikte plus de doorsteek.');
   if (plungeFeed > cutFeed || stepDown > fluteLength) throw new Error('Controleer de insteekvoeding en de diepte per gang.');
-  const stock = { length:part.length+2*stockMargin, width:part.width+2*stockMargin, thickness:part.thickness, margin:stockMargin };
+  const stock = rectangularStock(part.length,part.width,part.thickness,stockMargin);
   const offset = { x:stockMargin, y:stockMargin };
   const place = p => ({x:p.x+offset.x,y:p.y+offset.y});
-  const contour = contourOf(part.contour).map(place);
-  if (contour.some(p => p.x < stockMargin-EPS || p.y < stockMargin-EPS ||
+  const net=contourOf(part.contour);
+  const placed=fixture({kind:'placeTread',length:part.length,width:part.width,margin:stockMargin,contour:net,
+    tongues:(part.tongues??[]).map(({points,fullContour})=>({points,fullContour}))});
+  const contour = placed?.contour ?? net.map(place);
+  if (!placed && contour.some(p => p.x < stockMargin-EPS || p.y < stockMargin-EPS ||
       p.x > part.length+stockMargin+EPS || p.y > part.width+stockMargin+EPS)) {
     throw new Error('De contour valt buiten de ruwmaat van het tredeblad.');
   }
-  const tongues = (part.tongues ?? []).map(tongue => {
+  const tongues = (part.tongues ?? []).map((tongue,index) => {
+    if(placed) return {...tongue,points:placed.tongues[index]};
     if (!Array.isArray(tongue.points) || (tongue.fullContour?tongue.points.length<3:tongue.points.length!==4) || !tongue.points.every(finite)) {
       throw new Error('De insteeklip heeft geen bruikbare hoekpunten.');
     }
@@ -378,12 +396,13 @@ export function compileTreadJob(part, settings = defaultTreadCam, metadata = {})
   }
   const passes = Math.ceil(totalDepth/stepDown);
   if (!Array.isArray(part.nose) || part.nose.length !== 2 || !part.nose.every(finite)) throw new Error('De voorrand van de trede ontbreekt.');
-  return { partId:part.id, metadata,parameters,stock,offset,contour,nose:part.nose.map(place),tongues,path,reliefs,totalDepth,
+  const nose=fixture({kind:'placePoints',margin:stockMargin,points:part.nose}) ?? part.nose.map(place);
+  return { partId:part.id, metadata,parameters,stock,offset,contour,nose,tongues,path,reliefs,totalDepth,
     ...(part.windingDistribution ? {windingDistribution:part.windingDistribution} : {}),
     ...(part.newelJoints?.length ? {newelJoints:part.newelJoints} : {}),
     ...(part.riserPockets?.length?{priorGrooves:part.riserPockets.map(p=>({id:p.id,face:p.face,depth:p.depth,riserId:p.riserId}))}:{}),
     ...(part.noseDetail?{secondaryOperation:{feature:'upperNosing',kind:part.noseDetail.kind,sizeMm:part.noseDetail.sizeMm,
-      section:part.noseDetail.section,edge:part.nose.map(place),instruction:part.noseDetail.operation,includedInProgram:false}}:{}),
+      section:part.noseDetail.section,edge:nose,instruction:part.noseDetail.operation,includedInProgram:false}}:{}),
     levels:Array.from({length:passes},(_,i)=>-Number(((i+1)*totalDepth/passes).toFixed(4))),
     fileStem:treadFileStem(part,metadata), boardFrame:part.boardFrame ?? null };
 }
@@ -398,7 +417,6 @@ export function writeTreadLinuxCnc(job) {
     '(Centre-cut end mill D'+f(cam.toolDiameter)+' mm. Flute '+f(cam.fluteLength)+' mm. Tool length offset OFF. No G52/G92 offsets.)',
     '(Spoilboard. Secure tread and offcut independently for the entire through cut. No tabs.)'
   ];
-  const contourBlocks = path.slice(1).map((p,i)=>'G1 '+xy(p)+(i === 0 ? ' F'+f(cam.cutFeed) : ''));
   if (job.windingDistribution) {
     const {quarter,index,frontOffsetMm,backOffsetMm} = job.windingDistribution;
     lines.push('(Winder '+quarter+' quarter, tread '+index+'. Riser line offsets front '+f(frontOffsetMm)+' / back '+f(backOffsetMm)+' mm.)');
@@ -415,17 +433,7 @@ export function writeTreadLinuxCnc(job) {
       (op.kind==='round'?'roundover R':'45 degree chamfer ')+f(op.sizeMm)+' mm. '+
       (job.tongues.some(t=>t.fullContour)?'Continue profile across the full tread heads.':'Keep tongues full thickness.')+')');
   }
-  const reuse = path.length * levels.length > 100000;
-  if (reuse) lines.push('o1000 sub', ...contourBlocks, 'o1000 endsub');
-  lines.push('G21 G17 G90 G94 G97 G40 G49 G80 G61 G54','G0 Z'+f(cam.safeZ),'M3 S'+f(cam.spindleSpeed));
-  lines.push('G0 '+xy(path[0]));
-  for (const z of levels) {
-    lines.push('G1 Z'+f(z)+' F'+f(cam.plungeFeed));
-    if (reuse) lines.push('o1000 call');
-    else lines.push(...contourBlocks);
-  }
-  lines.push('G0 Z'+f(cam.safeZ),'M5','M2');
-  return lines.join('\n')+'\n';
+  return profileProgram(lines, cam, path, levels, [], true);
 }
 
 export function writeTreadCamJson(job, fit = null) {

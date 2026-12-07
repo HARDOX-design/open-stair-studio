@@ -1,3 +1,4 @@
+import { validateComponent } from '../component-validation.js';
 import { ironFields, buildIronPanels } from './nouveau-iron.js';
 import { nouveauPoint, nouveauPlanFields } from './nouveau-plan.js';
 import { prism } from './solids.js';
@@ -25,7 +26,10 @@ export const nouveau=component('nouveau','Art-nouveautrap',[
   choice('motif','Hekwerkmotief',[['leaf','Bladranken'],['scroll','Voluten']])
 ],(p,add,metric)=>{
   const count=p.risers-1,rise=p.height/p.risers;
-  if (rise<=40) return [{level:'error',text:'De optrede moet groter zijn dan de tredeplaatdikte van 40 mm.'}];
+  if (validateComponent) {
+    const issues = validateComponent({op:'build', kind:'nouveau', raw:p, measured:{rise}});
+    if (issues.length) return issues;
+  } else if (rise<=40) return [{level:'error',text:'De optrede moet groter zijn dan de tredeplaatdikte van 40 mm.'}];
   const point=nouveauPoint(p);
   for(let i=0;i<count;i++){
     const z=(i+1)*rise, edge=(r)=>Array.from({length:7},(_,k)=>point(i+k/6,r,z));

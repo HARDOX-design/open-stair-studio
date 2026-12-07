@@ -2,6 +2,8 @@ import { boundsOf } from './solids.js';
 
 // Geometry in mm, forces in N, stresses in N/mm². Convert only at input/output.
 const E=210000;
+let steelCore;
+export function registerSteelCore(core) { steelCore = core; }
 const number=(key,label,value,max,unit,min=0,step=.01,group='Constructie')=>
   ({key,label,default:value,min,max,unit,step,type:'number',group});
 const reference=(key,label,group)=>({key,label,type:'text',default:'',maxLength:160,group});
@@ -49,6 +51,11 @@ export function foldedSection(depth,t){
 // member axis. P and Gsingle move to the adverse station for each effect.
 export function steelBeam(p,L,section,qG,qQ,P,Gsingle=0,cos=1) {
   const {I,W}=section,g=p.designGammaG,q=p.designGammaQ;
+  if (steelCore) {
+    const [M,stress,delta,reaction,permanentReaction,areaReaction,pointReaction,capacity] =
+      steelCore.steel_beam(L,I,W,qG,qQ,P,Gsingle,cos,g,q,p.designLimit);
+    return {M,stress,delta,reaction,permanentReaction,areaReaction,pointReaction,capacity};
+  }
   const permanent=qG*L**2/8+Gsingle*L/4;
   const variable=Math.max(qQ*L**2/8,P*L/4);
   const M=cos*(g*permanent+q*variable);
@@ -63,6 +70,12 @@ export function steelBeam(p,L,section,qG,qQ,P,Gsingle=0,cos=1) {
 // an object's weight at its mesh centroid preserves reactions and conservatively
 // bounds positive bending/deflection (their influence lines are concave).
 function stringerResponse(p,L,cos,section,loads) {
+  if (steelCore) {
+    const [stress,delta,capacity,bottomG,bottomQ,topG,topQ] = steelCore.steel_stringer(
+      L,cos,section.I,section.W,p.designP*1000,p.designGammaG,p.designGammaQ,p.designLimit,
+      Float64Array.from(loads.flatMap(load => [load.x,load.G,load.Q])));
+    return {stress,delta,capacity,bottom:{G:bottomG,Q:bottomQ},top:{G:topG,Q:topQ}};
+  }
   const ordered=loads.slice().sort((a,b)=>a.x-b.x);
   const left=(key)=>sum(ordered,v=>v[key]*(L-v.x)/L);
   const right=(key)=>sum(ordered,v=>v[key]*v.x/L);
@@ -181,8 +194,6 @@ export function calculateSteel(p,parts,stations) {
     for(const side of ['L','R']) {
       const treadIds=ids(treads),wang=name+'-wang-'+side,voet=name+'-voet-'+side,kop=name+'-kopplaat-'+side;
       const cleats=items.filter(v=>v.role==='treadCleat'&&v.id.endsWith(side));
-      const seatV=(p.designGammaG*(totalTread/2+weight([cleats[0]]))+
-        p.designGammaQ*Math.max(p.designQ*p.going*p.width/2000,p.designP*1000))/1000;
       const guard=items.filter(v=>v.id.startsWith(name+'-hek-'+side+'-'));
       // Each tread transfers half its dead load to each side. The point load
       // can lie immediately over a single stringer. Keep the individual rail.
@@ -205,12 +216,22 @@ export function calculateSteel(p,parts,stations) {
       const stability=spec(p.steelStabilityBasis)&&p.steelBracingPitch>0&&p.steelBracingPitch<=L;
       check(wang+'-kip','Plaatwang '+name+' '+side+' · kipweerstand','UGT',response.stress*section.W/1e6,p.steelBucklingMRd,'kNm',
         'Projectweerstand voor getekende plaatwang bij zijdelings gesteunde lengte '+p.steelBracingPitch+' mm; onderbouw werkelijk steunpunt, torsiebeperking en verbinding.',[wang],model&&stability&&solidStringer);
-      const verticalV=Math.max(...['bottom','top'].map(key=>p.designGammaG*response[key].G+
-        p.designGammaQ*Math.max(response[key].Q,p.designP*1000)));
       const area=p.stringerThickness*p.stringerDepth*cos;
-      const normal=verticalV*Math.sqrt(1-cos*cos)/area,tau=1.5*verticalV*cos/area;
+      const [seatV,bottomV,topV,combinedStress]=steelCore
+        ? steelCore.steel_connection(totalTread,weight([cleats[0]]),p.going*p.width,p.designQ,
+            p.designP*1000,p.designGammaG,p.designGammaQ,response.bottom.G,response.bottom.Q,
+            response.top.G,response.top.Q,cos,area,response.stress)
+        : referenceConnection();
+      function referenceConnection() {
+        const seatV=(p.designGammaG*(totalTread/2+weight([cleats[0]]))+
+          p.designGammaQ*Math.max(p.designQ*p.going*p.width/2000,p.designP*1000))/1000;
+        const reaction=end=>p.designGammaG*end.G+p.designGammaQ*Math.max(end.Q,p.designP*1000);
+        const bottom=reaction(response.bottom),top=reaction(response.top),verticalV=Math.max(bottom,top);
+        const normal=verticalV*Math.sqrt(1-cos*cos)/area,tau=1.5*verticalV*cos/area;
+        return [seatV,bottom/1000,top/1000,Math.hypot(response.stress+normal,Math.sqrt(3)*tau)];
+      }
       check(wang+'-doorsnede','Plaatwang '+name+' '+side+' · N/M/V','UGT',
-        model?Math.hypot(response.stress+normal,Math.sqrt(3)*tau):null,stressLimit(p.stringerThickness),'N/mm²',
+        model?combinedStress:null,stressLimit(p.stringerThickness),'N/mm²',
         'Omhullende elastische vergelijkspanning op de volle rechthoek. Verticale reacties, één horizontaal vrije oplegging. σ = |M|/W + |N|/A; τ = 1,5 |V|/A. Open driehoekframe vereist een eigen doorsnedemodel.',[wang],model&&solidStringer);
       unresolved(wang+'-stabiliteit','Wang '+side+' · stabiliteit en voetdoorsnede',
         'Kip, knik onder normaalkracht, torsie en lijf bij de uitgekepte voet vereisen de zijdelingse steunpunten en het uitvoeringsdetail.',[wang,voet,kop]);
@@ -225,9 +246,8 @@ export function calculateSteel(p,parts,stations) {
       const interfaces=[[voet,'Wangvoet',p.steelFootRd,index===0?[]:[chair,...adjacentBeams(chair,'keerbordes')]],
         [kop,'Wangkop',p.steelHeadRd,adjacentBeams(kop,loadedPlatform)]];
       for(const [id,label,rd,others] of interfaces) {
-        const end=response[id===voet?'bottom':'top'];
-        const reaction=p.designGammaG*end.G+p.designGammaQ*Math.max(end.Q,p.designP*1000);
-        const linked=[id,wang,...others],checkId=check(id+'-reactie',label+' '+name+' '+side,'UGT',model?reaction/1000:null,rd,'kN',
+        const reaction=id===voet?bottomV:topV;
+        const linked=[id,wang,...others],checkId=check(id+'-reactie',label+' '+name+' '+side,'UGT',model?reaction:null,rd,'kN',
           'Verticale eindreactie incl. randpuntlast. Rd geldt voor volledige oplegging met las, plaat en excentriciteit.',linked,model&&detail);
         const fasteners=ids(byPrefix(id).filter(v=>v.role==='floorAnchor'));
         connection(id,label+' '+side,[...linked,...fasteners],[id,...fasteners],[checkId,...(fasteners.length?[id+'-anker-trek',id+'-anker-afschuiving',id+'-ankers']:[])],
@@ -283,8 +303,15 @@ export function calculateSteel(p,parts,stations) {
     // Conservative single-effective-anchor tension/shear. No favourable
     // compression, friction or beneficial shear sharing. Torsion uses nearest
     // opposite row. Requires verified rigid base/contact load path.
-    const N=p.steelBaseN+1000*(p.steelBaseMx/sy+p.steelBaseMy/sx);
-    const V=p.steelBaseV+1000*p.steelBaseMz/Math.min(sx,sy);
+    const [N,V,interaction]=steelCore
+      ? steelCore.steel_anchor(p.steelBaseN,p.steelBaseV,p.steelBaseMx,p.steelBaseMy,p.steelBaseMz,
+          sx,sy,p.steelAnchorNRd,p.steelAnchorVRd)
+      : referenceAnchor();
+    function referenceAnchor() {
+      const N=p.steelBaseN+1000*(p.steelBaseMx/sy+p.steelBaseMy/sx);
+      const V=p.steelBaseV+1000*p.steelBaseMz/Math.min(sx,sy);
+      return [N,V,N/p.steelAnchorNRd+V/p.steelAnchorVRd];
+    }
     const anchorBasis=spec(p.steelAnchorBasis)&&p.steelBaseActions==='envelope',linked=[id,...fasteners];
     const design=model&&anchorBasis;
     check(id+'-anker-trek','Ankertrek '+id,'UGT',anchorBasis?N:null,p.steelAnchorNRd,'kN',
@@ -292,7 +319,7 @@ export function calculateSteel(p,parts,stations) {
     check(id+'-anker-afschuiving','Ankerafschuiving '+id,'UGT',anchorBasis?V:null,p.steelAnchorVRd,'kN',
       'Volledige V op één effectief anker, vermeerderd met |Mz|/min(sx,sy).',linked,design);
     check(id+'-ankers','Vloerverankering '+id,'UGT',anchorBasis&&p.steelAnchorNRd>0&&p.steelAnchorVRd>0?
-      N/p.steelAnchorNRd+V/p.steelAnchorVRd:null,1,'–',
+      interaction:null,1,'–',
       'M12, h='+p.steelEmbed+' mm. Lineaire interactie. Projectbasis vereist voor groep, componentdikte, randafstanden, betonscheur, ondergieting, plaat/prying en de uitwendige voetlasten.',linked,design);
   }
   const stabilityParts=parts.filter(v=>['landingBeam','column','basePlate'].includes(v.role)).map(v=>v.id);

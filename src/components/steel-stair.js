@@ -1,4 +1,5 @@
-import earcut from 'earcut';
+import { validateComponent } from '../component-validation.js';
+import earcut from '../triangulate-plan.js';
 import { box, prism } from './solids.js';
 import { steelDesignFields, calculateSteel } from './steel-design.js';
 
@@ -184,12 +185,16 @@ function builder(defs,isEscape) {
   return (parameters={})=>{
     const p={height:2880,...defaults,...parameters};
     const parts=[],issues=[],metrics=[],guides=[],stations=new Map(),result={parts,issues,metrics,guides};
-    for(const f of defs) {
-      const v=p[f.key];
-      if(f.type==='select'?!f.options.some(([k])=>k===v):f.type==='text'?typeof v!=='string'||v.length>f.maxLength:!Number.isFinite(v)||(f.step===1&&!Number.isInteger(v))||v<f.min||v>f.max)
-        issues.push({level:'error',text:'Ongeldige invoer voor '+f.label+'.'});
+    if (validateComponent) {
+      issues.push(...validateComponent({op: 'build', kind: isEscape ? 'escape' : 'steel', raw: p}));
+    } else {
+      for(const f of defs) {
+        const v=p[f.key];
+        if(f.type==='select'?!f.options.some(([k])=>k===v):f.type==='text'?typeof v!=='string'||v.length>f.maxLength:!Number.isFinite(v)||(f.step===1&&!Number.isInteger(v))||v<f.min||v>f.max)
+          issues.push({level:'error',text:'Ongeldige invoer voor '+f.label+'.'});
+      }
+      if(!Number.isFinite(p.height)||p.height<=0||p.height>10000) issues.push({level:'error',text:'Controleer de verdiepingshoogte.'});
     }
-    if(!Number.isFinite(p.height)||p.height<=0||p.height>10000) issues.push({level:'error',text:'Controleer de verdiepingshoogte.'});
     const rise=p.height/p.risers,grated=p.treadType==='grating',deck=grated?p.gratingDepth:35;
     function openFrameShape(count) {
       const run=(count-1)*p.going,web=Math.max(40,p.stringerThickness*5),foot=10;
@@ -203,13 +208,17 @@ function builder(defs,isEscape) {
         outer:[[0,foot],[run,foot],[run,count*rise],[0,rise]],
         hole:[[apex,base],[right,top(right)-clearance],[right,base]]};
     }
-    if(rise<=deck+50) issues.push({level:'error',text:'Optrede te klein voor de tredeconstructie, opleghoek en voetplaat.'});
-    if(p.stringerStyle==='openFrame'&&p.layout!=='straight')
-      issues.push({level:'error',text:'Het open driehoekframe is voorlopig alleen voor een rechte vlucht beschikbaar.'});
-    if(p.stringerStyle==='openFrame') {
-      const frame=openFrameShape(p.risers);
-      if(!(frame.run>4*frame.web&&frame.right-frame.apex>frame.web&&frame.hole[1][1]>frame.base+frame.web))
-        issues.push({level:'error',text:'Het open driehoekgat past niet naast de volledige tredeopleghoeken en de voetregel.'});
+    if (validateComponent) {
+      issues.push(...validateComponent({op: 'build', kind: isEscape ? 'escape' : 'steel', raw: p, measured: {rise, deck, frame: p.stringerStyle==='openFrame' ? openFrameShape(p.risers) : null}}));
+    } else {
+      if(rise<=deck+50) issues.push({level:'error',text:'Optrede te klein voor de tredeconstructie, opleghoek en voetplaat.'});
+      if(p.stringerStyle==='openFrame'&&p.layout!=='straight')
+        issues.push({level:'error',text:'Het open driehoekframe is voorlopig alleen voor een rechte vlucht beschikbaar.'});
+      if(p.stringerStyle==='openFrame') {
+        const frame=openFrameShape(p.risers);
+        if(!(frame.run>4*frame.web&&frame.right-frame.apex>frame.web&&frame.hole[1][1]>frame.base+frame.web))
+          issues.push({level:'error',text:'Het open driehoekgat past niet naast de volledige tredeopleghoeken en de voetregel.'});
+      }
     }
     if(issues.length) return result;
     const material=p.finish;

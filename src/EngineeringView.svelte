@@ -1,4 +1,6 @@
 <script>
+  import {exportSheetPdf} from './sheet-pdf.js';
+  import { jsonDocument } from './exchange-files.js';
   import { defaultEngineering, engineeringUses, inputUnits, structureTypes, supportTypes } from './engineering.js';
   import EngineeringChecks from './EngineeringChecks.svelte';
 
@@ -25,7 +27,7 @@
       inputUnits,
       dossier
     };
-    downloadFile(file + '.json', JSON.stringify(report, null, 2), 'application/json');
+    downloadFile(file + '.json', jsonDocument(report), 'application/json');
   }
 </script>
 
@@ -54,7 +56,7 @@
   <header class="production-head">
     <div><h1>Engineeringdossier</h1><p>{model.stair.mark} · {model.stair.name} · {model.project.number} · revisie {model.project.revision}</p></div>
     <div class="actions">
-      <button class="action-btn" onclick={() => window.print()}>Dossier als PDF</button>
+      <button class="action-btn" onclick={() => exportSheetPdf('Engineeringdossier')}>Dossier als PDF</button>
       <button class="action-btn" onclick={exportDossier}>Dossier als JSON</button>
     </div>
   </header>

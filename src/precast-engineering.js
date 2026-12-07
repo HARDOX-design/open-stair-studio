@@ -1,7 +1,9 @@
 import { effectiveLiftPlan, liftingInputFields, readLiftPlans } from './precast-plans.js';
-import { localDesignFields, checkLocalSteel } from './precast-local-checks.js';
+import { localDesignFields, checkLocalSteel, registerLocalPrecastCore } from './precast-local-checks.js';
 // Local dimensions in mm, forces in kN, moments in kNm and stresses in N/mm².
 const gravity = 9.81;
+let precastCore;
+export function registerPrecastCore(core) { precastCore = core; registerLocalPrecastCore(core); }
 const num = (group,key,label,value,min,max,unit) => ({group,key,label,default:value,min,max,unit,type:'number',step:'any'});
 const reference = (group,key,label) => ({group,key,label,type:'text',default:'',maxLength:160});
 const loads='Belastingen', steel='Betondoorsnede', bearing='Oplegging en verankering';
@@ -43,6 +45,12 @@ function check(id,label,demand,capacity,unit,note,applicable=true,flagExcess=fal
 // Replacing self-weight by its full resultant at the centroid bounds the sagging moment
 // from above because the influence line for a section is concave in the load position.
 function beam(span, strips, points, movable=0) {
+  if (precastCore) {
+    const [left,right,moment]=precastCore.precast_beam(span,
+      Float64Array.from(strips.flatMap(s=>[s.start,s.end,s.total])),
+      Float64Array.from(points.flatMap(p=>[p.x,p.total])),movable);
+    return {left,right,moment};
+  }
   const total=strips.reduce((s,l)=>s+l.total,0)+points.reduce((s,l)=>s+l.total,0);
   const right=(strips.reduce((s,l)=>s+l.total*(l.start+l.end)/2,0)+points.reduce((s,l)=>s+l.total*l.x,0))/span;
   const left=total-right;
@@ -105,6 +113,10 @@ function landingForces(c,p,flights) {
 }
 
 function momentCapacity(area,width,depth,fyd,fcd) {
+  if (precastCore) {
+    const moment=precastCore.precast_moment(area,width,depth,fyd,fcd);
+    return Number.isFinite(moment)?moment:null;
+  }
   if (![area,width,depth,fyd,fcd].every(positive)) return null;
   const x=area*fyd/(0.8*width*fcd);
   if (x/depth>.45 || (depth-x)*.0035/x<fyd/200000) return null;
@@ -127,10 +139,17 @@ function serviceChecks(c,p,f,parts,checks,metrics) {
   const fyd=p.barYield/p.reinforcementFactor,fcd=p.compressionCoefficient*p.concreteStrength/p.concreteFactor;
   const section=Boolean(f)&&positive(as)&&positive(d.d)&&positive(strengthWidth)&&p.density>=2000&&p.density<=2600;
   const flex=section?momentCapacity(as,strengthWidth,d.d,fyd,fcd):null;
-  const rho=Math.min(.02,as/(strengthWidth*d.d)), k=Math.min(2,1+Math.sqrt(200/d.d));
-  const shear=section?Math.max((.18/p.concreteFactor)*k*Math.cbrt(100*rho*p.concreteStrength),.035*k**1.5*Math.sqrt(p.concreteStrength))*strengthWidth*d.d/1000:null;
-  const fctm=.3*p.concreteStrength**(2/3);
-  const minSteel=Math.max(.26*fctm/p.barYield,.0013)*strengthWidth*d.d;
+  const [shearResistance,minSteel]=precastCore
+    ? precastCore.precast_section(as,strengthWidth,d.d,p.concreteStrength,p.concreteFactor,p.barYield)
+    : referenceSection();
+  const shear=section?shearResistance:null;
+  function referenceSection() {
+    const rho=Math.min(.02,as/(strengthWidth*d.d)), k=Math.min(2,1+Math.sqrt(200/d.d));
+    const shear=Math.max((.18/p.concreteFactor)*k*Math.cbrt(100*rho*p.concreteStrength),.035*k**1.5*Math.sqrt(p.concreteStrength))*strengthWidth*d.d/1000;
+    const fctm=.3*p.concreteStrength**(2/3);
+    const minSteel=Math.max(.26*fctm/p.barYield,.0013)*strengthWidth*d.d;
+    return [shear,minSteel];
+  }
   const geomOk=!d.geometryIssues?.length;
   checks.push(check('flexure','Positief veldmoment',f?.moment,flex,'kNm',flex?
     'Eénrichtingdoorsnede met getekend hoofdstaal in de onderlaag. De benutting van de volledige effectieve breedte bij een puntlast of opgelegde vlucht vereist aantoonbare dwarsverdeling. Controleer ook staafverankering en normaalkracht.':
@@ -151,7 +170,9 @@ function serviceChecks(c,p,f,parts,checks,metrics) {
   checks.push(check('embed','Inbedding van het verbindingsanker',p.requiredEmbed,p.anchorEmbed,'mm',
     'Benodigde inbedding uit de productspecificatie tegenover de gemodelleerde maat. Controleer ook aansluiting en randafstanden.',doc&&positive(p.requiredEmbed),geomOk));
   const resistances=(!p.connectionShear||positive(p.connectionVRd))&&(!p.connectionTension||positive(p.connectionNRd));
-  const interaction=action&&resistances?(p.connectionTension?p.connectionTension/p.connectionNRd:0)+(p.connectionShear?p.connectionShear/p.connectionVRd:0):null;
+  const interaction=precastCore
+    ? precastCore.precast_anchor_interaction(p.connectionTension,p.connectionShear,p.connectionNRd,p.connectionVRd)
+    : action&&resistances?(p.connectionTension?p.connectionTension/p.connectionNRd:0)+(p.connectionShear?p.connectionShear/p.connectionVRd:0):null;
   if(action) metrics.push(metric('Trek per maatgevende verbinding',p.connectionTension,'kN'),metric('Afschuiving per maatgevende verbinding',p.connectionShear,'kN'));
   checks.push(check('restraint','Gecombineerde trek en afschuiving',interaction,1,'–',
     'Lineaire interactie per maatgevende verbinding. Gebruik de voor element én tegenconstructie geldige weerstanden en verificatie van de voorgeschreven interactie. Geef beide ontwerpacties per anker op.',doc&&action&&resistances,geomOk));
@@ -161,6 +182,10 @@ function serviceChecks(c,p,f,parts,checks,metrics) {
 // orientation equals its installation orientation and the side shutters are removed.
 function mouldContact(d) {
   const outline=d.profile??[];
+  if (precastCore) {
+    const [area,x,y]=precastCore.precast_mould_contact(Float64Array.from(outline.flat()),d.width);
+    return {area,x,y};
+  }
   const sign=Math.sign(outline.reduce((s,[x,z],i)=>{const n=outline[(i+1)%outline.length];return s+x*n[1]-n[0]*z;},0));
   let length=0,first=0;
   outline.forEach(([x,z],i)=>{
@@ -176,6 +201,10 @@ function mouldContact(d) {
 // balance beam may split each station reaction only for the explicit equalised case.
 export function liftingShares(points,centre,equalised) {
   if (points?.length!==4) return null;
+  if (precastCore) {
+    const shares=precastCore.precast_lift_shares(Float64Array.from(points.flatMap(p=>[p.x,p.y])),centre.x,centre.y,equalised);
+    return shares.length?Array.from(shares):null;
+  }
   const sorted=[...points].sort((a,b)=>a.x-b.x);
   const rows=[sorted.slice(0,2),sorted.slice(2,4)].map(row=>row.sort((a,b)=>a.y-b.y));
   if(rows.some(([a,b])=>Math.abs(a.x-b.x)>.01||b.y-a.y<=.01)) return null;
@@ -203,6 +232,11 @@ export function liftingShare(points,centre,equalised) {
 // Landings have constant cross-section along Y. Opposite bending faces are checked.
 export function handlingMoments(c,totalLoad) {
   const d=c.detail,flight=c.kind==='flight',ax=flight?'x':'y';
+  if (precastCore) {
+    const moments=precastCore.precast_handling(flight,d.width,Float64Array.from((d.profile??[]).flat()),
+      Float64Array.from(d.liftPoints.map(p=>p[ax])),d.centroid[ax],totalLoad);
+    return moments.length?{sagging:moments[0],hogging:moments[1]}:null;
+  }
   const stations=[...new Set(d.liftPoints.map(pt=>pt[ax]))].sort((a,b)=>a-b);
   if (stations.length!==2 || !positive(stations[1]-stations[0])) return null;
   const [lo,hi]=stations, cg=d.centroid[ax];
@@ -256,20 +290,34 @@ function transportChecks(c,p,parts,checks,metrics) {
   const correct=positive(share)&&!d.geometryIssues?.length&&p.liftingAssembly==='bare'&&vertical;
   const evidence=correct&&hasText(p.riggingReference)&&hasText(p.liftingReference)&&
     positive(p.liftingStrength)&&positive(p.requiredLiftingStrength)&&p.liftingStrength>=p.requiredLiftingStrength;
-  const dynamic=correct?G*p.hoistFactor*share/Math.cos(angle):null;
-  let adhesion=null, stripping=null, stripForces=null;
-  if(p.stripping==='released'){
-    adhesion=0;
-    stripForces=correct?shares.map(v=>G*v/Math.cos(angle)):null;
+  const {dynamic,adhesion,stripping,freeForces,stripForces}=precastCore?rustActions():referenceActions();
+  function rustActions() {
+    const mode=p.stripping==='released'?1:p.stripping==='soffit'?2:0;
+    const values=Array.from(precastCore.precast_lift_actions(
+      Float64Array.from(d.liftPoints.flatMap(p=>[p.x,p.y])),Float64Array.from(correct?shares:[]),
+      G,angle,p.hoistFactor,d.centroid.x,d.centroid.y,p.rigging==='equalised',mode,p.adhesionPressure,
+      contact.area,contact.x,contact.y),value=>Number.isFinite(value)?value:null);
+    return {dynamic:values[0],adhesion:values[1],stripping:values[2],
+      freeForces:values.slice(3,7),stripForces:values.slice(7,11)};
   }
-  if(p.stripping==='soffit'&&positive(p.adhesionPressure)&&positive(contact.area)&&correct){
-    adhesion=p.adhesionPressure*contact.area;
-    const weight=G+adhesion;
-    const resultant={x:(G*d.centroid.x+adhesion*contact.x)/weight,y:(G*d.centroid.y+adhesion*contact.y)/weight};
-    const sharesStrip=liftingShares(d.liftPoints,resultant,p.rigging==='equalised');
-    if(sharesStrip) stripForces=sharesStrip.map(v=>weight*v/Math.cos(angle));
+  function referenceActions() {
+    const dynamic=correct?G*p.hoistFactor*share/Math.cos(angle):null;
+    let adhesion=null, stripping=null, stripForces=null;
+    if(p.stripping==='released'){
+      adhesion=0;
+      stripForces=correct?shares.map(v=>G*v/Math.cos(angle)):null;
+    }
+    if(p.stripping==='soffit'&&positive(p.adhesionPressure)&&positive(contact.area)&&correct){
+      adhesion=p.adhesionPressure*contact.area;
+      const weight=G+adhesion;
+      const resultant={x:(G*d.centroid.x+adhesion*contact.x)/weight,y:(G*d.centroid.y+adhesion*contact.y)/weight};
+      const sharesStrip=liftingShares(d.liftPoints,resultant,p.rigging==='equalised');
+      if(sharesStrip) stripForces=sharesStrip.map(v=>weight*v/Math.cos(angle));
+    }
+    if(stripForces) stripping=Math.max(...stripForces);
+    return {dynamic,adhesion,stripping,stripForces,
+      freeForces:correct?shares.map(v=>G*p.hoistFactor*v/Math.cos(angle)):null};
   }
-  if(stripForces) stripping=Math.max(...stripForces);
   checks.push(check('hoistStrength','Betonsterkte op hijsmoment',p.requiredLiftingStrength,p.liftingStrength,'MPa',
     'Vereiste en aangetoonde kubusdruksterkte moeten dezelfde proefbasis en hijsfase betreffen.',positive(p.requiredLiftingStrength)&&hasText(p.liftingReference),positive(p.requiredLiftingStrength)));
   const assumptions=p.liftingAssembly!=='bare'?'Bevestig de massa van het kale prefab met ingestort staal. Met aangebouwde delen zijn het totale hijsgewicht en het gezamenlijke zwaartepunt in het hijsplan vereist.':
@@ -291,7 +339,7 @@ function transportChecks(c,p,parts,checks,metrics) {
   if(positive(contact.area))metrics.push(metric('Onderzijdig maloppervlak',contact.area,'m²'));
   if(Number.isFinite(adhesion))metrics.push(metric('Totale malhechting',adhesion,'kN'));
   return d.liftPoints.map((point,i)=>({id:c.id+'-H-'+String(i+1).padStart(2,'0'),point,
-    share:correct?shares[i]:null,freeKN:correct?G*p.hoistFactor*shares[i]/Math.cos(angle):null,
+    share:correct?shares[i]:null,freeKN:freeForces?.[i]??null,
     stripKN:stripForces?.[i]??null}));
 }
 

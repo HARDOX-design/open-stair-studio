@@ -1,4 +1,5 @@
 <script>
+  import { jsonDocument } from './exchange-files.js';
   import { compileAaPostJob, writeAaPostDxf, writeAaPostNc } from './aa-post-cam.js';
   import { camRanges, defaultCam, validateCamField } from './housing-cam.js';
   import { mm } from './timber-sheet.js';
@@ -82,7 +83,7 @@
     const stem = job.fileStem+'_'+setup.id;
     if(type==='ngc') downloadFile(stem+'.ngc',writeAaPostNc(job,setup),'text/plain');
     else if(type==='dxf') downloadFile(stem+'.dxf',writeAaPostDxf(job,setup),'application/dxf');
-    else downloadFile(job.fileStem+'.cam.json',JSON.stringify(job,null,2),'application/json');
+    else downloadFile(job.fileStem+'.cam.json',jsonDocument(job),'application/json');
   }
 </script>
 

@@ -1,4 +1,4 @@
-import earcut from 'earcut';
+import earcut from './triangulate-plan.js';
 
 const dot = (a,b) => a.x*b.x + a.y*b.y + a.z*b.z;
 const minus = (a,b) => ({x:a.x-b.x, y:a.y-b.y, z:a.z-b.z});

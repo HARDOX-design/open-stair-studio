@@ -1,6 +1,9 @@
-import clip from 'polygon-clipping';
+import {stationLookup,supplierPlanes,supplierKnots} from './supplier-stations.js';
+import {rayDepth, treadContour} from './tread-contours.js';
+import {rectangularPost} from './post-contours.js';
+import clip from './contour-boolean.js';
 import {devriesSingleQuarterSettings,quarterFaceStations} from './single-quarter-settings.js';
-import {goingBandWidth} from './going-band.js';
+import {supplierTread,supplierLayout} from './supplier-model.js';
 import {finishNewels} from './quarter-newels.js';
 import {singleQuarterStringerIssue} from './single-quarter-stringers.js';
 
@@ -15,10 +18,10 @@ const dot=(a,b)=>a.x*b.x+a.y*b.y;
 const rect=(x0,y0,x1,y1)=>[point(x0,y0),point(x1,y0),point(x1,y1),point(x0,y1)];
 const ring=p=>[p.map(q=>[q.x,q.y])];
 const positive=p=>area(p)<0?p.toReversed():p;
-const svg=p=>p.map(v=>v.x.toFixed(2)+','+v.y.toFixed(2)).join(' ');
 const coordinates=(polygon)=>polygon[0].slice(0,-1).map(([x,y])=>point(x,y));
 
 function newel(s,ref) {
+  if(supplierLayout)return supplierLayout({kind:'newelBlank',stair:s,reference:ref});
   const corner=s.singleQuarterModel,prefix=corner+'Newel';
   const xcheek=s.outerLength-s.width+s.stringerThickness,ycheek=s.width-s.stringerThickness;
   const length=s[prefix+'Width'],width=s[prefix+'Depth'];
@@ -27,20 +30,24 @@ function newel(s,ref) {
   const xMin=cx-width/2,xMax=cx+width/2,yMin=cy-length/2,yMax=cy+length/2;
   const lowerZ=s[prefix+'Base'],upperZ=s[prefix+'Top'];
   return {corner,id:s.mark+'-SP-01',name:'Hoekspil',length,width,height:upperZ-lowerZ,lowerZ,upperZ,
-    xMin,xMax,yMin,yMax,points:rect(xMin,yMin,xMax,yMax),housing:s[prefix+'Housing'],clearance:s[prefix+'Clearance']};
+    xMin,xMax,yMin,yMax,points:rectangularPost(xMin,yMin,xMax,yMax),housing:s[prefix+'Housing'],clearance:s[prefix+'Clearance']};
 }
 
 function stationMap(stair,ref,post) {
   const measured=newel(ref,ref);
-  const anchors=(s,p,axis)=>axis==='x'
-    ? [0,p.xMin,s.outerLength-s.width+s.stringerThickness,p.xMax,s.outerLength-s.stringerThickness,s.outerLength]
-    : [0,s.stringerThickness,p.yMin,s.width-s.stringerThickness,p.yMax,s.outerDepth];
-  const pairs={};
-  for(const axis of ['x','y']){
-    const from=anchors(ref,measured,axis), to=anchors(stair,post,axis);
-    pairs[axis]=from.map((v,i)=>[v,to[i]]);
-  }
-  const map=(axis,v)=>{
+  const dimensions=(s,p)=>[s.outerLength,s.outerDepth,s.width,s.stringerThickness,p.xMin,p.xMax,p.yMin,p.yMax];
+  const pairs=supplierKnots(false,[...dimensions(ref,measured),...dimensions(stair,post)],()=>{
+    const anchors=(s,p,axis)=>axis==='x'
+      ? [0,p.xMin,s.outerLength-s.width+s.stringerThickness,p.xMax,s.outerLength-s.stringerThickness,s.outerLength]
+      : [0,s.stringerThickness,p.yMin,s.width-s.stringerThickness,p.yMax,s.outerDepth];
+    const pairs={};
+    for(const axis of ['x','y']){
+      const from=anchors(ref,measured,axis), to=anchors(stair,post,axis);
+      pairs[axis]=from.map((v,i)=>[v,to[i]]);
+    }
+    return pairs;
+  });
+  const map=stationLookup(pairs,false,(axis,v)=>{
     const knots=pairs[axis];
     if(v<=knots[0][0])return knots[0][1];
     for(let i=1;i<knots.length;i++) if(v<=knots[i][0]+eps){
@@ -48,7 +55,7 @@ function stationMap(stair,ref,post) {
       return b+(v-a)/(c-a)*(d-b);
     }
     return knots.at(-1)[1]+v-knots.at(-1)[0];
-  };
+  });
   map.post=post;
   return map;
 }
@@ -61,14 +68,19 @@ function dividingFace(s,map,coords,i) {
   // its two independently surveyed endpoints on the cheeks of the turn.
   if(i<5 || (s.singleQuarterModel==='upper' && i===5)) a.x=b.x=65+i*s.going;
   if(i>=11) a.y=b.y=s.outerDepth-s.riserThickness-(15-i)*s.going;
+  const offset=(s.singleQuarterOffsets?.[i]??0)-s.nosing+s.wel-devriesSingleQuarterSettings[s.singleQuarterModel].wel;
+  return [a.x,a.y,b.x,b.y,s.singleQuarterRotations?.[i]??0,offset];
+}
+
+function facePlane([ax,ay,bx,by,degrees,offset]) {
+  const a=point(ax,ay),b=point(bx,by);
   const length=dist(a,b);
   let x=(b.y-a.y)/length,y=(a.x-b.x)/length;
   if(x+y<0){x=-x;y=-y;}
-  const angle=(s.singleQuarterRotations?.[i]??0)*Math.PI/180;
+  const angle=degrees*Math.PI/180;
   const n=point(x*Math.cos(angle)-y*Math.sin(angle),x*Math.sin(angle)+y*Math.cos(angle));
   // Survey stations are measured on the front of a riser, 45 mm behind
   // its tread nose. Changing the wel moves the riser at a fixed nose datum.
-  const offset=(s.singleQuarterOffsets?.[i]??0)-s.nosing+s.wel-devriesSingleQuarterSettings[s.singleQuarterModel].wel;
   return {n,c:dot(mid(a,b),n)+offset};
 }
 
@@ -103,19 +115,6 @@ function shortestSide(points,front,offset,back){
   return Math.min(...lengths);
 }
 
-function rayDepth(start,n,polygon) {
-  let result=Infinity;
-  for(const [i,a] of polygon.entries()){
-    const b=polygon[(i+1)%polygon.length],dx=b.x-a.x,dy=b.y-a.y;
-    const det=n.x*dy-n.y*dx;
-    if(Math.abs(det)<eps)continue;
-    const u=((a.x-start.x)*dy-(a.y-start.y)*dx)/det;
-    const v=((a.x-start.x)*n.y-(a.y-start.y)*n.x)/det;
-    if(u>eps && v>-eps && v<1+eps)result=Math.min(result,u);
-  }
-  return result;
-}
-
 export function singleQuarterLayout(s) {
   const ref=devriesSingleQuarterSettings[s.singleQuarterModel],corner=s.singleQuarterModel;
   const fail=issue=>({issue});
@@ -143,20 +142,27 @@ export function singleQuarterLayout(s) {
   if(!(post.width>0 && post.length>0 && post.housing>=0 && post.housing*2<Math.min(post.width,post.length) &&
       post.clearance>=0 && post.clearance<s.floorHeight/16-s.treadThickness && post.upperZ>post.lowerZ))
     return fail('Controleer spilmaat, hoogte, insteek en passpeling bij de hoekspil.');
-  const map=stationMap(s,ref,post), planes=quarterFaceStations[corner].map((coords,i)=>dividingFace(s,map,coords,i));
+  const map=stationMap(s,ref,post), stations=quarterFaceStations[corner];
+  const hand=s.turnDirection==='right'?-1:1,reflect=p=>point(p.x,hand*p.y);
+  if(supplierLayout)return finalize(supplierLayout({stair:s,post,knots:map.knots,stations,wel:ref.wel,
+    entry:ref.entrySteps,winders:ref.windersPerQuarter}));
+  map.preload?.('x',stations.flatMap(([x,,u])=>[x,u]));
+  map.preload?.('y',stations.flatMap(([,y,,v])=>[y,v]));
+  const planes=supplierPlanes(stations.map((coords,i)=>dividingFace(s,map,coords,i)),facePlane);
   const limit=2*Math.max(L,D)+s.width;
   const stock=rect(-limit,-limit,limit,limit);
   const corridor=ring([point(-limit,t),point(L-t,t),point(L-t,limit),point(insideX,limit),point(insideX,insideY),point(-limit,insideY)]);
   const domain=depth=>clip.difference(corridor,ring(rect(post.xMin+depth,post.yMin+depth,post.xMax-depth,post.yMax-depth)));
   const exposed=domain(0),recessed=post.housing?domain(post.housing):exposed;
   const cut=(from,d0,to,d1,wood,backLimit)=>{
-    let strip=halfPlane(halfPlane(stock,from,d0,1),to,d1,-1);
-    if(backLimit) strip=halfPlane(strip,backLimit,0,-1);
+    const cuts=[{plane:from,offset:d0,sign:1},{plane:to,offset:d1,sign:-1}];
+    if(backLimit) cuts.push({plane:backLimit,offset:0,sign:-1});
+    const strip=treadContour({kind:'strip',stock,cuts},
+      ()=>cuts.reduce((p,c)=>halfPlane(p,c.plane,c.offset,c.sign),stock));
     if(strip.length<3)return [];
     const pieces=clip.intersection(ring(strip),wood).map(coordinates);
     return pieces.sort((a,b)=>Math.abs(area(b))-Math.abs(area(a)))[0]??[];
   };
-  const hand=s.turnDirection==='right'?-1:1,reflect=p=>point(p.x,hand*p.y);
   const mirror=poly=>positive(poly.map(reflect));
   const wel=s.wel,rise=s.floorHeight/16;
   const treads=[],walkline=[];
@@ -168,7 +174,7 @@ export function singleQuarterLayout(s) {
     if(!front || !back || !opening || front.some(p=>dot(p,next.n)>next.c-wel+eps) ||
         back.some(p=>dot(p,f.n)<f.c-wel-eps))
       return fail('De neuslijnen kruisen elkaar of missen de wang bij trede '+(i+1)+'. Controleer grens, hoek en buitenmaten.');
-    const start=mid(...opening),end=mid(...back),depth=rayDepth(start,f.n,visible),step=rayDepth(start,f.n,going);
+    const start=mid(...opening),end=mid(...back),depth=rayDepth(start,f.n,visible,eps,true),step=rayDepth(start,f.n,going,eps,true);
     if(!(step>0 && Number.isFinite(step) && Number.isFinite(depth))) return fail('Er is geen beloopbaar vlak bij trede '+(i+1)+'.');
     // Near the post the distance between successive riser planes can be
     // smaller than the board thickness. Saw the hidden back corner along
@@ -185,31 +191,35 @@ export function singleQuarterLayout(s) {
     };
     const seat=seated(f,s.riserJoint==='rear-butt'?next:undefined),exit=i===14?seated(next):null;
     if(seat.points.length<3 || (exit && exit.points.length<3)) return fail('Het stootbord verliest de aansluiting op de wang bij trede '+(i+1)+'.');
-    const points=mirror(profile),a=area(points),xs=points.map(p=>p.x),ys=points.map(p=>p.y);
-    if(!(a>eps))return fail('De zaagcontour van trede '+(i+1)+' heeft geen oppervlak.');
     const cutEdge=edgeOn(profile,f,-wel);
     if(!cutEdge)return fail('De trede verliest zijn voorrand door de ingestelde spilverbinding.');
-    const narrowDepth=shortestSide(visible,f,-wel,next);
+    const narrowDepth=treadContour({kind:'surveyedSide',path:visible,front:f,offset:-wel,rear:next},
+      ()=>shortestSide(visible,f,-wel,next));
     if(narrowDepth<eps)return fail('De zijaansluiting van trede '+(i+1)+' valt weg. Controleer de neuslijnen bij de hoekspil.');
-    treads.push({id,flightIndex:0,step:i+1,level:i+1,
-      elevation:(i+1)*rise,thickness:s.treadThickness,length:Math.max(...xs)-Math.min(...xs),width:Math.max(...ys)-Math.min(...ys),
-      points,svgPoints:svg(points),area:a,volume:a*s.treadThickness/1e9,center:reflect(mid(start,end)),direction:reflect(f.n),
-      frontEdge:cutEdge.map(reflect),isWinder:Math.abs(f.n.x*next.n.y-f.n.y*next.n.x)>1e-5,
+    const tread=supplierTread({aa:false,mark:s.mark,step:i+1,rise,thickness:s.treadThickness,
+      right:s.turnDirection==='right',profile,start,end,normal:f.n,rearNormal:next.n,
+      edge:cutEdge,opening,goingContour:going,going:step,depth,narrow:narrowDepth,riserSeat:seat,
+      ...(exit?{exitRiserSeat:exit}:{}),
       ...(i>=ref.entrySteps && i<ref.entrySteps+ref.windersPerQuarter?{
         windingDistribution:{quarter:corner,index:i-ref.entrySteps+1,frontOffsetMm:s.singleQuarterOffsets?.[i]??0,
-          backOffsetMm:s.singleQuarterOffsets?.[i+1]??0}}:{}),
-      goingAtWalkline:step,depthAtWalkline:depth,narrowDepth,eligibleAt170Mm:goingBandWidth(opening,f.n,going,170),
-      riserSeat:seat,...(exit?{exitRiserSeat:exit}:{})});
+          backOffsetMm:s.singleQuarterOffsets?.[i+1]??0}}:{})});
+    if(!(tread.area>eps))return fail('De zaagcontour van trede '+(i+1)+' heeft geen oppervlak.');
+    treads.push(tread);
     walkline.push(reflect(start));
     if(i===14)walkline.push(reflect(end));
   }
-  const newels=finishNewels([post],treads,reflect);
-  const connected=new Set(newels[0].connectedTreadIds);
-  if(!connected.size || treads.some(tr=>connected.has(tr.id) && (tr.elevation-tr.thickness-post.clearance/2<post.lowerZ-eps ||
-      tr.elevation+post.clearance/2>post.upperZ+eps)))return fail('De hoekspil moet de aansluitende tredekoppen over hun volle hoogte omvatten.');
   const last=planes[15],cap=mirror(cut(last,-wel,last,s.riserThickness,exposed));
   const rails=[[point(0,t),point(L-t,t),point(L-t,D)],
     [point(0,insideY),point(post.xMin,insideY),point(post.xMin,post.yMin),point(post.xMax,post.yMin),
       point(post.xMax,post.yMax),point(insideX,post.yMax),point(insideX,D)]].map(line=>line.map(reflect));
-  return {treads,walkline,newels,map,rails,floorNosingPlan:cap};
+  return finalize({treads,walkline,rails,floorNosingPlan:cap});
+  function finalize(model){
+    if(model.issue)return model;
+    const {treads}=model;
+    const newels=finishNewels([post],treads,reflect);
+    const connected=new Set(newels[0].connectedTreadIds);
+    if(!connected.size || treads.some(tr=>connected.has(tr.id) && (tr.elevation-tr.thickness-post.clearance/2<post.lowerZ-eps ||
+        tr.elevation+post.clearance/2>post.upperZ+eps)))return fail('De hoekspil moet de aansluitende tredekoppen over hun volle hoogte omvatten.');
+    return {...model,map,newels};
+  }
 }

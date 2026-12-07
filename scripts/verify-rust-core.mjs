@@ -1,14 +1,16 @@
+import { registerRustCore } from '../src/stair-core-register.js';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
-import { deriveStair, calculateEstimate, generateStairGeometry, starterProject, registerStairCore, registerEstimateCore, registerStraightTreadCore, registerStandardLandingCore, registerClosedStringerCore } from '../src/stair.js';
-import { beamBetween, cutRail, offsetJoints, registerWinderCore, registerWinderBeamCore, registerWinderMitreCore, registerWinderRailCutCore } from '../src/winder.js';
-import { treadPart, registerWinderBoardCore } from '../src/winder-parts.js';
-import { checkEscapeCapacity, registerEscapeCore } from '../src/escape-capacity.js';
-import { goingBandWidth, registerGoingBandCore } from '../src/going-band.js';
-import { checkSupportDetail, registerSupportDetailCore } from '../src/support-detail.js';
-import { checkResistance, registerResistanceCore } from '../src/tread-resistance.js';
-import { makeCutStringer, cutStringerJob, registerCutStringerCore } from '../src/cut-stringer.js';
+import { deriveStair, calculateEstimate, generateStairGeometry, starterProject } from '../src/stair.js';
+import { projectStair } from '../src/stair-views.js';
+import { beamBetween, cutRail, offsetJoints } from '../src/winder.js';
+import { treadPart } from '../src/winder-parts.js';
+import { checkEscapeCapacity } from '../src/escape-capacity.js';
+import { goingBandWidth } from '../src/going-band.js';
+import { checkSupportDetail } from '../src/support-detail.js';
+import { checkResistance } from '../src/tread-resistance.js';
+import { makeCutStringer, cutStringerJob } from '../src/cut-stringer.js';
 import { devriesTwoQuarterSettings } from '../src/two-quarter-settings.js';
 import { devriesSingleQuarterSettings } from '../src/single-quarter-settings.js';
 import { aaQuarterSettings, aaQuarterCodes } from '../src/aa-quarter-settings.js';
@@ -163,8 +165,15 @@ const geometryCases = [
       type,turnDirection,nosing,outerShape:nosing<0?'square':'faceted',
       riserBoards:'closed',riserJoint:'housed',wel:45})))),
   ...winderCases,
+  ...['straight','quarter_turn','landing','half_turn'].flatMap(type =>
+    ['left','right'].flatMap(turnDirection => ['left','right'].map(cutSide => ({
+      ...starterProject.stair, type, turnDirection,
+      stringerLeft:cutSide==='left'?'cut':'housed', stringerRight:cutSide==='right'?'cut':'housed'
+    })))),
 ];
 const geometryExpected = geometryCases.map(stair => generateStairGeometry(stair, {projectIsometric:false}));
+const cameraCases=geometryExpected.flatMap((geometry,index)=>[0,1,2,3].map(turns=>
+  ({index,turns,faces:projectStair(geometry,turns)})));
 const boardCases = geometryExpected.flatMap(geometry => geometry.dimensions.family.winder ? geometry.treads : []);
 const tongueCase = structuredClone(boardCases.find(tread => tread.isWinder));
 tongueCase.tongues = [{points:tongueCase.points.slice(0,3),contactWorldContour:tongueCase.points.slice(0,3).map(p=>({...p,z:tongueCase.elevation-8})),depth:8}];
@@ -190,10 +199,7 @@ const cutInputs = geometryCases.filter(stair=>stair.stringerLeft==='cut').flatMa
   const normal={x:-flight.direction.y,y:flight.direction.x};
   return [-1,1].map(side=>({stair,flight,side,normal}));
 }));
-const cutExpected = cutInputs.map(({stair,flight,side,normal}) => {
-  const {faces,meshFaces,...blank}=makeCutStringer(stair,flight,side,normal);
-  return blank;
-});
+const cutExpected = cutInputs.map(({stair,flight,side,normal}) => makeCutStringer(stair,flight,side,normal));
 const beamInputs = [-1,1].flatMap(side=>[
   {a:{x:0,y:0,z:30},b:{x:300,y:0,z:200},outerA:{x:0,y:50,z:30},outerB:{x:300,y:50,z:200}},
   {a:{x:0,y:0,z:30},b:{x:300,y:80,z:400},outerA:{x:-10,y:50,z:30},outerB:{x:310,y:130,z:400}},
@@ -251,7 +257,7 @@ const nativeTreads = JSON.parse(execFileSync('cargo', ['run', '--quiet', '-p', '
 const nativeLandings = JSON.parse(execFileSync('cargo', ['run', '--quiet', '-p', 'stair-core',
   '--bin', 'stair-core-cli', '--', '--standard-landings'], {input:JSON.stringify(treadInputs),encoding:'utf8'}));
 const nativeCuts = JSON.parse(execFileSync('cargo', ['run', '--quiet', '-p', 'stair-core',
-  '--bin', 'stair-core-cli', '--', '--cut-stringer'], {input:JSON.stringify(cutInputs),encoding:'utf8'}));
+  '--bin', 'stair-core-cli', '--', '--cut-stringer'], {input:JSON.stringify(cutInputs),maxBuffer:16*1024*1024,encoding:'utf8'}));
 const nativeBeams = JSON.parse(execFileSync('cargo', ['run', '--quiet', '-p', 'stair-core',
   '--bin', 'stair-core-cli', '--', '--winder-beam'], {input:JSON.stringify(beamInputs),encoding:'utf8'}));
 const nativeBoards = JSON.parse(execFileSync('cargo', ['run', '--quiet', '-p', 'stair-core',
@@ -325,6 +331,13 @@ for (let i = 0; i < treadCases.length; i++) {
 for (let i = 0; i < cutInputs.length; i++) {
   compare(nativeCuts[i], cutExpected[i], `native cut stringer ${i}`);
   compare(wasmCuts[i], cutExpected[i], `wasm cut stringer ${i}`);
+  const edges=new Set();
+  for(const face of wasmCuts[i].faces) for(const [j,a] of face.entries()) {
+    const b=face[(j+1)%face.length],edge=a+'/'+b;
+    assert(a!==b && !edges.has(edge),`Degenerate keepboom edge ${i}: ${edge}`);
+    edges.add(edge);
+  }
+  for(const edge of edges) assert(edges.has(edge.split('/').reverse().join('/')),`Open keepboom ${i}: ${edge}`);
 }
 for (let i = 0; i < beamInputs.length; i++) {
   compare(nativeBeams[i], beamExpected[i], `native winder beam ${i}`);
@@ -347,28 +360,10 @@ for (let i=0;i<railCutInputs.length;i++) {
   compare(nativeRailCuts[i],railCutExpected[i]??null,`native winder rail cut ${i}`);
   compare(wasmRailCuts[i],railCutExpected[i]??null,`wasm winder rail cut ${i}`);
 }
-registerStairCore(stair => JSON.parse(derive_stair_json(JSON.stringify(stair))));
-registerWinderCore(stair => JSON.parse(derive_winder_base_json(JSON.stringify(stair))));
-registerWinderBeamCore(data => JSON.parse(winder_beam_json(JSON.stringify(data))));
-registerWinderMitreCore(data => JSON.parse(winder_mitre_json(JSON.stringify(data))));
-registerWinderRailCutCore(data => JSON.parse(winder_rail_cut_json(JSON.stringify(data))));
-registerWinderBoardCore(tread => JSON.parse(winder_board_json(JSON.stringify(tread))));
-registerEstimateCore((geometry, estimate, cncAllowance) =>
-  JSON.parse(calculate_estimate_json(JSON.stringify({geometry, estimate, cncAllowance}))));
-registerEscapeCore((input, model, geometry) =>
-  JSON.parse(check_escape_capacity_json(JSON.stringify({input, model, geometry}))));
-registerGoingBandCore((front, normal, contour, minimum) =>
-  going_band_width_json(JSON.stringify({front, normal, contour, minimum})));
-registerSupportDetailCore((input, reactionKn, tread) =>
-  JSON.parse(check_support_detail_json(JSON.stringify({input, reactionKn, tread}))));
-registerResistanceCore((input, tread) =>
-  JSON.parse(resistance_rows_json(JSON.stringify({input, tread}))));
-registerStraightTreadCore((stair, dimensions) =>
-  JSON.parse(straight_treads_json(JSON.stringify({stair, dimensions}))));
-registerStandardLandingCore((stair, dimensions) =>
-  JSON.parse(standard_landings_json(JSON.stringify({stair, dimensions}))));
-registerClosedStringerCore(data => JSON.parse(closed_stringer_json(JSON.stringify(data))));
-registerCutStringerCore(data => JSON.parse(cut_stringer_blank_json(JSON.stringify(data))));
+await registerRustCore(readFileSync(new URL("../src/stair-core-wasm/stair_core_bg.wasm", import.meta.url)));
+for(const {index,turns,faces} of cameraCases) {
+  assert.deepEqual(projectStair(geometryExpected[index],turns),faces,`Isometric projection ${index}, rotation ${turns}`);
+}
 for (let i = 0; i < cases.length; i++) compare(deriveStair(cases[i]), expected[i], `app case ${i}`);
 for (let i = 0; i < winderExpected.length; i++) {
   compare(deriveStair([...winderCases, ...specialCases][i]), winderExpected[i], `app winder ${i}`);

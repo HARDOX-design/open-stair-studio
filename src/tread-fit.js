@@ -1,5 +1,5 @@
 import { compileHousingJob, cutterReachesPoint } from './housing-cam.js';
-import polygonClipping from 'polygon-clipping';
+import polygonClipping from './contour-boolean.js';
 import { verifyPlanPocket } from './plan-lamination-cam.js';
 import {ccw,combine,CT,integerPath,millimetres} from './clipper-paths.js';
 

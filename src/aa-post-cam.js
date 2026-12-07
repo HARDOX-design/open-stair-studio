@@ -1,10 +1,14 @@
-import Drawing from 'dxf-writer';
-import clip from 'polygon-clipping';
+import { fixture } from './cnc-fixture.js';
+import Drawing from './workshop-dxf.js';
+import clip from './contour-boolean.js';
 import {cncIdentifier,defaultCam,validateCamField} from './housing-cam.js';
 import {newelStockFaces} from './newel-cam.js';
 
 // Geometry is in millimetres. G54 lies on the *nominal* side plane of a
 // profiled post; do not touch off Y or Z on the arris of the chamfer.
+let aaNcCore;
+export function registerAaNewelNcCore(calculate) { aaNcCore=calculate; }
+
 const eps=1e-7;
 const postingAllowance=.00015; // XY is posted to four decimals.
 const wallTolerance=.045; // maximum intentional lateral stair-step on a drafted wall
@@ -61,6 +65,8 @@ function bands(side,depth,anchor){
 }
 
 function setupCandidates(loop,face){
+  const calculated=fixture({kind:'aaCandidates',outline:loop,face});
+  if(calculated) return calculated.map(({depth,slices,strips})=>({face,depth,slices,covered:clip.union(...strips)}));
   const side=loop.map(p=>toSide(p,face));
   if(Math.min(...side.map(p=>p.d))>eps)return [];
   const floors=[];
@@ -85,6 +91,9 @@ function chooseSides(post,mortise,allFaces){
   // its 1.5 mm arris, especially on the slightly skewed manufacturer face.
   const raw=clip.intersection([mortise.partnerPlan.map(p=>[p.x,p.y])],rect(post.xMin,post.yMin,post.xMax,post.yMax));
   if(raw.length!==1 || raw[0].length!==1)throw new Error('Onbereikbare contour bij '+mortise.partId+'.');
+  const selected=fixture({kind:'aaSides',outline:raw[0][0].slice(0,-1),faces:allFaces,
+    target:mortise.points.map(p=>[p.x,p.y]),partId:mortise.partId,postId:post.id});
+  if(selected) return selected.map(({faceIndex,depth,slices})=>({face:allFaces[faceIndex],depth,slices}));
   const candidates=allFaces.flatMap(face=>setupCandidates(raw[0][0].slice(0,-1),face));
   const target=[mortise.points.map(p=>[p.x,p.y])];
   // Prefer a single approach when the second opening belongs to the same
@@ -122,6 +131,14 @@ function welcomes(openings,x1,x2,y1,y2){
 
 function operation(candidate,mortise,cam,others){
   const {face,depth,slices}=candidate, {partId,kind}=mortise;
+  if (aaNcCore) {
+    const z=face.frame.origin.z;
+    return aaNcCore({kind:'aaOperation',partId,partKind:kind,faceLabel:face.label,
+      length:face.length,width:face.width,depth,slices,lower:mortise.lowerZ-z,upper:mortise.upperZ-z,
+      cam,allowance:postingAllowance,tolerance:wallTolerance,
+      others:others.map(({candidate,mortise})=>({depth:candidate.depth,slices:candidate.slices,
+        lower:mortise.lowerZ-z,upper:mortise.upperZ-z}))});
+  }
   if(depth>cam.fluteLength+eps)throw new Error('De snijlengte is te kort voor '+partId+' op vlak '+face.label+'.');
   const lower=mortise.lowerZ-face.frame.origin.z,upper=mortise.upperZ-face.frame.origin.z;
   const radius=cam.toolDiameter/2,r=radius-postingAllowance;

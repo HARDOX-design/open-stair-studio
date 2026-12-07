@@ -31,6 +31,31 @@ export function trackAxleExtension(p) {
   return captured(p) ? fitting(p).keeperTip-fitting(p).shaftTip : 0;
 }
 
+let trackEnvelope;
+export function registerGangwayTrack(core) { trackEnvelope=core; }
+
+function referenceTrack(p,L,steep,flat,enabled,wheelR,axleR) {
+  const lo=p.offset+p.waterLow, hi=p.offset+p.waterHigh+(enabled?p.keeperGap:0);
+  const canCatch=Math.max(Math.abs(lo),Math.abs(hi))<L;
+  const projection=z=>Math.sqrt((L-z)*(L+z));
+  const minX=canCatch?Math.min(projection(lo),projection(hi)):null;
+  const maxX=canCatch?projection(Math.min(hi,Math.max(lo,0))):null;
+  const margin=(xmin,xmax,r)=>Math.min(xmin-p.trackMin,p.trackMax-xmax)-r;
+  const wheelMargin=margin(steep.horizontal,flat.horizontal,wheelR);
+  // Upper bound for the lowest point of the bearing cheek relative to the axis.
+  // Larger width wheels or steep deck angles can make the cheek touch first.
+  const toe=45, nose=axleR+15, criticalSin=nose/Math.hypot(nose,toe);
+  const sMin=canCatch ? Math.abs(Math.min(hi,Math.max(lo,0)))/L : 0;
+  const sMax=canCatch ? Math.max(Math.abs(lo),Math.abs(hi))/L : 1;
+  const s=Math.max(sMin,Math.min(sMax,criticalSin));
+  const cheekClear=wheelR-(toe*Math.sqrt(1-s*s)+nose*s);
+  const positiveSin=canCatch ? Math.max(0,hi/L) : 1;
+  const tilt=positiveSin/Math.sqrt(1-positiveSin*positiveSin);
+  const frameClear=canCatch ? wheelR+55-Math.max(0,maxX-p.trackMin)*tilt : null;
+  return {canCatch,minX,maxX,wheelMargin,captureMargin:canCatch?margin(minX,maxX,axleR):null,
+    hardware:frameClear===null?null:Math.min(cheekClear,frameClear)};
+}
+
 export function buildGangwayTrack(p,{add,at,L,steep,flat}) {
   const checks=[],connections=[],metrics=[],rollerContactIds=[],keeperIds=[],anchorIds=[];
   function check(id,label,demand,capacity,unit,note,partIds) {
@@ -65,14 +90,10 @@ export function buildGangwayTrack(p,{add,at,L,steep,flat}) {
 
   // At lift-off, z increases by up to the free gap. The shaft sweeps the same
   // circle about the quay hinge. Its horizontal reach is maximal at z=0.
-  const lo=p.offset+p.waterLow, hi=p.offset+p.waterHigh+(enabled?p.keeperGap:0);
-  const canCatch=Math.max(Math.abs(lo),Math.abs(hi))<L;
-  const projection=z=>Math.sqrt((L-z)*(L+z));
-  const minX=canCatch?Math.min(projection(lo),projection(hi)):null;
-  const maxX=canCatch?projection(Math.min(hi,Math.max(lo,0))):null;
+  const motion=trackEnvelope ? trackEnvelope({p,length:L,steep:steep.horizontal,flat:flat.horizontal}) :
+    referenceTrack(p,L,steep,flat,enabled,wheelR,axleR);
+  const {canCatch,minX,maxX,wheelMargin,captureMargin,hardware}=motion;
   const travel={rollerMinX:steep.horizontal,rollerMaxX:flat.horizontal,captureMinX:minX,captureMaxX:maxX};
-  const margin=(xmin,xmax,r)=>Math.min(xmin-p.trackMin,p.trackMax-xmax)-r;
-  const wheelMargin=margin(steep.horizontal,flat.horizontal,wheelR);
   check('track-ends','Eindreserve loopplaat voorbij volledige wielomtrek',p.trackEndReserve,wheelMargin,'mm',
     'Het hele wiel blijft boven de fysieke plaat tussen begin en einde, inclusief de gevraagde eindreserve.',rollerContactIds);
   check('track-tread','Zijdelingse reserve voor volledige wielbreedte',p.sideDrift,(p.trackWidth-(p.rollerBearingSpan-12))/2,'mm',
@@ -80,23 +101,13 @@ export function buildGangwayTrack(p,{add,at,L,steep,flat}) {
   if(enabled){
     check('capture-reach','Verticale vangstand bereikbaar',canCatch?0:1,0,'–','Het rolaseinde moet vóór de verticale brugstand tegen de vanglip aankomen.',keeperIds);
     check('capture-ends','Eindreserve vanglip tijdens vrije opwaartse slag',p.trackEndReserve,
-      canCatch?margin(minX,maxX,axleR):null,'mm','Volledige pendiameter over het peilbereik en de vrije opwaartse slag.',keeperIds);
+      captureMargin,'mm','Volledige pendiameter over het peilbereik en de vrije opwaartse slag.',keeperIds);
     check('capture-width','Resterende overlap bij zijdelingse verplaatsing',p.keeperMinOverlap,p.keeperOverlap-p.sideDrift,'mm',
       'Nominale asoverlap minus de volledige dwarsverplaatsing naar binnen.',keeperIds);
     check('capture-side','Vrijloop naast baanwang en binnenrand vanglip',p.sideDrift,p.keeperSideGap,'mm',
       'De wand ligt buiten de as. De rand van de lip ligt buiten alle andere bewegende onderdelen.',keeperIds);
   }
-  // Upper bound for the lowest point of the bearing cheek relative to the axis.
-  // Larger width wheels or steep deck angles can make the cheek touch first.
-  const toe=45, nose=axleR+15, criticalSin=nose/Math.hypot(nose,toe);
-  const sMin=canCatch ? Math.abs(Math.min(hi,Math.max(lo,0)))/L : 0;
-  const sMax=canCatch ? Math.max(Math.abs(lo),Math.abs(hi))/L : 1;
-  const s=Math.max(sMin,Math.min(sMax,criticalSin));
-  const cheekClear=wheelR-(toe*Math.sqrt(1-s*s)+nose*s);
-  const positiveSin=canCatch ? Math.max(0,hi/L) : 1;
-  const tilt=positiveSin/Math.sqrt(1-positiveSin*positiveSin);
-  const frameClear=canCatch ? wheelR+55-Math.max(0,maxX-p.trackMin)*tilt : null;
-  check('track-hardware','Vrijloop bewegend beslag boven de loopplaat',0,frameClear===null?null:Math.min(cheekClear,frameClear),'mm',
+  check('track-hardware','Vrijloop bewegend beslag boven de loopplaat',0,hardware,'mm',
     'Ondergrens voor rolwangen, aansluitplaat en ligger bij alle waterstanden.',rollerContactIds);
   const shoreKeepout=Math.max(p.hingePinDiameter/2+18,75);
   check('track-shore','Afstand fysieke rolbaan tot kadebeslag',shoreKeepout,p.trackMin,'mm',

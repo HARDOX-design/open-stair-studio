@@ -1,3 +1,4 @@
+import {handedTread, rayDepth, treadContour} from './tread-contours.js';
 import { buildStairViews } from './stair-views.js';
 import { goingBandWidth } from './going-band.js';
 import { buildWinderSchedule } from './winder-parts.js';
@@ -28,6 +29,11 @@ const svgPoints = points => points.map(p => `${p.x.toFixed(2)},${p.y.toFixed(2)}
 const polygonArea = points => points.reduce((sum, p, i) => sum + cross(p, points[(i + 1) % points.length]), 0) / 2;
 export const isWinder = type => ['quarter_winder', 'half_winder', 'two_quarter_winder'].includes(type);
 const fittedCuts = new WeakMap();
+let rustAutomaticRails = null;
+export function registerAutomaticRailsCore(generate) {
+  rustAutomaticRails = generate;
+}
+
 let rustWinderBase = null;
 let rustWinderBeam = null;
 let rustWinderMitre = null;
@@ -138,17 +144,9 @@ function routePoint(s, offset, route) {
   return add(bend, tangent, s < route.start ? s - route.start : Math.max(0, s - route.end));
 }
 
-function makeRoute(stair, d) {
-  const going = Number(stair.going);
-  const start = d.entrySteps * going;
-  const firstEnd = start + d.perQuarter * going;
-  const middleRun = d.middleSteps * going;
-  const end = start + d.turnSteps * going + middleRun;
-  const route = { radius: d.radius, angle: d.angle, start, firstEnd, middleRun, end };
-  // One physical facet per station in the bend. These are also the edges in
-  // the part drawing and the IFC profile. No independent arc approximation.
-  const extension = d.clearWidth + going + Math.abs(Number(stair.nosing)||0) +
-    (housedRisers(stair) || rearFixedRisers(stair) ? Number(stair.riserThickness) + (Number(stair.wellatWidth)||0) : 0);
+function automaticRails(stair,d,route,extension) {
+  const {start,firstEnd,middleRun,end}=route;
+  const going=Number(stair.going);
   // For a separated pair use tangents to each quarter circle: the terminal
   // facet of the first quarter continues collinearly into the middle run.
   // Intersections of successive tangents lie on the half-angle bisectors.
@@ -175,7 +173,24 @@ function makeRoute(stair, d) {
     const factor = (d.radius + d.clearWidth/2) / Math.max(Math.abs(Math.sin(angle)), Math.abs(Math.cos(angle)));
     return { x: start + factor * Math.sin(angle), y: d.radius + straight - factor * Math.cos(angle) };
   });
-  const sides = [inner, outer];
+  return {sides:[inner, outer], railStations:[stations,outerStations]};
+}
+
+function makeRoute(stair, d) {
+  const going = Number(stair.going);
+  const start = d.entrySteps * going;
+  const firstEnd = start + d.perQuarter * going;
+  const middleRun = d.middleSteps * going;
+  const end = start + d.turnSteps * going + middleRun;
+  const route = { radius: d.radius, angle: d.angle, start, firstEnd, middleRun, end };
+  // One physical facet per station in the bend. These are also the edges in
+  // the part drawing and the IFC profile. No independent arc approximation.
+  const extension = d.clearWidth + going + Math.abs(Number(stair.nosing)||0) +
+    (housedRisers(stair) || rearFixedRisers(stair) ? Number(stair.riserThickness) + (Number(stair.wellatWidth)||0) : 0);
+  const {sides,railStations} = rustAutomaticRails
+    ? rustAutomaticRails({...route,going,clearWidth:d.clearWidth,perQuarter:d.perQuarter,turnSteps:d.turnSteps,
+        totalRun:d.totalRun,extension,square:(stair.outerShape ?? 'square')==='square'})
+    : automaticRails(stair,d,route,extension);
   const maxSkew = Math.asin(clamp((d.radius - d.clearWidth/2) / d.radius, 0, 1));
   const blend = Math.min(2.5 * going, 0.5 * (end - start), 2.4 * d.radius * maxSkew);
   const positive = x => Math.max(0, x);
@@ -202,7 +217,6 @@ function makeRoute(stair, d) {
     const angle = radial + (smooth - radial) * endpointWeight;
     return { s, at: routePoint(s, 0, route), forward: { x: Math.cos(angle), y: Math.sin(angle) }, angle };
   };
-  const railStations=[stations,outerStations];
   const curved=[0,1].map(index=>planSideSelected(stair,index));
   for(const [index,enabled] of curved.entries()) {
     if(!enabled)continue;
@@ -699,33 +713,15 @@ export function generateWinderGeometry(stair, family, options) {
     });
     for (let i = 0; i < treadCount; i++) {
       const front = cuts.fronts[i], next = cuts.fronts[i + 1], nose = cuts.noses[i];
-      const between = (a,b) => cuts.sides.map((side,j) => interval(side, a.hits[j], b.hits[j]));
+      const between = (a,b) => treadContour({kind:'intervals',sides:cuts.sides,from:a.hits,to:b.hits},
+        () => cuts.sides.map((side,j) => interval(side, a.hits[j], b.hits[j])));
       const [inner, outer] = between(nose,cuts.seatEnds[i+1]);
       const polygon = (innerSide, outerSide) => [...outerSide, ...innerSide.toReversed()];
       const physical = trimAtNewels(polygon(inner, outer),posts,nose,cuts.seatEnds[i+1],true,rearFixed);
-      const points = physical.map(reflect);
-      if (polygonArea(points) < 0) points.reverse();
-      const area = polygonArea(points);
+      const {points, area, length, width} = handedTread(physical, stair.turnDirection === 'right');
       const edgeLength = chain => chain.slice(1).reduce((length,p,j) => length + mag(sub(p,chain[j])), 0);
-      // Ray starts on the leading (nosing) edge, at the exact walking line.
-      // Take the first exit from the finite polygon, including a possible
-      // exit through a side wall on an unusually tight bend.
-      const normalDepth = (contour,startPlane) => {
-        let distance = Infinity;
-        for (let j = 0; j < contour.length; j++) {
-          const start = contour[j], end = contour[(j+1) % contour.length];
-          const edge = sub(end,start);
-          const divisor = cross(front.forward,edge);
-          if (Math.abs(divisor) < epsilon) continue;
-          const along = cross(sub(start, startPlane.at),edge)/divisor;
-          const fraction = cross(sub(start,startPlane.at),front.forward)/divisor;
-          if (along > epsilon && fraction >= -epsilon && fraction <= 1+epsilon) distance = Math.min(distance, along);
-        }
-        return distance;
-      };
       const center = reflect(dimensions.dimensioned ? add(front.at,sub(next.at,front.at),.5) :
         routePoint((i + .5) * stair.going - Number(stair.nosing||0), 0, cuts.route));
-      const widths = points.map(p => p.x), heights = points.map(p => p.y);
       const isWinder = Math.abs(front.angle - next.angle) > epsilon || (!dimensions.middleSteps && points.length > 4);
       const goingContour = polygon(...between(front,next));
       const visible = between(nose,cuts.faces[i+1]);
@@ -746,13 +742,12 @@ export function generateWinderGeometry(stair, family, options) {
       const frontEdge=posts.length && onNose.length>=2 ? [onNose[0],onNose.at(-1)].map(reflect) : nose.hits.map(hit=>reflect(hit.point));
       const eligibleAt170Mm = goingBandWidth(front.hits.map(hit => hit.point), front.forward, goingContour, 170);
       treads.push({ id: `${stair.mark}-TD-${String(i + 1).padStart(2,'0')}`, flightIndex: 0, step: i + 1,
-        level: i + 1, elevation: (i + 1) * rise, thickness: stair.treadThickness, length: Math.max(...widths) - Math.min(...widths),
-        width: Math.max(...heights) - Math.min(...heights), center, direction: reflect(front.forward),
+        level: i + 1, elevation: (i + 1) * rise, thickness: stair.treadThickness, length, width, center, direction: reflect(front.forward),
         points, svgPoints: svgPoints(points), area, volume: area * stair.treadThickness / 1e9,
         ...(cuts.curved?.some(Boolean)?{planEnds:curveEnds(nose,cuts.seatEnds[i+1])}:{}),
         ...(cuts.route.distributions?.[i] && {windingDistribution:cuts.route.distributions[i]}),
-        frontEdge, isWinder, eligibleAt170Mm, goingAtWalkline: normalDepth(goingContour,front),
-        depthAtWalkline: normalDepth(polygon(...visible),nose), narrowDepth: Math.min(...visible.map(edgeLength)),
+        frontEdge, isWinder, eligibleAt170Mm, goingAtWalkline: rayDepth(front.at,front.forward,goingContour,epsilon),
+        depthAtWalkline: rayDepth(nose.at,front.forward,polygon(...visible),epsilon), narrowDepth: treadContour({kind:'sideLengths',sides:visible},()=>Math.min(...visible.map(edgeLength))),
         ...(cuts.boards ? {riserSeat:seat(i), ...(i===treadCount-1 ? {exitRiserSeat:seat(i+1)} : {})} : {}) });
     }
     if (dimensions.dimensioned) {

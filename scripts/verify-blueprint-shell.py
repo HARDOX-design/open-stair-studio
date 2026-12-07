@@ -82,6 +82,17 @@ def check(page, _download):
             expect(strip.get_by_role('tab').first).to_be_focused()
             assert strip.locator('[role=tab][tabindex="0"]').count() == 1
 
+        first = ribbon.get_by_role('tab').first
+        page.keyboard.press('F10')
+        expect(ribbon.locator('[aria-selected="true"]')).to_be_focused()
+        page.keyboard.press('Home')
+        commands = page.get_by_role('tabpanel', name='Werkstroom Start', exact=True)
+        expect(commands).to_have_id(first.get_attribute('aria-controls'))
+        page.keyboard.press('ArrowDown')
+        expect(commands.get_by_role('button').first).to_be_focused()
+        page.keyboard.press('Escape')
+        expect(first).to_be_focused()
+
         assert page.evaluate('document.documentElement.scrollWidth === innerWidth')
         assert page.locator('.editor-area').bounding_box()['width'] >= 420
         metrics = page.evaluate("""() => ['.titlebar', '.ribbon-tabs', '.ribbon', '.document-tabs', '.panel-titlebar', '.statusbar']

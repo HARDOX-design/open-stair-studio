@@ -78,16 +78,16 @@
 .drawing-stage > .iso-view, .drawing-stage > .drawing-view { transform: translate(-50%, -50%) scale(var(--drawing-zoom, 1)); }
 @page { size: A4 landscape; margin: 12mm; }
 @page steel-plate-page { size: A3 landscape; margin: 10mm; }
-@media print { body:has(.steel-plate-sheet) { page: steel-plate-page; } }
+body:has(.steel-plate-sheet) { page: steel-plate-page; }
 @page gangway-connection-page { size: A3 landscape; margin: 12mm; }
-@media print { body:has(.connection-sheet .drawings.three) { page: gangway-connection-page; } }
+body:has(.connection-sheet .drawings.three) { page: gangway-connection-page; }
 @page engineering-report {
   size: A4 portrait;
   margin: 14mm 12mm;
   @top-left { content: "Open Stair Studio  /  Engineering"; font: 8pt sans-serif; color: #53595f; }
   @bottom-right { content: "Blad " counter(page) " / " counter(pages); font: 8pt sans-serif; color: #53595f; }
 }
-@media print { body:has(.engineering) { page: engineering-report; } }
+body:has(.engineering) { page: engineering-report; }
 @media print {
   html, body, #app, .app-shell, .workspace { height: auto; min-width: 0; overflow: visible; }
   .editor-area { display: block; width: 100%; height: auto; overflow: visible; }

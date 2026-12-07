@@ -1,3 +1,7 @@
+import { ifcxFile } from './exchange-files.js';
+import { assignIfcAttributeSets } from './ifc-attributes.js';
+import { ifcxStructure } from './ifcx-structure.js';
+import { exchangeVertices } from './exchange-vertices.js';
 import * as IFC from 'web-ifc';
 import {v5 as uuidv5} from 'uuid';
 
@@ -31,10 +35,8 @@ function worldMesh(api, id, product, metres) {
       const item=read(shape.Items[0]);
       if(item.type===IFC.IFCTRIANGULATEDFACESET && !item.PnIndex) {
         const m=api.GetWorldTransformMatrix(id,product.ObjectPlacement.value);
-        const points=read(item.Coordinates).CoordList.map(coords=>{
-          const [x,y,z]=coords.map(c=>c.value);
-          return [0,1,2].map(i=>m[i]*x+m[4+i]*y+m[8+i]*z+m[12+i]);
-        });
+        const vertices=read(item.Coordinates).CoordList.flatMap(coords=>coords.map(c=>c.value));
+        const points=exchangeVertices(vertices,m,false);
         return {points,faceVertexIndices:item.CoordIndex.flatMap(t=>t.map(v=>v.value-1))};
       }
     }
@@ -50,14 +52,7 @@ function worldMesh(api, id, product, metres) {
         const indices = api.GetIndexArray(part.GetIndexData(), part.GetIndexDataSize());
         const m = placed.flatTransformation;
         const offset = points.length;
-        for (let j = 0; j < vertices.length; j += 6) {
-          const x = vertices[j], y = vertices[j+1], z = vertices[j+2];
-          // web-ifc gives metres in a Y-up graphics frame. IFC and the IFCX viewer use Z up.
-          const point = [m[0]*x + m[4]*y + m[8]*z + m[12],
-            -(m[2]*x + m[6]*y + m[10]*z + m[14]), m[1]*x + m[5]*y + m[9]*z + m[13]];
-          if (!point.every(Number.isFinite)) throw new Error('Ongeldige IFCX-meshcoördinaat.');
-          points.push(point);
-        }
+        for (const point of exchangeVertices(vertices,m,true)) points.push(point);
         for (const index of indices) faceVertexIndices.push(offset + index);
       } finally { part.delete(); }
     }
@@ -70,7 +65,7 @@ function worldMesh(api, id, product, metres) {
 
 // Input is an IFC4 model produced by either of the Studio's exporters. Keep the same
 // physical products and evaluate their final bodies, including IFC boolean differences.
-export function createIfcxWithApi(api, bytes) {
+export function createIfcxWithApi(api, bytes, asText = false) {
   const id = api.OpenModel(bytes, {COORDINATE_TO_ORIGIN:false});
   if (id < 0) throw new Error('Het bronmodel voor de IFCX-export kan niet worden geopend.');
   try {
@@ -80,8 +75,13 @@ export function createIfcxWithApi(api, bytes) {
       return Array.from({length:ids.size()}, (_,i) => api.GetLine(id, ids.get(i)));
     };
     const [project] = lines(IFC.IFCPROJECT);
+    if (!project) throw new Error('IFC-project ontbreekt.');
     const metres=read(project.UnitsInContext).Units.map(read).some(u=>u.UnitType?.value==='LENGTHUNIT' && u.Name?.value==='METRE' && !u.Prefix);
-    const nodes = new Map();
+    const structure=ifcxStructure(api, IFC, project, lines, read);
+    const nodes=structure?.nodes ?? new Map();
+    if (structure) for (const [key,line] of structure.records) {
+      if (line.Representation) nodes.get(key).attributes[meshAttribute]=worldMesh(api,id,line,metres);
+    }
     function node(line) {
       if (nodes.has(line.expressID)) return nodes.get(line.expressID);
       const code = api.GetNameFromTypeCode(line.type);
@@ -111,7 +111,6 @@ export function createIfcxWithApi(api, bytes) {
         parent.children[name] = target.path;
       }
     }
-    if (!project) throw new Error('IFC-project ontbreekt.');
     const root = node(project);
     function unitName(unit) {
       if (!unit.Elements) return [unit.Prefix?.value,unit.Name?.value].filter(Boolean).join('');
@@ -120,18 +119,20 @@ export function createIfcxWithApi(api, bytes) {
     }
     root.attributes[sourceData].units = Object.fromEntries(read(project.UnitsInContext).Units.map(read)
       .map(unit => [unit.UnitType.value,unitName(unit)]));
-    for (const rel of lines(IFC.IFCRELAGGREGATES)) attach(rel.RelatingObject, rel.RelatedObjects);
-    for (const rel of lines(IFC.IFCRELCONTAINEDINSPATIALSTRUCTURE)) attach(rel.RelatingStructure, rel.RelatedElements);
-    // Connection groups have their own engineering properties. Reference the occurrences
-    // from the group, so each visible part still appears exactly once in the scene.
-    const groups = lines(IFC.IFCGROUP);
-    if (groups.length) attach({value:project.expressID}, groups.map(group => ({value:group.expressID})));
-    for (const [type,parent] of [[IFC.IFCRELASSIGNSTOGROUP,'RelatingGroup'],[IFC.IFCRELASSIGNSTOPRODUCT,'RelatingProduct']]) {
-      for (const rel of lines(type)) {
-        const owner = nodes.get(rel[parent].value);
-        if (!owner) continue;
-        const targets = rel.RelatedObjects.map(ref => nodes.get(ref.value)?.path).filter(Boolean);
-        (owner.attributes[sourceData].assignments ??= []).push({type:api.GetNameFromTypeCode(type),name:rel.Name?.value,targets});
+    if (!structure) {
+      for (const rel of lines(IFC.IFCRELAGGREGATES)) attach(rel.RelatingObject, rel.RelatedObjects);
+      for (const rel of lines(IFC.IFCRELCONTAINEDINSPATIALSTRUCTURE)) attach(rel.RelatingStructure, rel.RelatedElements);
+      // Connection groups have their own engineering properties. Reference the occurrences
+      // from the group, so each visible part still appears exactly once in the scene.
+      const groups = lines(IFC.IFCGROUP);
+      if (groups.length) attach({value:project.expressID}, groups.map(group => ({value:group.expressID})));
+      for (const [type,parent] of [[IFC.IFCRELASSIGNSTOGROUP,'RelatingGroup'],[IFC.IFCRELASSIGNSTOPRODUCT,'RelatingProduct']]) {
+        for (const rel of lines(type)) {
+          const owner = nodes.get(rel[parent].value);
+          if (!owner) continue;
+          const targets = rel.RelatedObjects.map(ref => nodes.get(ref.value)?.path).filter(Boolean);
+          (owner.attributes[sourceData].assignments ??= []).push({type:api.GetNameFromTypeCode(type),name:rel.Name?.value,targets});
+        }
       }
     }
     function assign(type, apply) {
@@ -157,7 +158,8 @@ export function createIfcxWithApi(api, bytes) {
         system:ref.ReferencedSource ? read(ref.ReferencedSource).Name?.value : ref.Name?.value,
         uri:ref.Location?.value});
     });
-    assign(IFC.IFCRELDEFINESBYPROPERTIES, (rel, attributes, source) => {
+    if (!assignIfcAttributeSets(api,IFC,lines,read,nodes,root.attributes[sourceData].units,unitName))
+      assign(IFC.IFCRELDEFINESBYPROPERTIES, (rel, attributes, source) => {
       const set = read(rel.RelatingPropertyDefinition);
       if (set.Quantities) {
         const values = {};
@@ -188,19 +190,24 @@ export function createIfcxWithApi(api, bytes) {
       }
       (source.propertySets ??= {})[set.Name.value] = properties;
     });
-    for (const rel of lines(IFC.IFCRELCONNECTSELEMENTS)) {
+    if (!structure) for (const rel of lines(IFC.IFCRELCONNECTSELEMENTS)) {
       const host = nodes.get(rel.RelatingElement.value), related = nodes.get(rel.RelatedElement.value);
       if (host && related) (host.attributes[sourceData].connections ??= []).push({name:rel.Name?.value, target:related.path});
     }
     // Single-instance and whole-project layers may have the same IfcProject GUID.
     const contained = lines(IFC.IFCRELCONTAINEDINSPATIALSTRUCTURE)
       .flatMap(rel => rel.RelatedElements.map(ref => nodes.get(ref.value).path)).sort().join('/');
-    return {
-      header:{id:'urn:uuid:' + uuidv5(contained,root.path), ifcxVersion:'ifcx_alpha', dataVersion:'1.0.0',
-        author:'Open Stair Studio', timestamp:new Date().toISOString()},
+    const layerId = 'urn:uuid:' + uuidv5(contained,root.path), timestamp = new Date().toISOString();
+    const data = [...nodes.values()];
+    const serialized = ifcxFile(layerId,timestamp,data);
+    if (serialized !== undefined) return asText ? serialized : JSON.parse(serialized);
+    const layer = {
+      header:{id:layerId, ifcxVersion:'ifcx_alpha', dataVersion:'1.0.0',
+        author:'Open Stair Studio', timestamp},
       imports:imports.map(uri => ({uri})),
       schemas:{[sourceData]:{value:{dataType:'Object'}}},
-      data:[...nodes.values()]
+      data
     };
+    return asText ? JSON.stringify(layer) : layer;
   } finally { api.CloseModel(id); }
 }

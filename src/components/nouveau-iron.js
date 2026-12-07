@@ -1,6 +1,6 @@
 import { irisOpenings, cutSpacing } from './iris-panel.js';
-import earcut from 'earcut';
-import Drawing from 'dxf-writer';
+import earcut from '../triangulate-plan.js';
+import Drawing from '../workshop-dxf.js';
 import { beam, tube, railSweep } from './solids.js';
 import { nouveauPoint } from './nouveau-plan.js';
 

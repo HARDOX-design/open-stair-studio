@@ -2,7 +2,7 @@ import { boundsOf } from './components/solids.js';
 
 const tolerance = .01;
 
-function placeZone({instance, sweepZone}, well) {
+export function placeZone({instance, sweepZone}, well) {
   if (!sweepZone) return null;
   const angle = instance.rotation * Math.PI / 180;
   const c = Math.cos(angle), s = Math.sin(angle);

@@ -1,4 +1,5 @@
 <script>
+  import {exportSheetPdf} from './sheet-pdf.js';
   import {
     compileTreadJob, defaultTreadCam, treadCamRanges, treadFileStem, validateTreadCamField,
     writeTreadCamJson, writeTreadLinuxCnc
@@ -111,7 +112,7 @@
   <header class="production-head">
     <div><span class="eyebrow">CNC · BUITENCONTOUR</span><h1>{part.id}</h1><p>{part.name} · bovenzijde boven · LinuxCNC · 3 assen</p></div>
     <div class="header-actions"><button class="action-btn" onclick={() => backToSheet(part.id)}>Naar tredeblad</button>
-      <button class="action-btn" disabled={!job} onclick={() => window.print()}>Opstelblad / PDF</button></div>
+      <button class="action-btn" disabled={!job} onclick={() => exportSheetPdf('Opstelblad')}>Opstelblad / PDF</button></div>
   </header>
 
   {#if job}

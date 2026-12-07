@@ -1,4 +1,8 @@
+import { fixture } from './cnc-fixture.js';
 import { cncIdentifier, defaultCam, validateCamField } from './housing-cam.js';
+
+let newelNcCore;
+export function registerNewelNcCore(calculate) { newelNcCore=calculate; }
 
 const EPS = 1e-7;
 const f = value => String(Number(value.toFixed(4)));
@@ -34,6 +38,8 @@ function visibleStrips(points) {
 }
 
 export function newelStockFaces(post) {
+  const calculated=fixture({kind:'stockFaces',post});
+  if(calculated) return calculated;
   return faceAxes.map(([id,label,nx,ny])=>{
     const normal={x:nx,y:ny,z:0}, yAxis={x:ny,y:-nx,z:0};
     const origin={
@@ -47,6 +53,8 @@ export function newelStockFaces(post) {
 }
 
 export function newelFaceSetups(post) {
+  const calculated=fixture({kind:'faceSetups',post});
+  if(calculated) return calculated;
   return newelStockFaces(post).map(face=>{
     const {origin,yAxis,normal:{x:nx,y:ny}}=face;
     const pockets=[];
@@ -102,6 +110,12 @@ export function compileNewelFaceJob(face, parameters=defaultCam, metadata={}) {
     const workingDepth=Math.min(deepest,p.depth);
     if (!Number.isFinite(workingDepth) || workingDepth<=0) throw new Error('Ongeldige insteekdiepte voor '+p.id+'.');
     if (workingDepth>cam.fluteLength+EPS) throw new Error('De snijlengte is te kort voor spilhuis '+p.id+'.');
+    if (newelNcCore) {
+      const plan=newelNcCore({kind:'plan',pocket:p,cam,workingDepth,width:face.width});
+      if (plan) operations.push({id:p.id,treadId:p.treadId,lower:p.lower,upper:p.upper,...plan});
+      else skipped.push(p.id);
+      continue;
+    }
     const firstX=p.lower+radius,lastX=p.upper-radius;
     if (firstX>lastX+EPS) { skipped.push(p.id); continue; }
     const tapered=p.strips.some(s=>Math.abs(s.startDepth-s.endDepth)>EPS);
@@ -142,6 +156,13 @@ export function writeNewelLinuxCnc(job) {
     'G21 G17 G90 G94 G97 G40 G49 G80 G61 G54','G0 Z'+f(cam.safeZ),'M3 S'+f(cam.spindleSpeed)];
   for (const op of job.operations) {
     lines.push('(Pocket '+cncIdentifier(op.id)+' / '+cncIdentifier(op.treadId)+')');
+    if (newelNcCore) {
+      const levels=op.levels.map(({depth,lanes})=>({depth:f(depth),
+        lanes:lanes.map(({from,to})=>({from:f(from),to:f(to)}))}));
+      lines.push(newelNcCore({kind:'motions',safeZ:f(cam.safeZ),cutFeed:f(cam.cutFeed),
+        plungeFeed:f(cam.plungeFeed),rows:op.xRows.map(f),levels}));
+      continue;
+    }
     for (const {depth,lanes} of op.levels) for (const {from,to} of lanes) {
       lines.push('G0 Z'+f(cam.safeZ),'G0 X'+f(op.xRows[0])+' Y'+f(from),'G1 Z-'+f(depth)+' F'+f(cam.plungeFeed));
       for (const [i,x] of op.xRows.entries()) {

@@ -1,3 +1,4 @@
+import { projectValidation } from './project-validation.js';
 import { generateStairGeometry, ruleProfiles, stairFamilies, stairForSystem, starterProject } from './stair.js';
 import { newDesignDetails } from './stair-details.js';
 import { isWinder } from './winder.js';
@@ -126,11 +127,12 @@ function readField(section, key, value) {
   if (value === null && (section === 'building' || key === 'headroom' || (section === 'stair' && ['wel','outerLength','outerDepth'].includes(key)))) return null;
   const label = labels[key] ?? key;
   const integer = ['risers', 'windersPerQuarter', 'middleSteps', 'entrySteps', 'landingRiser', 'landingScrewsPerJoint'].includes(key);
-  if (!Number.isFinite(value) || (integer && !Number.isInteger(value))) {
+  const [min, max = Number.MAX_SAFE_INTEGER] = ranges[key] ?? [0];
+  const rule = projectValidation({kind:'number', value:Number.isFinite(value)?value:null, integer, min, max});
+  if (rule === 'type' || (rule === undefined && (!Number.isFinite(value) || (integer && !Number.isInteger(value))))) {
     throw new Error(`${label} vereist een ${integer ? 'geheel' : 'geldig'} getal.`);
   }
-  const [min, max = Number.MAX_SAFE_INTEGER] = ranges[key] ?? [0];
-  if (value < min || value > max) {
+  if (rule === 'range' || (rule === undefined && (value < min || value > max))) {
     throw new Error(max === Number.MAX_SAFE_INTEGER ? `${label} valt buiten het geldige bereik (minimum ${min}).` : `${label} moet tussen ${min} en ${max} liggen.`);
   }
   return value;
@@ -147,7 +149,18 @@ export function freshDesign() {
   return project;
 }
 
-export function readProject(raw) {
+const supportedSchemas = Array.from({length:13},(_,i)=>starterProject.schema.replace(/0\.\d+\.json$/, '0.'+(i+1)+'.json'));
+const requiredStairKeys = ['type', 'floorHeight', 'width', 'going', 'risers'];
+function validateProjectHeader(raw) {
+  const hasStair=isRecord(raw?.stair);
+  const issue=projectValidation({kind:'header',projectRecord:isRecord(raw)&&isRecord(raw.project),
+    stairRecord:hasStair,stairAbsent:raw?.stair==null,app:starterProject.app,supportedSchemas,
+    header:{app:raw?.app,units:raw?.units,version:raw?.version,schema:raw?.schema,stairEnabled:raw?.stairEnabled},
+    requiredFields:hasStair?requiredStairKeys.map(key=>({present:Object.hasOwn(raw.stair,key),label:labels[key]??'Trapfamilie'})):[]});
+  if (issue!==undefined) {
+    if (issue) throw new Error(issue);
+    return;
+  }
   if (!isRecord(raw) || !isRecord(raw.project) || (!isRecord(raw.stair) && !(raw.stairEnabled === false && raw.stair == null))) throw new Error('Projectgegevens of trap ontbreken.');
   if ((raw.app !== undefined && raw.app !== starterProject.app) || (raw.units !== undefined && raw.units !== 'mm')) {
     throw new Error('Open een Open Stair Studio-project met maten in millimeter.');
@@ -155,13 +168,17 @@ export function readProject(raw) {
   if (raw.version !== undefined && !(typeof raw.version === 'string' && /^(?:0\.(?:[1-9]|10|11|12|13)(?:\.\d+)?|20\d{2}\.\d{1,2}(?:\.\d+)?)$/.test(raw.version))) {
     throw new Error('Deze projectversie wordt niet ondersteund.');
   }
-  const supportedSchemas = Array.from({length:13},(_,i)=>starterProject.schema.replace(/0\.\d+\.json$/, '0.'+(i+1)+'.json'));
+
   if (raw.schema !== undefined && !supportedSchemas.includes(raw.schema)) {
     throw new Error('Onbekend projectformaat.');
   }
-  if (isRecord(raw.stair)) for (const key of ['type', 'floorHeight', 'width', 'going', 'risers']) {
+  if (isRecord(raw.stair)) for (const key of requiredStairKeys) {
     if (!Object.hasOwn(raw.stair, key)) throw new Error(`Trapgegeven ontbreekt: ${labels[key] ?? 'Trapfamilie'}.`);
   }
+}
+
+export function readProject(raw) {
+  validateProjectHeader(raw);
   const model = { ...structuredClone(raw), ...structuredClone(starterProject) };
   if (Object.hasOwn(raw, 'stairEnabled')) {
     if (typeof raw.stairEnabled !== 'boolean') throw new Error('Ongeldige trapstatus.');

@@ -1,3 +1,4 @@
+import { validateComponent } from '../component-validation.js';
 import { beam, tube } from './solids.js';
 import { trackFields, buildGangwayTrack, trackAxleExtension } from './gangway-track.js';
 import { steelBeam } from './steel-design.js';
@@ -62,87 +63,10 @@ function pose(p,length,level) {
   const cos=Math.sqrt((1-sin)*(1+sin));
   return {sin,cos,horizontal:length*cos,grade:100*Math.abs(sin)/cos};
 }
-function build(values={}) {
-  const p={...defaults,...values},parts=[],metrics=[],issues=[],guides=[];
-  const result={parts,metrics,issues,guides};
-  const L=Math.hypot(p.span,p.offset);
-  const error=text=>issues.push({level:'error',text});
-  for(const field of fields) {
-    const v=p[field.key];
-    if(field.type==='number' && !(Number.isFinite(v)&&v>=field.min&&v<=field.max))error('Controleer '+field.label+'.');
-  }
-  if(p.waterLow>p.waterHigh)error('De laagste waterstand ligt boven de hoogste.');
-  if(p.waterNow<p.waterLow || p.waterNow>p.waterHigh)error('Kies voor de 3D-weergave een waterstand binnen het bereik.');
-  if(Math.max(Math.abs(p.offset+p.waterLow),Math.abs(p.offset+p.waterHigh))>=L)error('De rol kan de ark niet bereiken binnen het opgegeven peilbereik.');
-  if(2*p.sectionWall>=Math.min(p.sectionWidth,p.sectionDepth))error('De koker heeft geen vrije binnenmaat.');
-  if(p.captureFactor>0 && p.captureFactor<1)error('Gebruik voor aangrijpen een projectfactor van ten minste 1 of laat deze open (0).');
-  if(p.trackMin>=p.trackMax)error('Het begin van de rolbaan moet vóór het einde liggen.');
-  if(issues.length)return result;
-  const {sin,cos}=pose(p,L,p.waterNow);
-  const b=p.sectionWidth,h=p.sectionDepth,t=p.sectionWall;
-  // Local z=0 is the support axis. Rotate every endpoint and section around the fixed quay pin.
-  const at=(s,y,z)=>({x:cos*s-sin*z,y,z:sin*s+cos*z-150});
-  const add=(id,label,kind,material,faces,meta={})=>parts.push({id,label,kind,material,faces,...meta});
-  const beamCenter=h/2+65,deckTop=beamCenter+h/2+30;
-  const planks=Math.ceil(L/130);
-  for(let i=0;i<planks;i++){
-    const a=L*i/planks+2,end=L*(i+1)/planks-2;
-    add('deck'+i,'Dekdeel '+(i+1),'plate',p.deck,beam(at(a,p.width/2,deckTop-15),at(end,p.width/2,deckTop-15),p.width,30));
-  }
-  const bays=Math.ceil(L/1000);
-  for(const [side,y] of [['L',b/2],['R',p.width-b/2]]){
-    // A hollow box, with one continuous shell and the bore open at each end.
-    const corners=(x,bb,hh)=>[[-1,-1],[1,-1],[1,1],[-1,1]].map(([sy,sz])=>at(x,y+sy*bb/2,beamCenter+sz*hh/2));
-    const a=corners(0,b,h),z=corners(L,b,h),ai=corners(0,b-2*t,h-2*t),zi=corners(L,b-2*t,h-2*t),faces=[];
-    for(let i=0;i<4;i++){const j=(i+1)%4;faces.push([a[i],a[j],z[j],z[i]],[ai[j],ai[i],zi[i],zi[j]],[a[j],a[i],ai[i],ai[j]],[z[i],z[j],zi[j],zi[i]]);}
-    add(side+'beam','Kokerligger '+side,'member','galvanized',faces);
-    for(const rail of [500,1000])add(side+'rail'+rail,'Reling '+side,'railing','galvanized',tube(at(0,y,deckTop+rail),at(L,y,deckTop+rail),20));
-    for(let j=0;j<=bays;j++)add(side+'post'+j,'Staander '+side,'railing','galvanized',tube(at(j*L/bays,y,deckTop),at(j*L/bays,y,deckTop+1000),18));
-    // Annular faces keep actual clearance around both pins. Rectangular cheek boundaries
-    // are sampled along the same radial rays as the circular bore.
-    function eye(key,title,x,yc,thickness,hole,outer,fixed=false) {
-      const corners=[];
-      for(let j=0;j<48;j++)corners.push(j*Math.PI/24);
-      if(Array.isArray(outer)){
-        for(const ex of [-outer[0],outer[0]])for(const ez of [-outer[1],outer[2]])
-          corners.push((Math.atan2(ez,ex)+2*Math.PI)%(2*Math.PI));
-      }
-      const angles=corners.sort((a,b)=>a-b).filter((a,i,list)=>!i||a-list[i-1]>1e-8);
-      const loops=[-1,1].map(s=>[false,true].map(inner=>angles.map(a=>{
-        const c=Math.cos(a),v=Math.sin(a);
-        const r=inner?hole:Array.isArray(outer)?Math.min(outer[0]/Math.abs(c),Math.abs((v>=0?outer[2]:outer[1])/v)):outer;
-        return fixed?{x:x+c*r,y:yc+s*thickness/2,z:-150+v*r}:at(x+c*r,yc+s*thickness/2,v*r);
-      })));
-      const [[a,ai],[b,bi]]=loops,faces=[];
-      for(let j=0;j<a.length;j++){
-        const k=(j+1)%a.length;
-        faces.push([a[j],b[j],b[k],a[k]],[ai[j],ai[k],bi[k],bi[j]],
-          [a[j],a[k],ai[k],ai[j]],[b[k],b[j],bi[j],bi[k]]);
-      }
-      add(side+key,title+' '+side,'fastener','steel',faces);
-    }
-    const pinR=p.hingePinDiameter/2,eyeT=p.hingeEyeThickness,cheekT=p.hingeCheekThickness;
-    const cheekY=eyeT/2+2+cheekT/2,pinLength=2*cheekY+cheekT+6;
-    add(side+'Scharnier','Scharnierpen '+side,'fastener','steel',tube(at(0,y-pinLength/2,0),at(0,y+pinLength/2,0),pinR,48));
-    eye('Oog','Scharnieroog',0,y,eyeT,pinR+.25,[pinR+16,pinR+16,65]);
-    const seat=b+Math.max(0,p.rollerBearingSpan+8-b);
-    add(side+'Rolplaat','Aansluitplaat rolwangen '+side,'plate','steel',beam(at(L-50,y,60),at(L,y,60),seat,10));
-    for(const sign of [-1,1]) {
-      eye('Wang'+sign,'Kadescharnierwang',0,y+sign*cheekY,cheekT,pinR+.25,[pinR+18,75,pinR+18],true);
-      eye('Rolwang'+sign,'Lagerwang rol-as',L,y+sign*p.rollerBearingSpan/2,8,p.rollerAxleDiameter/2+.25,[p.rollerAxleDiameter/2+15,45,55]);
-    }
-    const wheelWidth=p.rollerBearingSpan-12, axleR=p.rollerAxleDiameter/2;
-    eye('Looprol','Looprol',L,y,wheelWidth,axleR+.25,60);
-    const axleLength=p.rollerBearingSpan+14;
-    const extension=trackAxleExtension(p);
-    add(side+'Rolas','Rol-as '+side,'fastener','steel',tube(at(L,y-axleLength/2-(side==='L'?extension:0),0),at(L,y+axleLength/2+(side==='R'?extension:0),0),axleR,48));
-  }
-  const critical=[...new Set([p.waterLow,p.waterHigh,Math.min(p.waterHigh,Math.max(p.waterLow,-p.offset))])];
-  const states=critical.map(level=>({level,...pose(p,L,level)}));
-  const steep=states.reduce((a,b)=>a.grade>=b.grade?a:b),flat=states.reduce((a,b)=>a.grade<=b.grade?a:b);
-  const track=buildGangwayTrack(p,{add,at,L,states,steep,flat});
-  const captured=p.trackMode==='captured';
-  const forceHigh=p.waterHigh+(captured?p.keeperGap:0);
+let gangwayForces;
+export function registerGangwayForces(core) { gangwayForces=core; }
+
+function referenceForces(p,L,track,states,b,h,t,bays,beamCenter,deckTop,captured,forceHigh) {
   const forceStates=[...states];
   if(captured && p.offset+forceHigh<L){
     for(const level of [forceHigh,Math.min(forceHigh,Math.max(p.waterLow,-p.offset))])
@@ -210,6 +134,119 @@ function build(values={}) {
   const axial=(total+eccentric/extreme.horizontal)*absSin/1000;
   // |M| <= applied couple along the whole span gives delta <= |M|*L²/(8EI).
   const sag=response.delta+eccentric*L**2/(8*210000*I);
+  const serviceReaction=steelBeam({...p,designGammaG:1,designGammaQ:1},L,{I,W:2*I/h},qG,qQ,P,Gsingle,levelest.cos).reaction+
+    eccentric/extreme.horizontal;
+  const pinArea=Math.PI*p.hingePinDiameter**2/4;
+  const axleW=Math.PI*p.rollerAxleDiameter**3/32;
+  const shaftDeflection=(span,d)=>serviceReaction*span**3/(48*210000*(Math.PI*d**4/64));
+  const hingeSpacing=p.hingeEyeThickness+4+p.hingeCheekThickness;
+  const captureForce=rollUp*Math.max(1,p.captureFactor);
+  const lipLever=p.keeperOverlap+p.keeperSideGap;
+  const local={captureForce,
+    normalStress:moment*1e6*h/(2*I)+axial*1000/area,
+    pinShear:support/(2*pinArea),
+    eyeBearing:support/(p.hingePinDiameter*p.hingeEyeThickness),
+    cheekBearing:support/(2*p.hingePinDiameter*p.hingeCheekThickness),
+    axleBend:support*p.rollerBearingSpan/(4*axleW),
+    pinBend:support*hingeSpacing*8/(Math.PI*p.hingePinDiameter**3),
+    pinSag:1000*shaftDeflection(hingeSpacing,p.hingePinDiameter),
+    axleSag:1000*shaftDeflection(p.rollerBearingSpan,p.rollerAxleDiameter),
+    substrate:(support+p.designGammaG*track.fixedMassKg*gravity)/1000,
+    stripStress:p.keeperSpread>0?
+        6*captureForce*1000*lipLever/(p.keeperSpread*p.keeperThickness**2):null,
+    keeperAxle:captureForce*1000*track.axleLeverMm/axleW};
+  return {local,I,area,moment,support,axial,sag,favourableReaction,rollUp,hingeUp,serviceReaction};
+}
+function build(values={}) {
+  const p={...defaults,...values},parts=[],metrics=[],issues=[],guides=[];
+  const result={parts,metrics,issues,guides};
+  const L=Math.hypot(p.span,p.offset);
+  const error=text=>issues.push({level:'error',text});
+  if (validateComponent) {
+    issues.push(...validateComponent({op: 'build', kind: 'gangway', raw: p}));
+  } else {
+    for(const field of fields) {
+      const v=p[field.key];
+      if(field.type==='number' && !(Number.isFinite(v)&&v>=field.min&&v<=field.max))error('Controleer '+field.label+'.');
+    }
+    if(p.waterLow>p.waterHigh)error('De laagste waterstand ligt boven de hoogste.');
+    if(p.waterNow<p.waterLow || p.waterNow>p.waterHigh)error('Kies voor de 3D-weergave een waterstand binnen het bereik.');
+    if(Math.max(Math.abs(p.offset+p.waterLow),Math.abs(p.offset+p.waterHigh))>=L)error('De rol kan de ark niet bereiken binnen het opgegeven peilbereik.');
+    if(2*p.sectionWall>=Math.min(p.sectionWidth,p.sectionDepth))error('De koker heeft geen vrije binnenmaat.');
+    if(p.captureFactor>0 && p.captureFactor<1)error('Gebruik voor aangrijpen een projectfactor van ten minste 1 of laat deze open (0).');
+    if(p.trackMin>=p.trackMax)error('Het begin van de rolbaan moet vóór het einde liggen.');
+  }
+  if(issues.length)return result;
+  const {sin,cos}=pose(p,L,p.waterNow);
+  const b=p.sectionWidth,h=p.sectionDepth,t=p.sectionWall;
+  // Local z=0 is the support axis. Rotate every endpoint and section around the fixed quay pin.
+  const at=(s,y,z)=>({x:cos*s-sin*z,y,z:sin*s+cos*z-150});
+  const add=(id,label,kind,material,faces,meta={})=>parts.push({id,label,kind,material,faces,...meta});
+  const beamCenter=h/2+65,deckTop=beamCenter+h/2+30;
+  const planks=Math.ceil(L/130);
+  for(let i=0;i<planks;i++){
+    const a=L*i/planks+2,end=L*(i+1)/planks-2;
+    add('deck'+i,'Dekdeel '+(i+1),'plate',p.deck,beam(at(a,p.width/2,deckTop-15),at(end,p.width/2,deckTop-15),p.width,30));
+  }
+  const bays=Math.ceil(L/1000);
+  for(const [side,y] of [['L',b/2],['R',p.width-b/2]]){
+    // A hollow box, with one continuous shell and the bore open at each end.
+    const corners=(x,bb,hh)=>[[-1,-1],[1,-1],[1,1],[-1,1]].map(([sy,sz])=>at(x,y+sy*bb/2,beamCenter+sz*hh/2));
+    const a=corners(0,b,h),z=corners(L,b,h),ai=corners(0,b-2*t,h-2*t),zi=corners(L,b-2*t,h-2*t),faces=[];
+    for(let i=0;i<4;i++){const j=(i+1)%4;faces.push([a[i],a[j],z[j],z[i]],[ai[j],ai[i],zi[i],zi[j]],[a[j],a[i],ai[i],ai[j]],[z[i],z[j],zi[j],zi[i]]);}
+    add(side+'beam','Kokerligger '+side,'member','galvanized',faces);
+    for(const rail of [500,1000])add(side+'rail'+rail,'Reling '+side,'railing','galvanized',tube(at(0,y,deckTop+rail),at(L,y,deckTop+rail),20));
+    for(let j=0;j<=bays;j++)add(side+'post'+j,'Staander '+side,'railing','galvanized',tube(at(j*L/bays,y,deckTop),at(j*L/bays,y,deckTop+1000),18));
+    // Annular faces keep actual clearance around both pins. Rectangular cheek boundaries
+    // are sampled along the same radial rays as the circular bore.
+    function eye(key,title,x,yc,thickness,hole,outer,fixed=false) {
+      const corners=[];
+      for(let j=0;j<48;j++)corners.push(j*Math.PI/24);
+      if(Array.isArray(outer)){
+        for(const ex of [-outer[0],outer[0]])for(const ez of [-outer[1],outer[2]])
+          corners.push((Math.atan2(ez,ex)+2*Math.PI)%(2*Math.PI));
+      }
+      const angles=corners.sort((a,b)=>a-b).filter((a,i,list)=>!i||a-list[i-1]>1e-8);
+      const loops=[-1,1].map(s=>[false,true].map(inner=>angles.map(a=>{
+        const c=Math.cos(a),v=Math.sin(a);
+        const r=inner?hole:Array.isArray(outer)?Math.min(outer[0]/Math.abs(c),Math.abs((v>=0?outer[2]:outer[1])/v)):outer;
+        return fixed?{x:x+c*r,y:yc+s*thickness/2,z:-150+v*r}:at(x+c*r,yc+s*thickness/2,v*r);
+      })));
+      const [[a,ai],[b,bi]]=loops,faces=[];
+      for(let j=0;j<a.length;j++){
+        const k=(j+1)%a.length;
+        faces.push([a[j],b[j],b[k],a[k]],[ai[j],ai[k],bi[k],bi[j]],
+          [a[j],a[k],ai[k],ai[j]],[b[k],b[j],bi[j],bi[k]]);
+      }
+      add(side+key,title+' '+side,'fastener','steel',faces);
+    }
+    const pinR=p.hingePinDiameter/2,eyeT=p.hingeEyeThickness,cheekT=p.hingeCheekThickness;
+    const cheekY=eyeT/2+2+cheekT/2,pinLength=2*cheekY+cheekT+6;
+    add(side+'Scharnier','Scharnierpen '+side,'fastener','steel',tube(at(0,y-pinLength/2,0),at(0,y+pinLength/2,0),pinR,48));
+    eye('Oog','Scharnieroog',0,y,eyeT,pinR+.25,[pinR+16,pinR+16,65]);
+    const seat=b+Math.max(0,p.rollerBearingSpan+8-b);
+    add(side+'Rolplaat','Aansluitplaat rolwangen '+side,'plate','steel',beam(at(L-50,y,60),at(L,y,60),seat,10));
+    for(const sign of [-1,1]) {
+      eye('Wang'+sign,'Kadescharnierwang',0,y+sign*cheekY,cheekT,pinR+.25,[pinR+18,75,pinR+18],true);
+      eye('Rolwang'+sign,'Lagerwang rol-as',L,y+sign*p.rollerBearingSpan/2,8,p.rollerAxleDiameter/2+.25,[p.rollerAxleDiameter/2+15,45,55]);
+    }
+    const wheelWidth=p.rollerBearingSpan-12, axleR=p.rollerAxleDiameter/2;
+    eye('Looprol','Looprol',L,y,wheelWidth,axleR+.25,60);
+    const axleLength=p.rollerBearingSpan+14;
+    const extension=trackAxleExtension(p);
+    add(side+'Rolas','Rol-as '+side,'fastener','steel',tube(at(L,y-axleLength/2-(side==='L'?extension:0),0),at(L,y+axleLength/2+(side==='R'?extension:0),0),axleR,48));
+  }
+  const critical=[...new Set([p.waterLow,p.waterHigh,Math.min(p.waterHigh,Math.max(p.waterLow,-p.offset))])];
+  const states=critical.map(level=>({level,...pose(p,L,level)}));
+  const steep=states.reduce((a,b)=>a.grade>=b.grade?a:b),flat=states.reduce((a,b)=>a.grade<=b.grade?a:b);
+  const track=buildGangwayTrack(p,{add,at,L,states,steep,flat});
+  const captured=p.trackMode==='captured';
+  const forceHigh=p.waterHigh+(captured?p.keeperGap:0);
+  const forceResult=gangwayForces ? gangwayForces({p,length:L,track:{movingMassKg:track.movingMassKg,movingMassHeightMm:track.movingMassHeightMm,
+      fixedMassKg:track.fixedMassKg,axleLeverMm:track.axleLeverMm}}) :
+    referenceForces(p,L,track,states,b,h,t,bays,beamCenter,deckTop,captured,forceHigh);
+  const {local,moment,support,axial,sag,favourableReaction,rollUp,hingeUp}=forceResult;
+  const {captureForce}=local;
   const checks=[],connections=[];
   if(captured && p.offset+forceHigh>=L)issues.push({level:'warning',text:'De vangstand is onbereikbaar. De getoonde krachten gelden alleen voor de bereikbare rijstanden.'});
   const beamIds=['Lbeam','Rbeam'];
@@ -222,34 +259,26 @@ function build(values={}) {
   row('bend','Buiging per ligger','UGT',moment,p.momentRd||null,'kNm',envelope);
   row('shear','Dwarskracht per ligger','UGT',support/1000,p.shearRd||null,'kN',envelope);
   row('axial','Normaalkracht per ligger','UGT',axial,p.axialRd||null,'kN',envelope);
-  const normalStress=moment*1e6*h/(2*I)+axial*1000/area;
-  row('section-stress','Kokerdoorsnede · gecombineerde normaalspanning','UGT',normalStress,p.sectionFyd||null,'N/mm²','Bovengrens |M|/Wel + |N|/A voor effectieve elastische doorsnede. Lokale plaatknik en staafstabiliteit vragen onderbouwde weerstanden.');
+  row('section-stress','Kokerdoorsnede · gecombineerde normaalspanning','UGT',local.normalStress,p.sectionFyd||null,'N/mm²','Bovengrens |M|/Wel + |N|/A voor effectieve elastische doorsnede. Lokale plaatknik en staafstabiliteit vragen onderbouwde weerstanden.');
   row('contact',captured?'Opwaartse steunreactie · vanglijn':'Vrij oplegcontact · mogelijke opwaartse reactie','Evenwicht',Math.max(0,-favourableReaction),captured?null:0,'N','Ondergrens verticale reactie per steun '+favourableReaction.toFixed(2)+' N. Alleen het gegarandeerde eigengewicht van de doorlopende koker is gunstig gerekend met factor 1,0. Punt op vrije zijrand en ongunstige koppels begrenzen de afname. Het teken betreft vrij contact zonder borging. Vergelijk bij ontlasting de afzonderlijke trektoetsen van scharnier en vangconstructie.');
   row('sag','Doorbuiging per ligger','BGT',sag,L/p.designLimit,'mm','Loodrecht op de ligger. Voor excentrische lastinleiding is de UGT-koppelomhullende ook in BGT aangehouden.');
   for(const [key,name,part,cap] of [['hinge','Scharnier inclusief bevestiging','Scharnier',p.hingeRd],['roller','Looprol inclusief as en loopvlak','Looprol',p.rollerRd]]){
     const ids=['L'+part,'R'+part];row(key,name,'UGT',support/1000,cap||null,'kN',envelope,ids);
     connections.push({id:key,label:name,partIds:ids,focusIds:ids,checkIds:[key],note:'Verticale reactie per zijde, inclusief alternatieve puntlast boven één ligger.'});
   }
-  const pinIds=['LScharnier','RScharnier'],pinArea=Math.PI*p.hingePinDiameter**2/4;
-  row('pin-shear','Penafschuiving in dubbele snede','UGT',support/(2*pinArea),p.hingePinTau||null,'N/mm²','Twee symmetrische, volledig werkende afschuifvlakken per pen.',pinIds);
-  row('eye-bearing','Vlakdruk middenoog','UGT',support/(p.hingePinDiameter*p.hingeEyeThickness),p.hingeBearingStress||null,'N/mm²','Geprojecteerd contactoppervlak diameter × oogdikte. Toets netto doorsnede en uitscheuren afzonderlijk.',['LOog','ROog']);
-  row('cheek-bearing','Vlakdruk scharnierwangen','UGT',support/(2*p.hingePinDiameter*p.hingeCheekThickness),p.hingeBearingStress||null,'N/mm²','De twee gelijke lagerwangen dragen elk de helft van de penreactie.',['LWang-1','LWang1','RWang-1','RWang1']);
-  const axleW=Math.PI*p.rollerAxleDiameter**3/32;
-  row('axle-bend','Buiging rol-as tussen lagerwangen','UGT',support*p.rollerBearingSpan/(4*axleW),p.rollerAxleStress||null,'N/mm²','Vrij opgelegd op de wanghartlijnen. Centrale puntlast als bovengrens voor positieve buiging door het wiel.',['LRolas','RRolas']);
-  const serviceReaction=steelBeam({...p,designGammaG:1,designGammaQ:1},L,{I,W:2*I/h},qG,qQ,P,Gsingle,levelest.cos).reaction+
-    eccentric/extreme.horizontal;
+  const pinIds=['LScharnier','RScharnier'];
+  row('pin-shear','Penafschuiving in dubbele snede','UGT',local.pinShear,p.hingePinTau||null,'N/mm²','Twee symmetrische, volledig werkende afschuifvlakken per pen.',pinIds);
+  row('eye-bearing','Vlakdruk middenoog','UGT',local.eyeBearing,p.hingeBearingStress||null,'N/mm²','Geprojecteerd contactoppervlak diameter × oogdikte. Toets netto doorsnede en uitscheuren afzonderlijk.',['LOog','ROog']);
+  row('cheek-bearing','Vlakdruk scharnierwangen','UGT',local.cheekBearing,p.hingeBearingStress||null,'N/mm²','De twee gelijke lagerwangen dragen elk de helft van de penreactie.',['LWang-1','LWang1','RWang-1','RWang1']);
+  row('axle-bend','Buiging rol-as tussen lagerwangen','UGT',local.axleBend,p.rollerAxleStress||null,'N/mm²','Vrij opgelegd op de wanghartlijnen. Centrale puntlast als bovengrens voor positieve buiging door het wiel.',['LRolas','RRolas']);
   // Simply supported round bar with a centred point force. Bounding the SLS eccentric component
   // with the factored envelope is intentionally conservative, also used in the main beam SLS.
-  const shaftDeflection=(span,d)=>serviceReaction*span**3/(48*210000*(Math.PI*d**4/64));
-  const hingeSpacing=p.hingeEyeThickness+4+p.hingeCheekThickness;
-  row('pin-bend','Buiging scharnierpen tussen lagerwangen','UGT',support*hingeSpacing*8/(Math.PI*p.hingePinDiameter**3),p.hingePinStress||null,'N/mm²','Pen op de wanghartlijnen. Kracht van het middenoog als centrale puntlast.',pinIds);
-  row('pin-sag','Elastische doorbuiging scharnierpen','BGT',1000*shaftDeflection(hingeSpacing,p.hingePinDiameter),1000*p.pinSagLimit||null,'µm','Pen tussen hartlijnen van twee gelijke lagerwangen; middenoog als centrale puntlast.',pinIds);
-  row('axle-sag','Elastische doorbuiging rol-as','BGT',1000*shaftDeflection(p.rollerBearingSpan,p.rollerAxleDiameter),1000*p.axleSagLimit||null,'µm','Rol-as tussen lagerhartlijnen, centrale wiellast. Vergelijk met de projectspecifieke grens voor lageruitlijning.',['LRolas','RRolas']);
+  row('pin-bend','Buiging scharnierpen tussen lagerwangen','UGT',local.pinBend,p.hingePinStress||null,'N/mm²','Pen op de wanghartlijnen. Kracht van het middenoog als centrale puntlast.',pinIds);
+  row('pin-sag','Elastische doorbuiging scharnierpen','BGT',local.pinSag,1000*p.pinSagLimit||null,'µm','Pen tussen hartlijnen van twee gelijke lagerwangen; middenoog als centrale puntlast.',pinIds);
+  row('axle-sag','Elastische doorbuiging rol-as','BGT',local.axleSag,1000*p.axleSagLimit||null,'µm','Rol-as tussen lagerhartlijnen, centrale wiellast. Vergelijk met de projectspecifieke grens voor lageruitlijning.',['LRolas','RRolas']);
   checks.push(...track.checks);
   connections.push(...track.connections);
   metrics.push(...track.metrics);
-  const captureForce=rollUp*Math.max(1,p.captureFactor);
-  const lipLever=p.keeperOverlap+p.keeperSideGap;
   const baseNote='Omhullende per afzonderlijke zijde bij verwisselbare randlast. Toets op de ongunstigste positie langs de hele rolbaan.';
   for(const [side,label] of [['L','links'],['R','rechts']]){
     const rail=[side+'Rolbaan'], foot=[side+'Baanvoet'];
@@ -264,19 +293,18 @@ function build(values={}) {
     const ids=[
       contactRow,
       tagged('track-down','Druk onder wiel op rolbaan',support/1000,p.trackDownRd||null,'kN',rail),
-      tagged('track-substrate','Neerwaartse last op ark',(support+p.designGammaG*track.fixedMassKg*gravity)/1000,p.trackSubstrateRd||null,'kN',foot)
+      tagged('track-substrate','Neerwaartse last op ark',local.substrate,p.trackSubstrateRd||null,'kN',foot)
     ];
     if(captured){
       ids.push(tagged('capture-action','Rekenkracht bij aangrijpen vanglip',captureForce,
         p.captureFactor>0?p.keeperRd||null:null,'kN',keeper,
         'Statische opwaartse reactie maal projectfactor voor het aangrijpen. Bij ontbrekende factor is alleen de statische ondergrens getoond.'));
-      ids.push(tagged('keeper-strip','Buigspanning uitkragende vanglip',p.keeperSpread>0?
-        6*captureForce*1000*lipLever/(p.keeperSpread*p.keeperThickness**2):null,
+      ids.push(tagged('keeper-strip','Buigspanning uitkragende vanglip',local.stripStress,
         p.keeperFyd||null,'N/mm²',keeper,
         'Ingeklemde plaatstrip. Hele vanglast aan de vrije liprand. Effectieve breedte in rolrichting moet de plaatselijke krachtinleiding onder de as dekken. Controleer ook randposities.'));
       ids.push(tagged('track-anchor','Oplichten baanvoet en bevestiging',captureForce,p.trackAnchorRd||null,'kN',foot,
         'Weerstand voor het gehele detail bij de werkelijke excentrische vanglijn, inclusief hefboomwerking, ondergrond en maatgevende langspositie.'));
-      ids.push(tagged('keeper-axle','Buiging uitkragende vangzijde rol-as',captureForce*1000*track.axleLeverMm/axleW,
+      ids.push(tagged('keeper-axle','Buiging uitkragende vangzijde rol-as',local.keeperAxle,
         p.rollerAxleStress||null,'N/mm²',axle,'Uitkragende pen. Moment aan buitenste lagerhartlijn bij de verste vanglijn.'));
       ids.push(tagged('keeper-bearing','Productweerstand uitkragende as en lagerwangen',captureForce,
         p.keeperAxleRd||null,'kN',axle,'Onderbouwde verticale productweerstand bij de getekende vanglijn, inclusief beide lagerwangen, asborging en aansluitplaat.'));

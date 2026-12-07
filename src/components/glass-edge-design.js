@@ -1,3 +1,4 @@
+import {glassCore} from './glass-plate-element.js';
 import { v5 as uuidv5 } from 'uuid';
 
 // Local glass strip directly above ONE side bearing. Dimensions are in mm,
@@ -27,6 +28,10 @@ export function glassEdgeEvidenceKey(p,group) {
 // and moment follow from equilibrium of the projecting part, independently
 // of any assumption of clamping the glass to the pad.
 function stripResponse(permanent, distributed, point, arm, width, ply, plies) {
+  if (glassCore) {
+    const [stress,movement]=glassCore.glass_edge(permanent,distributed,point,arm,width,ply,plies);
+    return {stress,movement};
+  }
   const area=plies*width*ply, I=area*ply**2/12, W=area*ply/6;
   const E=70000, kGA=(5/6)*(E/3)*area;
   function response(q,P) {

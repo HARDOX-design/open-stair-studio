@@ -1,6 +1,8 @@
+import { validateComponent } from './component-validation.js';
 export const groundTypes=[['unknown','Nog te bepalen'],['concrete-cracked','Gescheurd beton'],['concrete-uncracked','Ongescheurd beton'],['masonry','Metselwerk'],['steel','Staal'],['timber','Hout'],['other','Andere ondergrond']];
 
 export function readConnectionGround(value) {
+  if (validateComponent) return validateComponent({op: 'ground', raw: value});
   if(value==null)return {};
   if(typeof value!=='object'||Array.isArray(value)||Object.keys(value).length>500)throw new Error('Ongeldige ondergrondgegevens.');
   const result={};

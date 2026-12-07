@@ -1,4 +1,6 @@
-import Drawing from 'dxf-writer';
+import { machiningProgram } from './machining-program.js';
+import { pocketCam, hasPocketCamCore } from './pocket-core.js';
+import Drawing from './workshop-dxf.js';
 import { planFullPocket } from './full-contour-cam.js';
 export { cutterReachesPoint } from './full-contour-cam.js';
 
@@ -40,6 +42,8 @@ const dist = (a, b) => Math.hypot(a.x-b.x, a.y-b.y);
 const area = points => points.reduce((acc, p, i) => acc + cross(p, points[(i+1) % points.length]), 0)/2;
 
 function convexLoop(source, label) {
+  const migrated = pocketCam({kind:'convex',source,label});
+  if (migrated) return migrated;
   if (!source?.length || source.some(p => !Number.isFinite(p.x) || !Number.isFinite(p.y))) {
     throw new Error(`${label}: ongeldige contour.`);
   }
@@ -124,6 +128,8 @@ function insetCorners(loop, radius, id) {
 }
 
 function rasterRows(ring, count) {
+  const migrated = pocketCam({kind:'raster',ring,rows:count});
+  if (migrated) return migrated;
   const y0 = Math.min(...ring.map(p=>p.y)), y1 = Math.max(...ring.map(p=>p.y));
   const rows = [];
   for (let n = 0; n < count; n++) {
@@ -216,6 +222,12 @@ function planPocket(pocket, face, stock, cam) {
 }
 
 function checkNeighbours(operations, radius) {
+  if (hasPocketCamCore()) {
+    const contours=operations.map(({id,treadId,riserId,loop,ring,relief,reliefRoots,fullContour,sharedWithTreads})=>
+      ({id,treadId,riserId,loop,ring,relief,reliefRoots,fullContour,sharedWithTreads}));
+    pocketCam({kind:'neighbours',radius,operations:contours});
+    return;
+  }
   for (let i=0; i<operations.length; i++) for (let j=i+1; j<operations.length; j++) {
     const a=operations[i], b=operations[j];
     if(a.fullContour || b.fullContour) {
@@ -304,7 +316,6 @@ export function cncIdentifier(value, max = 72, file = false) {
   return plain.slice(0,leading)+'-'+tag+'-'+plain.slice(-(max-leading-10));
 }
 const f = n => Number(n.toFixed(4)).toString();
-const xy = p => 'X'+f(p.x)+' Y'+f(p.y);
 
 export function housingFileStem(stock, metadata = {}, onlyPocketId = '') {
   const pieces = [cncIdentifier(metadata.number,32,true), metadata.revision && 'rev-'+cncIdentifier(metadata.revision,16,true),
@@ -331,39 +342,21 @@ export function writeLinuxCnc(job) {
     '(Single mounted centre-cut end mill D'+f(cam.toolDiameter)+' mm. Tool length offset OFF. No active G52/G92.)',
     '(Depth per pass max '+f(cam.stepDown)+' mm. Corner mode '+cam.cornerMode+'. Scope '+(job.onlyPocketId ? 'selected pocket' : 'whole beam')+'.)'
   ];
-  function addCut(op) {
-    const points = [...op.raster.slice(1), ...(op.finish??[op.ring[0]])];
-    for (let i=0; !op.finish && i<op.ring.length; i++) {
-      if (op.relief.length) points.push(op.relief[i], op.ring[i]);
-      points.push(op.ring[(i+1)%op.ring.length]);
-    }
-    points.forEach((p,i)=>lines.push('G1 '+xy(p)+(i === 0 ? ' F'+f(cam.cutFeed) : '')));
-  }
   if(job.machiningExtent) {
     const ext=job.machiningExtent;
     lines.push('(Machine on supported blank before cutting its outside profile. Keep fixtures clear of cutter envelope)',
       '(G54 cutter envelope X '+f(ext.minX)+' to '+f(ext.maxX)+' Y '+f(ext.minY)+' to '+f(ext.maxY)+' mm.)');
   }
-  if (job.subroutines) {
-    for (const [index,op] of operations.entries()) {
-      const label = 'o'+(1000+index);
-      lines.push(label+' sub');
-      addCut(op);
-      lines.push(label+' endsub');
+  const blocks=operations.map(op=>{
+    const moves=[...op.raster.slice(1), ...(op.finish ?? [op.ring[0]])];
+    if (!op.finish) for (const [i,p] of op.ring.entries()) {
+      if (op.relief.length) moves.push(op.relief[i],p);
+      moves.push(op.ring[(i+1)%op.ring.length]);
     }
-  }
-  lines.push('G21 G17 G90 G94 G97 G40 G49 G80 G61 G54','G0 Z'+f(cam.safeZ),'M3 S'+f(cam.spindleSpeed));
-  for (const [index,op] of operations.entries()) {
-    const label = 'o'+(1000+index);
-    lines.push('(Pocket '+cncIdentifier(op.id)+' / '+cncIdentifier(op.treadId)+')');
-    for (const z of op.levels) {
-      lines.push('G0 Z'+f(cam.safeZ),'G0 '+xy(op.raster[0]),'G1 Z'+f(z)+' F'+f(cam.plungeFeed));
-      if (job.subroutines) lines.push(label+' call');
-      else addCut(op);
-    }
-  }
-  lines.push('G0 Z'+f(cam.safeZ),'M5','M2');
-  return lines.join('\n')+'\n';
+    return {start:op.raster[0],moves,levels:op.levels,
+      caption:'(Pocket '+cncIdentifier(op.id)+' / '+cncIdentifier(op.treadId)+')'};
+  });
+  return machiningProgram(lines,cam,blocks,f,job.subroutines);
 }
 
 export function writeHousingDxf(stock, metadata = {}) {

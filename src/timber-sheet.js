@@ -1,4 +1,4 @@
-import Drawing from 'dxf-writer';
+import Drawing from './workshop-dxf.js';
 import { individualTreads } from './workshop.js';
 import { newelFaceSetups } from './newel-cam.js';
 import {ccw,combine,CT,integerPath,millimetres} from './clipper-paths.js';

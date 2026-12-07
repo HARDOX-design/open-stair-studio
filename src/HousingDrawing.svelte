@@ -86,7 +86,7 @@
     {#if beam}
       <div class="button-row">
         <button class="action-btn" disabled={(!rows.length && beam.profile!=='cut') || beam.issues.some(issue => issue.level === 'error')} onclick={exportDxf}>Wang-DXF</button>
-        <button class="action-btn" onclick={printSelection}>Afdrukken / PDF</button>
+        <button class="action-btn" onclick={printSelection}>Wangblad als PDF</button>
         <button class="action-btn" onclick={printSet}>Alle wangbladen / PDF</button>
         {#if openCam}<button class="action-btn" onclick={() => openCam(beam.id, mode === 'detail' ? active?.pocket.id : '')}>Naar CNC</button>{/if}
       </div>

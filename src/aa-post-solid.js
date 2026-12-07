@@ -1,11 +1,18 @@
-import earcut from 'earcut';
-import clip from 'polygon-clipping';
+import {supplierLayout} from './supplier-model.js';
+import earcut from './triangulate-plan.js';
+import clip from './contour-boolean.js';
 import {tessellate} from './ifc-tessellate.js';
 
 // The tread, riser and stringer tenons end on horizontal planes. Form their
 // union in each height interval, then close only the *difference* at each
 // step. The resulting IFC has one boundary wherever two mortises meet.
 export function aaPostSolid(post,housings){
+  if(supplierLayout){
+    const shell=supplierLayout({kind:'aaPost',post:{points:post.points,lowerZ:post.lowerZ,upperZ:post.upperZ},
+      housings:housings.map(({points,lowerZ,upperZ})=>({points,lowerZ,upperZ}))});
+    if(shell.issue)throw new Error(shell.issue);
+    return finishPost(post,shell.faces,shell.volume);
+  }
   const circular=p=>[p.map(({x,y})=>[x,y])];
   const stock=[circular(post.points)];
   const cuts=housings.map(h=>({plan:circular(h.points),low:Math.max(h.lowerZ,post.lowerZ),
@@ -55,6 +62,10 @@ export function aaPostSolid(post,housings){
       faces.push([{x:ax,y:ay,z},{x:bx,y:by,z},{x:bx,y:by,z:next},{x:ax,y:ay,z:next}]);
     }
   }
+  return finishPost(post,faces,volume);
+}
+
+function finishPost(post,faces,volume){
   const {coordinates,triangles}=tessellate({label:post.id,faces},p=>[p.x,p.y,p.z],
     {splitTJunctions:true,expectedVolumeMm3:volume});
   const points=coordinates.map(([x,y,z])=>({x,y,z}));

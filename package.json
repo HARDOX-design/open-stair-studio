@@ -1,7 +1,7 @@
 {
   "name": "open-stair-studio",
   "private": true,
-  "version": "2026.50.0",
+  "version": "2026.50.1",
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1",
@@ -10,7 +10,8 @@
     "build:stair-core": "node scripts/build-stair-core.mjs",
     "build:api": "node scripts/build-api.mjs",
     "verify:api": "node --test api/stair-api.test.mjs",
-    "verify:rust-core": "node scripts/verify-rust-core.mjs",
+    "verify:rust-core": "node scripts/verify-rust-core.mjs && node scripts/verify-rust-post-contours.mjs && node scripts/verify-rust-tread-contours.mjs && node scripts/verify-rust-supplier-models.mjs && node scripts/verify-rust-project-validation.mjs && node scripts/verify-rust-components.mjs && node scripts/verify-rust-newel-nc.mjs && node scripts/verify-rust-profile-nc.mjs && node scripts/verify-rust-materials.mjs && node scripts/verify-rust-gangway.mjs && node scripts/verify-rust-landing-resistance.mjs && npm run verify:rust-workshop",
+    "verify:rust-workshop": "node scripts/verify-rust-workshop.mjs && node scripts/verify-rust-curved-tongue.mjs && node scripts/verify-rust-dxf.mjs && node scripts/verify-rust-exchange.mjs && node scripts/verify-rust-triangulation.mjs && node scripts/verify-rust-contour-grid.mjs && node scripts/verify-rust-visible-finish.mjs",
     "verify:stair-core-sync": "node scripts/verify-stair-core-sync.mjs",
     "preview": "vite preview --host 127.0.0.1",
     "tauri": "tauri",

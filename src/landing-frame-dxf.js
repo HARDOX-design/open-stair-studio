@@ -1,4 +1,4 @@
-import Drawing from 'dxf-writer';
+import Drawing from './workshop-dxf.js';
 
 // Shared callouts for the drawing and the 1:1 DXF. Their arrows lie on an
 // actual cut edge; the text sits outside the sawn outline.

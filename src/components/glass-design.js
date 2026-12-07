@@ -1,3 +1,4 @@
+import {glassCore} from './glass-plate-element.js';
 import { glassEdgeChecks } from './glass-edge-design.js';
 import { buildGlassPlatePlan, addGlassPlateChecks, panelSelfWeight } from './glass-plate-design.js';
 
@@ -124,16 +125,21 @@ function addGlassStripChecks(r,p,t,key,label,parts,G,Q,P,g,u,L,edge) {
   const n=p.layers-1, I=n*b*p.ply**3/12,W=n*b*p.ply**2/6;
   const envelope=(fg,fq)=>Math.max(bending((fg*G+fq*Q)*b/1000,0,L,edge),
     bending(fg*G*b/1000,fq*P,L,edge));
-  const context='Oplegassen '+round(L)+' mm, uitkraging '+round(edge)+' mm. '+n+' dragende glasbladen zonder schuifkoppeling. De bovenplaat telt als slijtlaag. De effectieve puntlaststrook moet binnen de plaatdiepte van '+round(t.d)+' mm passen.';
-  r.check(key+'-buiging',label+' · buigspanning per dragend glasblad','UGT',envelope(g,u)/W,p.glassFd,'MPa',context,parts);
-  r.check(key+'-doorbuiging',label+' · bovengrens elastische doorbuiging','BGT',deflectionBound(envelope(1,1),L,edge,70000*I),p.designLimit,'mm',context+' E glas 70.000 MPa.',parts);
   const remaining=p.layers-2;
+  const [stress,deflection,residualStress,residualDeflection]=glassCore
+    ? glassCore.glass_strip(b,p.ply,p.layers,G,Q,P,g,u,L,edge)
+    : [envelope(g,u)/W,deflectionBound(envelope(1,1),L,edge,70000*I),
+       remaining>0?envelope(1,1)/(remaining*b*p.ply**2/6):NaN,
+       remaining>0?deflectionBound(envelope(1,1),L,edge,70000*remaining*b*p.ply**3/12):NaN];
+  const context='Oplegassen '+round(L)+' mm, uitkraging '+round(edge)+' mm. '+n+' dragende glasbladen zonder schuifkoppeling. De bovenplaat telt als slijtlaag. De effectieve puntlaststrook moet binnen de plaatdiepte van '+round(t.d)+' mm passen.';
+  r.check(key+'-buiging',label+' · buigspanning per dragend glasblad','UGT',stress,p.glassFd,'MPa',context,parts);
+  r.check(key+'-doorbuiging',label+' · bovengrens elastische doorbuiging','BGT',deflection,p.designLimit,'mm',context+' E glas 70.000 MPa.',parts);
   const residual=remaining>0&&p.glassResidualBasis?.trim();
   r.check(key+'-rest-buiging',label+' · restbuiging na één dragend glasbladbreuk','Resttoestand',
-    remaining>0?envelope(1,1)/(remaining*b*p.ply**2/6):NaN,p.glassResidualFd,'MPa',
+    residualStress,p.glassResidualFd,'MPa',
     'Eén dragend blad uitgevallen; bovenste laag blijft slijtlaag. Losse resterende bladen zonder folieschuif. Aangenomen ongebroken draagpad en blijvende oplegging moeten in rapport worden aangetoond.',parts,false,residual);
   r.check(key+'-rest-doorbuiging',label+' · elastische vervorming na glasbreuk','Resttoestand',
-    remaining>0?deflectionBound(envelope(1,1),L,edge,70000*remaining*b*p.ply**3/12):NaN,p.glassResidualLimit,'mm',
+    residualDeflection,p.glassResidualLimit,'mm',
     'Eén dragend blad uitgevallen. Rekenkundige bovengrens bij intacte opleggingen; borging tegen loskomen afzonderlijk aantonen.',parts,false,residual);
 }
 
@@ -257,26 +263,49 @@ export function designFloating(s,plateT) {
     const shells=group.map(q=>q.prefix);
     const plates=group.flatMap(q=>ids(count/2,i=>q.prefix+'-wandplaat-'+(i+1)));
     const welds=group.flatMap(q=>ids(count,i=>q.prefix+'-las-'+(i+1)));
-    // Two supports per plate at pitch/2 and 3pitch/2. On a free edge the
-    // point-load reaction is 1.5 P (and -0.5 P on the other support).
-    // Positive influence area under partial area load is 1.125 pitch.
-    const dead=G*pitch/1000,live=Q*1.125*pitch/1000;
-    const endForce=1.5*P;
-    const maxArm=(distributed,point,fg,fq)=>fg*dead*distributed+fq*Math.max(live*distributed,endForce*point);
-    const M=maxArm(L**2/2,L,g,u), V=maxArm(L,1,g,u);
+    const width=2*pitch;
+    const timberWidth=p.skinStrip<=Math.min(p.width,st.d)?positive(p.skinStrip):NaN;
+    const lever=p.wallLever<=st.rowSpacing?positive(p.wallLever):NaN;
+    const [M,V,armDeflection,woodStress,woodDeflection,N,Veff]=glassCore
+      ? glassCore.floating_response(L,cover,w,h,t,p.armE,pitch,G,Q,P,g,u,timberWidth,timberHeight,
+          positive(p.skinE),p.width,plateT,p.wallGap,st.rowSpacing,lever)
+      : referenceResponse();
+    function referenceResponse() {
+      // Two supports per plate at pitch/2 and 3pitch/2. On a free edge the
+      // point-load reaction is 1.5 P (and -0.5 P on the other support).
+      // Positive influence area under partial area load is 1.125 pitch.
+      const dead=G*pitch/1000,live=Q*1.125*pitch/1000;
+      const endForce=1.5*P;
+      const maxArm=(distributed,point,fg,fq)=>fg*dead*distributed+fq*Math.max(live*distributed,endForce*point);
+      const M=maxArm(L**2/2,L,g,u), V=maxArm(L,1,g,u);
+      // Include shear displacement using two webs and conservative G >= E/3
+      // for isotropic steel. Loads on the wooden tip act with their actual lever.
+      // Report flexure at the end of the steel under the walking surface.
+      const Aweb=2*t*(h-2*t),GA=(5/6)*Aweb*p.armE/3,La=L-cover;
+      const fd=La**2*(6*L**2-4*L*La+La**2)/(24*EI)+(L*La-La**2/2)/GA;
+      const fp=La**2*(3*L-La)/(6*EI)+La/GA;
+      const woodMoment=(fg,fq)=>Math.max(bending((fg*G+fq*Q)*timberWidth/1000,0,pitch,pitch/2),
+        bending(fg*G*timberWidth/1000,fq*P,pitch,pitch/2));
+      // Group equilibrium at the back face of the plate. For a point at a
+      // longitudinal edge include in-plane torsion about the group centroid.
+      const area=p.width*width/1e6, yc=plateT+p.wallGap+p.width/2, ymax=plateT+L;
+      const groupV=g*G*area+u*Math.max(Q*area,P/1000);
+      const groupM=(g*G*area*yc+u*Math.max(Q*area*yc,P/1000*ymax))/1000;
+      const N=groupM*1000/lever;
+      const boltRadius=Math.hypot(st.rowSpacing,width-44)/2;
+      // Bound torque from either a half-loaded panel or an edge point.
+      const torsion=u*Math.max(Q*area*width/8,P/1000*width/2);
+      const Veff=groupV+torsion/boltRadius;
+      return [M,V,maxArm(fd,fp,1,1),6*woodMoment(g,u)/(timberWidth*timberHeight**2),
+        deflectionBound(woodMoment(1,1),pitch,pitch/2,positive(p.skinE)*timberWidth*timberHeight**3/12),N,Veff];
+    }
     const note='Vaste inklemming aan de plaat, uitkraging tot looprand '+round(L)+' mm. Randpuntlast 1,5 Qk op de buitenste arm, 0,5 Qk oplichting op de volgende. Koker '+w+' × '+h+' × '+t+' mm.';
     const armM=r.check(key+'-arm-buiging',label+' · buigspanning koker','UGT',M/W,p.armFd,'MPa',note,arms);
     const armV=r.check(key+'-arm-dwarskracht',label+' · dwarskracht koker','UGT',V/1000,p.armVRd,'kN',note,arms);
     const armMV=r.check(key+'-arm-interactie',label+' · gecombineerde doorsnedetoets koker','UGT',
       M/(W*positive(p.armFd))+V/(1000*positive(p.armVRd)),1,'–',
       'Lineaire omhullende M/MRd + V/VRd voor de netto kokerdoorsnede. Onderbouw de toepasbaarheid in de projectnota.',arms);
-    // Include shear displacement using two webs and conservative G >= E/3
-    // for isotropic steel. Loads on the wooden tip act with their actual lever.
-    // Report flexure at the end of the steel under the walking surface.
-    const Aweb=2*t*(h-2*t),GA=(5/6)*Aweb*p.armE/3,La=L-cover;
-    const fd=La**2*(6*L**2-4*L*La+La**2)/(24*EI)+(L*La-La**2/2)/GA;
-    const fp=La**2*(3*L-La)/(6*EI)+La/GA;
-    const armD=r.check(key+'-arm-vervorming',label+' · verticale verplaatsing stalen arm','BGT',maxArm(fd,fp,1,1),p.designLimit,'mm',
+    const armD=r.check(key+'-arm-vervorming',label+' · verticale verplaatsing stalen arm','BGT',armDeflection,p.designLimit,'mm',
       note+' Elastische buig- en schuifvervorming tot het einde van de oplegstrook, exclusief plaatrotatie en houtvervorming.',arms);
     const weldMoment=r.check(key+'-las-moment',label+' · moment op kokerlas','UGT',M/1e6,p.weldMRd,'kNm',
       'Moment aan de voorzijde van de wandplaat per koker, inclusief de blinde tip.',welds,true);
@@ -288,25 +317,11 @@ export function designFloating(s,plateT) {
     const weldCheck=r.check(key+'-las',label+' · kokerlas en plaat','UGT',
       M/(positive(p.weldMRd)*1e6)+V/(positive(p.weldVRd)*1000),1,'–',
       'Rondomlas met beenlengte '+p.armWeldLeg+' mm. Lineaire interactie M/MRd + V/VRd, met projectweerstanden voor las, kokerwand en wandplaat.',welds,true);
-    const timberWidth=p.skinStrip<=Math.min(p.width,st.d)?positive(p.skinStrip):NaN;
-    const woodMoment=(fg,fq)=>Math.max(bending((fg*G+fq*Q)*timberWidth/1000,0,pitch,pitch/2),
-      bending(fg*G*timberWidth/1000,fq*P,pitch,pitch/2));
-    r.check(key+'-huls-buiging',label+' · buiging bovenhuid tussen armen','UGT',6*woodMoment(g,u)/(timberWidth*timberHeight**2),p.skinFd,'MPa',
+    r.check(key+'-huls-buiging',label+' · buiging bovenhuid tussen armen','UGT',woodStress,p.skinFd,'MPa',
       'Eenrichtingsstrook dwars op de kokers, h.o.h. '+round(pitch)+' mm, rand '+round(pitch/2)+' mm, netto huid '+round(timberHeight)+' mm.',shells);
     r.check(key+'-huls-doorbuiging',label+' · vervorming bovenhuid tussen armen','BGT',
-      deflectionBound(woodMoment(1,1),pitch,pitch/2,positive(p.skinE)*timberWidth*timberHeight**3/12),p.designLimit,'mm',
+      woodDeflection,p.designLimit,'mm',
       'Bovengrens op elastische verplaatsing ten opzichte van kokeropleggingen. E en strookbreedte zijn projectspecifiek voor deze draagrichting.',shells);
-    // Group equilibrium at the back face of the plate. For a point at a
-    // longitudinal edge include in-plane torsion about the group centroid.
-    const width=2*pitch,area=p.width*width/1e6, yc=plateT+p.wallGap+p.width/2, ymax=plateT+L;
-    const groupV=g*G*area+u*Math.max(Q*area,P/1000);
-    const groupM=(g*G*area*yc+u*Math.max(Q*area*yc,P/1000*ymax))/1000;
-    const lever=p.wallLever<=st.rowSpacing?positive(p.wallLever):NaN;
-    const N=groupM*1000/lever;
-    const boltRadius=Math.hypot(st.rowSpacing,width-44)/2;
-    // Bound torque from either a half-loaded panel or an edge point.
-    const torsion=u*Math.max(Q*area*width/8,P/1000*width/2);
-    const Veff=groupV+torsion/boltRadius;
     const detail='Vier Ø12-ankers, plaatgaten Ø13,2 mm, horizontaal h.o.h. '+round(width-44)+' mm, verticaal '+round(st.rowSpacing)+' mm, modelinbedding '+p.anchorEmbed+' mm. Hefboom tot de drukzone moet aangetoond zijn en mag de rijafstand niet overschrijden.';
     const vCheck=r.check(key+'-wand-afschuiving',label+' · afschuiving en torsie op vier ankers','UGT',Veff,p.wallGroupVRd,'kN',
       detail+' Elastisch starre plaat. Bovengrens equivalente groepsschuif V + |T|/r voor de ongunstigste hoek.',plates,true);

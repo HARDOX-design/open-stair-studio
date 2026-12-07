@@ -8,6 +8,10 @@ import {geometryErrors} from '../src/stair-validity.js';
 import {createIfc4WithApi} from '../src/ifc-export-core.js';
 import {createIfcxWithApi} from '../src/ifcx-export.js';
 import {compileTreadJob,defaultTreadCam,writeTreadLinuxCnc} from '../src/tread-cam.js';
+import {readFileSync} from 'node:fs';
+import {registerRustCore} from '../src/stair-core-register.js';
+
+await registerRustCore(readFileSync(new URL('../src/stair-core-wasm/stair_core_bg.wasm',import.meta.url)));
 
 const triple=(a,b,c)=>a.x*(b.y*c.z-b.z*c.y)+a.y*(b.z*c.x-b.x*c.z)+a.z*(b.x*c.y-b.y*c.x);
 const api=new IFC.IfcAPI();

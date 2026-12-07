@@ -1,3 +1,4 @@
+import { nouveau, gangway } from './components/architectural.js';
 import { concrete } from './components/concrete.js';
 import { steelStair, escapeStair } from './components/steel-stair.js';
 import { glassStair, cantileverStair } from './components/glass-stair.js';
@@ -10,7 +11,7 @@ import { boundsOf, box } from './components/solids.js';
 import { motionWarnings } from './stairwell-sweep.js';
 import { readLiftPlans } from './precast-plans.js';
 
-export const componentTypes = [glassStair,cantileverStair,steelStair,escapeStair,portableStair,ladder,concrete,spiral,loft];
+export const componentTypes = [glassStair,cantileverStair,steelStair,escapeStair,portableStair,ladder,concrete,spiral,loft,nouveau,gangway];
 export const typeOf = id => componentTypes.find(type => type.id === id);
 export const emptyWell = { uid:null, width:3400, length:5600, storeyHeight:2880, slabThickness:200, heights:{}, instances:[] };
 export const heightOn = (well,level) => well.heights?.[level] ?? well.storeyHeight;
@@ -103,7 +104,7 @@ export function newInstance(type, well, storey = 0, previous) {
   const liftPlans=previous?.liftPlans ? structuredClone(previous.liftPlans) : undefined;
   const connectionGround=previous?.connectionGround ? structuredClone(previous.connectionGround) : undefined;
   const bounds = boundsOf(def.build({...params,liftPlans,height:heightOn(well,storey)}).parts);
-  const stem = {concrete:'BT',spiral:'SP',loft:'VZ',glass:'GL',cantilever:'BL',steel:'ST',escape:'VT',portable:'LP',ladder:'LD'}[type];
+  const stem = {concrete:'BT',spiral:'SP',loft:'VZ',glass:'GL',cantilever:'BL',steel:'ST',escape:'VT',portable:'LP',ladder:'LD',nouveau:'AN',gangway:'LB'}[type];
   let n=1;
   const mark = n => stem+'-'+String(n).padStart(2,'0');
   while (well.instances.some(i => i.mark.toLocaleUpperCase('nl-NL') === mark(n))) n++;

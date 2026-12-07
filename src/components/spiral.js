@@ -1,4 +1,4 @@
-import { box, prism, tube } from './solids.js';
+import { box, prism, tube, railSweep } from './solids.js';
 
 const tau = 2 * Math.PI;
 const numeric = (key, label, unit, value, min, max, step = 1) =>
@@ -36,27 +36,6 @@ function sleeve(inner, outer, bottom, top) {
     const o0 = point(outer, a, bottom), o1 = point(outer, b, bottom);
     const p0 = point(outer, a, top), p1 = point(outer, b, top);
     faces.push([o0,o1,p1,p0], [i1,i0,j0,j1], [p0,p1,j1,j0], [o1,o0,i0,i1]);
-  }
-  return faces;
-}
-
-function railSweep(path, radius) {
-  const rings = path.map((p, i) => {
-    const prev = path[Math.max(0, i - 1)], next = path[Math.min(path.length - 1, i + 1)];
-    const delta = [next.x - prev.x, next.y - prev.y, next.z - prev.z];
-    const [tx, ty, tz] = delta.map(v => v / Math.hypot(...delta));
-    const h = Math.hypot(tx, ty), ux = -ty/h, uy = tx/h;
-    return Array.from({ length: 12 }, (_, j) => {
-      const a = tau * j / 12, c = radius*Math.cos(a), s = radius*Math.sin(a);
-      return { x:p.x + ux*c - tz*uy*s, y:p.y + uy*c + tz*ux*s, z:p.z + h*s };
-    });
-  });
-  const faces = [[...rings[0]].reverse(), rings.at(-1)];
-  for (let i = 1; i < rings.length; i++) {
-    for (let j = 0; j < 12; j++) {
-      const k = (j+1)%12, a = rings[i-1][j], b = rings[i-1][k], c = rings[i][k], d = rings[i][j];
-      faces.push([a,b,c], [a,c,d]);
-    }
   }
   return faces;
 }

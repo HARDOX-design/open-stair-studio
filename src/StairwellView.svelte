@@ -12,7 +12,8 @@
   import {escapeReference} from './escape-capacity.js';
   import { componentTypes, elevationOf, floorParts, kindNames, levelsFor, materialNames, typeOf } from './stairwell.js';
   export let well, instance, assemblies, project, add, addConcreteExample, exportIfc, downloadFile, change, solveGlassPlate;
-  let mode='3D', scope='selected', context=false, viewport, printing=false;
+  export let mode='3D';
+  let scope='selected', context=false, viewport, printing=false;
   let camera=null, zoom=100;
   let sectionBox=null, sectionEnabled=false;
   let workshop, engineering;

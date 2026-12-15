@@ -86,9 +86,19 @@ def check(page, _download):
         page.keyboard.press('F10')
         expect(ribbon.locator('[aria-selected="true"]')).to_be_focused()
         page.keyboard.press('Home')
+        page.keyboard.press('F10')
+        expect(documents.get_by_role('tab').first).to_be_focused()
+        page.keyboard.press('F10')
+        expect(first).to_be_focused()
         commands = page.get_by_role('tabpanel', name='Werkstroom Start', exact=True)
         expect(commands).to_have_id(first.get_attribute('aria-controls'))
         page.keyboard.press('ArrowDown')
+        expect(commands.get_by_role('button').first).to_be_focused()
+        page.keyboard.press('ArrowRight')
+        expect(commands.get_by_role('button').nth(1)).to_be_focused()
+        page.keyboard.press('End')
+        expect(commands.locator('.ribbon-save')).to_be_focused()
+        page.keyboard.press('Home')
         expect(commands.get_by_role('button').first).to_be_focused()
         page.keyboard.press('Escape')
         expect(first).to_be_focused()
@@ -99,6 +109,24 @@ def check(page, _download):
             .map(s => document.querySelector(s).getBoundingClientRect().height)""")
         assert metrics == [32, 28, 94, 30, 24, 22], metrics
         print(f'Blueprint shell {width or "WebView2"} px: {metrics}, keyboard and pointer OK')
+    # Both toolbars must reflect the same component view and offer the
+    # workshop sheets for the selected component.
+    ribbon.get_by_role('tab', name='Werkstroom Trap ontwerpen', exact=True).click()
+    page.locator('#ontwerp-type').select_option('concrete')
+    panel = page.locator('#stair-ribbon-panel')
+    local = page.locator('.mode').filter(has=page.get_by_role('button', name='Aanzicht', exact=True))
+    panel.get_by_role('button', name='Aanzicht', exact=True).click()
+    expect(local.get_by_role('button', name='Aanzicht', exact=True)).to_have_attribute('aria-pressed', 'true')
+    local.get_by_role('button', name='Plattegrond', exact=True).click()
+    expect(panel.get_by_role('button', name='Plattegrond', exact=True)).to_have_attribute('aria-pressed', 'true')
+    ribbon.get_by_role('tab', name='Werkstroom Werkvoorbereiding', exact=True).click()
+    panel.get_by_role('button', name='Prefabdetails', exact=True).click()
+    expect(local.get_by_role('button', name='Prefabdetails', exact=True)).to_have_attribute('aria-pressed', 'true')
+    expect(panel.get_by_role('button', name='IFC4 exporteren')).to_have_count(0)
+    ribbon.get_by_role('tab', name='Werkstroom BIM', exact=True).click()
+    expect(panel.get_by_role('button', name='IFC4 exporteren')).to_be_enabled()
+    expect(panel.get_by_role('button', name='3D', exact=True)).to_have_attribute('aria-pressed', 'true')
+
     broken = page.evaluate("""async () => {
         const sprite = new DOMParser().parseFromString(await (await fetch('/blueprint/frame.svg')).text(), 'image/svg+xml');
         return [...document.querySelectorAll('use[href*="blueprint/frame.svg#"]')]

@@ -103,6 +103,8 @@
   let activeView = '3D-model';
   let wellSelection = '';
   let wellWorkspace;
+  let wellMode = '3D';
+  $: if (activeView !== 'Trapontwerp') wellMode = '3D';
   async function inspectCast(instanceId,castId) {
     wellSelection=instanceId;
     await tick();
@@ -322,6 +324,7 @@
   $: visibleRibbonTabs = ribbonTabs.filter(tab =>
     tab==='Start' || tab==='Trap ontwerpen' ||
     (activeView==='Trapontwerp' ? tab!=='CNC' : model.stairEnabled && (tab!=='CNC' || canCnc)));
+  $: if (!visibleRibbonTabs.includes(activeRibbon)) activeRibbon = 'Trap ontwerpen';
   $: visibleViews = views.filter(tab =>
     tab.id === 'Trede-CNC' ? canTreadCam :
     ['Wangbladen','CNC-machine'].includes(tab.id) ? canWang :
@@ -608,6 +611,19 @@
     if (asPdf) return exportSheetPdf(model.project.number+'-'+activeView);
     window.print();
   }
+  function componentCommands(tab, item, structural, platePattern) {
+    if (tab === 'BIM') return ['3D', 'Plattegrond'];
+    if (tab === 'Werkvoorbereiding') return [
+      'Onderdelen', ...(item?.type === 'concrete' ? ['Prefabdetails'] : []),
+      ...(platePattern ? ['Plaatwang'] : []), ...(structural ? ['Verbindingen'] : [])
+    ];
+    return [
+      'Ontwerpcontrole', ...(structural ? ['Berekening', ...(item?.type === 'glass' ? ['Plaatberekening'] : []), 'Verbindingen'] : [])
+    ];
+  }
+  $: ribbonComponentModes = componentCommands(activeRibbon, wellItem, activeStructural,
+    activeView === 'Trapontwerp' && assemblies.find(a => a.instance.id === wellItem?.id)?.parts.some(p => p.platePattern));
+
   function selectRibbon(tab) {
     activeRibbon = tab;
     if (tab==='Trap ontwerpen') {rightTab='Eigenschappen';return;}
@@ -668,32 +684,32 @@
           <optgroup label="Trappen en ladders">{#each componentTypes as t}<option value={t.id}>{t.label}</option>{/each}</optgroup>
         </select></div>
       {#if activeView==='Trapontwerp' && wellItem}
-        <div class="ribbon-group"><div class="ribbon-group-buttons">{#each ['3D','Plattegrond','Aanzicht','Onderdelen'] as v}<button class="ribbon-command" onclick={()=>wellWorkspace?.showMode(v)}><Icon name={v==='3D'?'bim.workspace':v==='Onderdelen'?'planning.cut-list':'frame.layout'} size={22}/><span>{v}</span></button>{/each}</div><small>{wellItem.mark} · ontwerp</small></div>
+        <div class="ribbon-group"><div class="ribbon-group-buttons">{#each ['3D','Plattegrond','Aanzicht','Onderdelen'] as v}<button class="ribbon-command" aria-pressed={wellMode===v} onclick={()=>wellWorkspace?.showMode(v)}><Icon name={v==='3D'?'bim.workspace':v==='Onderdelen'?'planning.cut-list':'frame.layout'} size={22}/><span>{v}</span></button>{/each}</div><small>{wellItem.mark} · ontwerp</small></div>
         <div class="ribbon-group"><div class="ribbon-group-buttons"><button class="ribbon-command" onclick={()=>exportWellIfc()} disabled={exportingWell}><Icon name="ifc.export" size={22}/><span>IFC4 exporteren</span></button><button class="ribbon-command" onclick={()=>exportWellIfc('selected','ifcx')} disabled={exportingWell}><Icon name="ifc.export" size={22}/><span>IFCX alpha</span></button><button class="ribbon-command" onclick={()=>addWell(wellItem.type)}><Icon name="file.new" size={22}/><span>Extra exemplaar</span></button></div><small>Project</small></div>
       {:else}
-        {#if model.stairEnabled}<div class="ribbon-group"><div class="ribbon-group-buttons"><button class="ribbon-command" onclick={()=>activeView='3D-model'}><Icon name="bim.workspace" size={22}/><span>3D-model</span></button><button class="ribbon-command" onclick={()=>activeView='Plattegrond'}><Icon name="drawing.settings" size={22}/><span>Plattegrond</span></button>{#if timberSystem}<button class="ribbon-command" onclick={()=>activeView='Houtdetails'}><Icon name="profile.manage" size={22}/><span>Houtdetails</span></button><button class="ribbon-command" onclick={showWangbladen}><Icon name="frame.editor" size={22}/><span>Wangbladen</span></button>{/if}</div><small>Ontwerp en werkplaats</small></div>{/if}
+        {#if model.stairEnabled}<div class="ribbon-group"><div class="ribbon-group-buttons"><button class="ribbon-command" aria-pressed={activeView==='3D-model'} onclick={()=>activeView='3D-model'}><Icon name="bim.workspace" size={22}/><span>3D-model</span></button><button class="ribbon-command" aria-pressed={activeView==='Plattegrond'} onclick={()=>activeView='Plattegrond'}><Icon name="drawing.settings" size={22}/><span>Plattegrond</span></button>{#if timberSystem}<button class="ribbon-command" aria-pressed={activeView==='Houtdetails'} onclick={()=>activeView='Houtdetails'}><Icon name="profile.manage" size={22}/><span>Houtdetails</span></button><button class="ribbon-command" aria-pressed={activeView==='Wangbladen'} onclick={showWangbladen}><Icon name="frame.editor" size={22}/><span>Wangbladen</span></button>{/if}</div><small>Ontwerp en werkplaats</small></div>{/if}
       {/if}
       <div class="ribbon-group"><div class="ribbon-group-buttons"><button class="ribbon-command" onclick={()=>openWell()}><Icon name="file.structure" size={22}/><span>Projectopstelling</span></button><button class="ribbon-command" onclick={()=>openExample()}><Icon name="profile.manage" size={22}/><span>Klassieke houten kwartslag</span></button></div><small>Bouwlagen</small></div>
     {:else if activeView==='Trapontwerp' && wellItem}
-      <div class="ribbon-group"><div class="ribbon-group-buttons">{#each ['3D','Ontwerpcontrole',...(activeStructural?['Berekening',...(wellItem.type==='glass'?['Plaatberekening']:[]),'Verbindingen']:[]),'Onderdelen'] as v}<button class="ribbon-command" onclick={()=>wellWorkspace?.showMode(v)}><Icon name={v==='3D'?'bim.workspace':v==='Onderdelen'?'planning.cut-list':'validation.workspace'} size={22}/><span>{v}</span></button>{/each}<button class="ribbon-command" onclick={()=>exportWellIfc()} disabled={exportingWell}><Icon name="ifc.export" size={22}/><span>IFC4 exporteren</span></button><button class="ribbon-command" onclick={()=>exportWellIfc('selected','ifcx')} disabled={exportingWell}><Icon name="ifc.export" size={22}/><span>IFCX alpha</span></button></div><small>{wellItem.mark} · {typeOf(wellItem.type).label}</small></div>
+      <div class="ribbon-group"><div class="ribbon-group-buttons">{#each ribbonComponentModes as v}<button class="ribbon-command" aria-pressed={wellMode===v} onclick={()=>wellWorkspace?.showMode(v)}><Icon name={v==='3D'?'bim.workspace':v==='Onderdelen'?'planning.cut-list':'validation.workspace'} size={22}/><span>{v}</span></button>{/each}{#if activeRibbon==='BIM'}<button class="ribbon-command" onclick={()=>exportWellIfc()} disabled={exportingWell}><Icon name="ifc.export" size={22}/><span>IFC4 exporteren</span></button><button class="ribbon-command" onclick={()=>exportWellIfc('selected','ifcx')} disabled={exportingWell}><Icon name="ifc.export" size={22}/><span>IFCX alpha</span></button>{/if}</div><small>{wellItem.mark} · {typeOf(wellItem.type).label}</small></div>
     {:else if activeRibbon === 'Engineering'}
-      <div class="ribbon-group"><div class="ribbon-group-buttons"><button class="ribbon-command" onclick={() => activeView = 'Engineering'}><Icon name="calculation.recalculate" size={24}/><span>Engineering-<br/>dossier</span></button><button class="ribbon-command" onclick={() => activeView = '3D-model'}><Icon name="bim.workspace" size={24}/><span>Trapmodel<br/>bekijken</span></button></div><small>Materiaal en lastwerking</small></div>
+      <div class="ribbon-group"><div class="ribbon-group-buttons"><button class="ribbon-command" aria-pressed={activeView==='Engineering'} onclick={() => activeView = 'Engineering'}><Icon name="calculation.recalculate" size={24}/><span>Engineering-<br/>dossier</span></button><button class="ribbon-command" aria-pressed={activeView==='3D-model'} onclick={() => activeView = '3D-model'}><Icon name="bim.workspace" size={24}/><span>Trapmodel<br/>bekijken</span></button></div><small>Materiaal en lastwerking</small></div>
     {:else if activeRibbon === 'Controleren'}
       <div class="ribbon-group"><div class="ribbon-group-buttons"><button class="ribbon-command" onclick={() => rightTab = 'Controleren'}><Icon name="validation.workspace" size={24} /><span>Model-<br />controle</span></button><button class="ribbon-command" onclick={() => rightTab = 'Controleren'}><Icon name="frame.plausibility" size={24} /><span>Bbl-profiel<br />kiezen</span></button></div><small>Toetsing</small></div>
-      <div class="ribbon-group"><div class="ribbon-group-buttons"><button class="ribbon-command" onclick={() => activeView = 'Doorsnede'}><Icon name="view.fit" size={24} /><span>Vrije hoogte<br />bekijken</span></button><button class="ribbon-command" onclick={() => activeView = 'Engineering'}><Icon name="calculation.recalculate" size={24} /><span>Constructie<br />berekenen</span></button></div><small>Geometrie & constructie</small></div>
+      <div class="ribbon-group"><div class="ribbon-group-buttons"><button class="ribbon-command" onclick={() => activeView = 'Doorsnede'}><Icon name="view.fit" size={24} /><span>Vrije hoogte<br />bekijken</span></button><button class="ribbon-command" aria-pressed={activeView==='Engineering'} onclick={() => activeView = 'Engineering'}><Icon name="calculation.recalculate" size={24} /><span>Constructie<br />berekenen</span></button></div><small>Geometrie & constructie</small></div>
     {:else if activeRibbon === 'Werkvoorbereiding'}
-      <div class="ribbon-group"><div class="ribbon-group-buttons"><button class="ribbon-command" onclick={() => activeView = 'Onderdelen'}><Icon name="planning.cut-list" size={24} /><span>Onderdelen-<br />staat</span></button><button class="ribbon-command" onclick={() => activeView = 'Calculatie'}><Icon name="calculation.recalculate" size={24} /><span>Calculatie<br />openen</span></button><button class="ribbon-command" onclick={()=>outputSheet()}><Icon name="file.export" size={24} /><span>Werkblad<br />afdrukken</span></button><button class="ribbon-command" onclick={()=>outputSheet(true)}><Icon name="file.export" size={24} /><span>Werkblad<br />als PDF</span></button></div><small>Werkvoorbereiding</small></div>
+      <div class="ribbon-group"><div class="ribbon-group-buttons"><button class="ribbon-command" aria-pressed={activeView==='Onderdelen'} onclick={() => activeView = 'Onderdelen'}><Icon name="planning.cut-list" size={24} /><span>Onderdelen-<br />staat</span></button><button class="ribbon-command" aria-pressed={activeView==='Calculatie'} onclick={() => activeView = 'Calculatie'}><Icon name="calculation.recalculate" size={24} /><span>Calculatie<br />openen</span></button><button class="ribbon-command" onclick={()=>outputSheet()}><Icon name="file.export" size={24} /><span>Werkblad<br />afdrukken</span></button><button class="ribbon-command" onclick={()=>outputSheet(true)}><Icon name="file.export" size={24} /><span>Werkblad<br />als PDF</span></button></div><small>Werkvoorbereiding</small></div>
       <div class="ribbon-group"><div class="ribbon-group-buttons"><button class="ribbon-command" onclick={exportPartsCsv}><Icon name="file.export" size={24} /><span>Onderdelen<br />naar CSV</span></button><button class="ribbon-command" onclick={exportPlanDxf}><Icon name="file.export" size={24} /><span>Plan naar<br />DXF</span></button></div><small>Uitwisseling · referentie</small></div>
-      {#if timberSystem}<div class="ribbon-group"><div class="ribbon-group-buttons">{#if canWang}<button class="ribbon-command" onclick={showWangbladen}><Icon name="file.structure" size={24} /><span>Wangbladen<br />infrezingen</span></button>{/if}<button class="ribbon-command" onclick={() => activeView='Houtdetails'}><Icon name="profile.manage" size={24} /><span>Houtdetails<br />en profielen</span></button>{#if hasLanding && !invalidGeometry}<button class="ribbon-command" onclick={() => activeView='Bordesraam'}><Icon name="file.structure" size={24} /><span>Bordesraam<br />en naden</span></button>{/if}</div><small>Werkplaats</small></div>{/if}
+      {#if timberSystem}<div class="ribbon-group"><div class="ribbon-group-buttons">{#if canWang}<button class="ribbon-command" aria-pressed={activeView==='Wangbladen'} onclick={showWangbladen}><Icon name="file.structure" size={24} /><span>Wangbladen<br />infrezingen</span></button>{/if}<button class="ribbon-command" aria-pressed={activeView==='Houtdetails'} onclick={() => activeView='Houtdetails'}><Icon name="profile.manage" size={24} /><span>Houtdetails<br />en profielen</span></button>{#if hasLanding && !invalidGeometry}<button class="ribbon-command" aria-pressed={activeView==='Bordesraam'} onclick={() => activeView='Bordesraam'}><Icon name="file.structure" size={24} /><span>Bordesraam<br />en naden</span></button>{/if}</div><small>Werkplaats</small></div>{/if}
     {:else if activeRibbon === 'CNC'}
-      <div class="ribbon-group"><div class="ribbon-group-buttons">{#if canWang}<button class="ribbon-command" onclick={() => activeView = 'CNC-machine'}><Icon name="frame.cnc" size={24} /><span>Wangen<br />frezen</span></button>{/if}{#if canTreadCam}<button class="ribbon-command" onclick={() => openTreadCam(selectedPart?.id)}><Icon name="frame.cnc" size={24} /><span>Treden<br />frezen</span></button>{/if}{#if canWang}<button class="ribbon-command" onclick={showWangbladen}><Icon name="calculation.recalculate" size={24} /><span>Wangblad<br />bekijken</span></button>{/if}</div><small>CAM-profiel</small></div>
+      <div class="ribbon-group"><div class="ribbon-group-buttons">{#if canWang}<button class="ribbon-command" aria-pressed={activeView==='CNC-machine'} onclick={() => activeView = 'CNC-machine'}><Icon name="frame.cnc" size={24} /><span>Wangen<br />frezen</span></button>{/if}{#if canTreadCam}<button class="ribbon-command" onclick={() => openTreadCam(selectedPart?.id)}><Icon name="frame.cnc" size={24} /><span>Treden<br />frezen</span></button>{/if}{#if canWang}<button class="ribbon-command" aria-pressed={activeView==='Wangbladen'} onclick={showWangbladen}><Icon name="calculation.recalculate" size={24} /><span>Wangblad<br />bekijken</span></button>{/if}</div><small>CAM-profiel</small></div>
 
     {:else}
-      <div class="ribbon-group"><div class="ribbon-group-buttons"><button class="ribbon-command" onclick={() => activeView = 'BIM-model'}><Icon name="ifc.workspace" size={24} /><span>BIM-model<br />bekijken</span></button><button class="ribbon-command" onclick={()=>exportIfc()}><Icon name="ifc.export" size={24} /><span>IFC4<br />exporteren</span></button><button class="ribbon-command" onclick={()=>exportIfc('ifcx')}><Icon name="ifc.export" size={24} /><span>IFCX<br />alpha</span></button></div><small>OpenBIM · coördinatie</small></div>
-      <div class="ribbon-group"><div class="ribbon-group-buttons"><button class="ribbon-command" onclick={()=>activeView='BIM-model'}><Icon name="bim.workspace" size={24} /><span>Gebouwmodel<br />inlezen</span></button></div><small>Contextmodel</small></div>
+      <div class="ribbon-group"><div class="ribbon-group-buttons"><button class="ribbon-command" aria-pressed={activeView==='BIM-model'} onclick={() => activeView = 'BIM-model'}><Icon name="ifc.workspace" size={24} /><span>BIM-model<br />bekijken</span></button><button class="ribbon-command" onclick={()=>exportIfc()}><Icon name="ifc.export" size={24} /><span>IFC4<br />exporteren</span></button><button class="ribbon-command" onclick={()=>exportIfc('ifcx')}><Icon name="ifc.export" size={24} /><span>IFCX<br />alpha</span></button></div><small>OpenBIM · coördinatie</small></div>
+      <div class="ribbon-group"><div class="ribbon-group-buttons"><button class="ribbon-command" aria-pressed={activeView==='BIM-model'} onclick={()=>activeView='BIM-model'}><Icon name="bim.workspace" size={24} /><span>Gebouwmodel<br />inlezen</span></button></div><small>Contextmodel</small></div>
     {/if}
-    {#if hasLaminations && ['Werkvoorbereiding','CNC'].includes(activeRibbon)}
-      <div class="ribbon-group"><div class="ribbon-group-buttons"><button class="ribbon-command" onclick={()=>activeView='Lamineermallen'}><Icon name="frame.cnc" size={24}/><span>Lamineermallen<br/>en wangcontour</span></button></div><small>Gebogen bomen</small></div>
+    {#if activeView!=='Trapontwerp' && hasLaminations && ['Werkvoorbereiding','CNC'].includes(activeRibbon)}
+      <div class="ribbon-group"><div class="ribbon-group-buttons"><button class="ribbon-command" aria-pressed={activeView==='Lamineermallen'} onclick={()=>activeView='Lamineermallen'}><Icon name="frame.cnc" size={24}/><span>Lamineermallen<br/>en wangcontour</span></button></div><small>Gebogen bomen</small></div>
     {/if}
     <span class="ribbon-spacer"></span>
     <button class="ribbon-save" onclick={saveProject}><Icon name="file.save" size={16} /> Opslaan</button>
@@ -763,7 +779,7 @@
       {/if}</header>
 
       {#if activeView === 'Trapontwerp'}
-        <StairwellView bind:this={wellWorkspace} {well} instance={wellItem} {assemblies} project={model.project} add={addWell} {addConcreteExample} exportIfc={exportWellIfc} {downloadFile} change={changeWell} {solveGlassPlate}/>
+        <StairwellView bind:this={wellWorkspace} bind:mode={wellMode} {well} instance={wellItem} {assemblies} project={model.project} add={addWell} {addConcreteExample} exportIfc={exportWellIfc} {downloadFile} change={changeWell} {solveGlassPlate}/>
       {:else if !model.stairEnabled}
         <div class="production-view empty-project"><span class="eyebrow">NIEUW PROJECT · 0 TRAPPEN</span><h1>Begin met een traptype</h1><p>Dit project bevat nog geen trap. Kies hieronder een traptype of gebruik de bibliotheek links.</p><div class="empty-project-choices">{#each stairFamilies as family}<button class="action-btn" onclick={() => chooseFamily(family.id)}>{family.icon} {family.label}</button>{/each}</div><p>Voor andere trappen en ladders kies je een type onder <b>Trap ontwerpen</b>.</p></div>
       {:else if activeView === 'Engineering'}

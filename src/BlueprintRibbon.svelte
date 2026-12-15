@@ -15,6 +15,19 @@
       event.preventDefault();
       (panel.querySelector('button:enabled, select:enabled, input:enabled:not([hidden])') ?? panel).focus();
     }
+    let returnTarget;
+    function navigate(event) {
+      if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey ||
+          !event.target.matches('button') || !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+      const controls = Array.from(node.querySelectorAll('button:enabled, select:enabled, input:enabled'))
+        .filter(control => control.getClientRects().length);
+      const index = controls.indexOf(event.target);
+      if (index < 0) return;
+      const next = event.key === 'Home' ? 0 : event.key === 'End' ? controls.length - 1 :
+        (index + (event.key === 'ArrowRight' ? 1 : -1) + controls.length) % controls.length;
+      event.preventDefault();
+      controls[next].focus();
+    }
     function leave(event) {
       if (event.key !== 'Escape' || event.defaultPrevented) return;
       strip.querySelector('[aria-selected="true"]')?.focus();
@@ -23,15 +36,24 @@
       if (event.key !== 'F10' || event.shiftKey || event.ctrlKey || event.metaKey || event.altKey ||
           event.defaultPrevented || document.querySelector('dialog[open], [role="dialog"][aria-modal="true"]')) return;
       event.preventDefault();
-      strip.querySelector('[aria-selected="true"]')?.focus();
+      const inside = strip.contains(document.activeElement) || node.contains(document.activeElement);
+      if (inside && returnTarget?.isConnected && returnTarget.getClientRects().length) {
+        returnTarget.focus();
+        returnTarget = null;
+      } else {
+        if (!inside) returnTarget = document.activeElement;
+        strip.querySelector('[aria-selected="true"]')?.focus();
+      }
     }
     window.addEventListener('keydown', focusRibbon);
     strip.addEventListener('keydown', enter);
     node.addEventListener('keydown', leave);
+    node.addEventListener('keydown', navigate);
     return { destroy() {
       window.removeEventListener('keydown', focusRibbon);
       strip?.removeEventListener('keydown', enter);
       node.removeEventListener('keydown', leave);
+      node.removeEventListener('keydown', navigate);
     }};
   }
 </script>

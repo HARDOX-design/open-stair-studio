@@ -1,6 +1,6 @@
 """Rebuild exported solids with OpenCascade and test assembled joints with Manifold.
 
-uv run --no-project --python 3.12 --with ifcopenshell==0.9.0.post1 --with manifold3d scripts/audit-riser-ifc.py
+uv run --no-project --python 3.12 --with ifcopenshell==0.9.0.post1 --with manifold3d==3.5.5 --with numpy==2.5.5 scripts/audit-riser-ifc.py
 """
 import json
 import subprocess

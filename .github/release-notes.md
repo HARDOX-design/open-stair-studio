@@ -2,7 +2,7 @@
 
 OpenAEC desktopsoftware voor parametrisch trapontwerp, berekeningen, werkvoorbereiding, CNC-voorbereiding en IFC4-uitwisseling.
 
-## Nieuw in 2026.51.0
+## Nieuw in 2026.51.1
 
 - De OpenAEC-ribbon en de werkbalk bij het trapmodel tonen dezelfde actieve weergave.
 - Onder Werkvoorbereiding verschijnen de bladen voor de gekozen trap, zoals Prefabdetails en Plaatwang. De BIM-tab biedt IFC4 en IFCX.

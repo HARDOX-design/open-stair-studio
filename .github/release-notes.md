@@ -2,6 +2,12 @@
 
 OpenAEC desktopsoftware voor parametrisch trapontwerp, berekeningen, werkvoorbereiding, CNC-voorbereiding en IFC4-uitwisseling.
 
+## Nieuw in 2026.51.0
+
+- De OpenAEC-ribbon en de werkbalk bij het trapmodel tonen dezelfde actieve weergave.
+- Onder Werkvoorbereiding verschijnen de bladen voor de gekozen trap, zoals Prefabdetails en Plaatwang. De BIM-tab biedt IFC4 en IFCX.
+- Met F10 wissel je tussen het werkgebied en de ribbon. Gebruik de pijl omlaag voor de opdrachten, links en rechts om te navigeren en Esc om terug te keren naar het tabblad.
+
 ## Nieuw in 2026.50.1
 
 - De Rust-kern bouwt de houten trappen van De Vries en AA op uit hun leveranciersmaten, inclusief verdreven treden, wangprofielen, spillen en aansluitingen. Alle negen uitvoeringen zijn linksom en rechtsom gecontroleerd.

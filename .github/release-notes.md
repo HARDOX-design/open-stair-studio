@@ -1,6 +1,13 @@
 # Open Stair Studio
 
-OpenAEC desktopsoftware voor parametrisch trapontwerp, berekeningen, werkvoorbereiding, CNC-voorbereiding en IFC4-uitwisseling.
+OpenAEC desktopsoftware voor parametrisch trapontwerp, berekeningen, werkvoorbereiding, CNC-voorbereiding en uitwisseling via IFC4 en IFCX.
+
+## Nieuw in 2026.52.0
+
+- Opslaan en Opslaan als maken nu een bewerkbaar IFCX-project. Bestaande .oss.json-bestanden blijven leesbaar.
+- Het openvenster toont de schemaversie en een bovenaanzicht. Oudere IFCX-coördinatiemodellen zonder ontwerpgegevens blijven ter inzage.
+- Open de losse IFCX in Open BIM Suite. Kies BIM → IFCX Explorer ZIP voor een offline pakket met het OpenAEC-schema 2026.52.0.
+- De ontwerpgegevens blijven bewerkbaar in Stair Studio. De app berekent de stuklijsten en freesbanen opnieuw na het openen.
 
 ## Nieuw in 2026.51.1
 

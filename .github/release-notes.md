@@ -2,6 +2,12 @@
 
 OpenAEC desktopsoftware voor parametrisch trapontwerp, berekeningen, werkvoorbereiding, CNC-voorbereiding en uitwisseling via IFC4 en IFCX.
 
+## Nieuw in 2026.52.1
+
+- De 3D-viewer hergebruikt de grafische sessie bij snel wisselen tussen trappen en aanzichten, ook tijdens het opstarten.
+- Als WebGPU bij het starten niet reageert, schakelt de viewer automatisch over op WebGL2.
+- Na het openen van een IFCX-project komt de eerste bewerking direct in het gekozen project terecht.
+
 ## Nieuw in 2026.52.0
 
 - Opslaan en Opslaan als maken nu een bewerkbaar IFCX-project. Bestaande .oss.json-bestanden blijven leesbaar.

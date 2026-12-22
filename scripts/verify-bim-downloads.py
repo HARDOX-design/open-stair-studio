@@ -3,6 +3,7 @@
 uv run --no-project --with playwright --with ifcopenshell==0.9.0.post1 scripts/verify-bim-downloads.py http://127.0.0.1:5173
 Use --desktop PATH instead of a URL. --output DIR keeps the downloaded timber example.
 """
+from ifcx_project import confirm_ifcx, read_design
 import argparse
 import json
 import shutil
@@ -95,11 +96,12 @@ def check(page, download):
         page.locator('#stair-mark').fill(mark)
         set_mm('#nosing', position)
         assert page.locator('#wel').input_value() == '45'
-        saved = download('Opslaan', '.oss.json')
-        saved_stair = json.loads(saved.read_text(encoding='utf-8'))['stair']
+        saved = download('Opslaan', '.ifcx')
+        saved_stair = read_design(saved.read_text(encoding='utf-8'))['stair']
         assert [saved_stair[k] for k in ('type', 'turnDirection', 'middleSteps', 'wel', 'nosing')] == [
             'two_quarter_winder', hand, 5, 45, position]
         project_file.set_input_files(saved)
+        confirm_ifcx(page)
         page.get_by_text(f'{mark} · Dichte steektrap', exact=True).first.wait_for()
         bim.click()
         result = verify_download_pair(download(panel.get_by_role('button', name='IFC4 exporteren'), '.ifc'),
@@ -137,13 +139,14 @@ def check(page, download):
         if not fitted:
             for index, angle in enumerate([15, 17, 19, 20]):
                 set_mm('#upper-quarter-' + str(index), angle)
-        project_path = download('Opslaan', '.oss.json')
-        settings = json.loads(project_path.read_text(encoding='utf-8'))['stair']
+        project_path = download('Opslaan', '.ifcx')
+        settings = read_design(project_path.read_text(encoding='utf-8'))['stair']
         assert settings['firstQuarterAngles'][0] == 18.533458
         assert settings['upperNewelEnabled'] == fitted
         if not fitted:
             assert settings['secondQuarterAngles'] == [15, 17, 19, 20, 19]
         project_file.set_input_files(project_path)
+        confirm_ifcx(page)
         page.get_by_text(f'{mark} · Dichte steektrap', exact=True).first.wait_for()
         bim.click()
         step_path = download(panel.get_by_role('button', name='IFC4 exporteren'), '.ifc')
@@ -200,10 +203,11 @@ def check(page, download):
     set_mm('#lower-quarter-offset-3', new_position)
     page.locator('#stair-mark').fill('BRONMAAT')
     page.locator('#stair-mark').press('Tab')
-    saved_source = download('Opslaan', '.oss.json')
-    saved = json.loads(saved_source.read_text(encoding='utf-8'))['stair']
+    saved_source = download('Opslaan', '.ifcx')
+    saved = read_design(saved_source.read_text(encoding='utf-8'))['stair']
     assert saved['outerDepth'] == 992.105 and saved['firstQuarterOffsets'][3] == new_position
     project_file.set_input_files(saved_source)
+    confirm_ifcx(page)
     page.get_by_text('BRONMAAT · Dichte steektrap', exact=True).first.wait_for()
     bim.click()
     edited = verify_download_pair(download(panel.get_by_role('button', name='IFC4 exporteren'), '.ifc'),

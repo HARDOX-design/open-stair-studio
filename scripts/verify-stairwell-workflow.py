@@ -5,6 +5,7 @@ the final loft drawing PDF. Add --project FILE --pdf FILE to print an unchanged
 example separately. Use --building for the entire building and --ifc FILE to
 keep its exported IFC. The desktop run uses a fresh isolated user profile.
 """
+from ifcx_project import confirm_ifcx, read_design
 import csv
 import json
 import sys
@@ -41,11 +42,12 @@ def print_project(page, download):
     """Render the actual application print view for an unchanged sample project."""
     project_path = Path(sys.argv[sys.argv.index('--project') + 1]).resolve()
     output = Path(sys.argv[sys.argv.index('--pdf') + 1]).resolve()
-    payload = json.loads(project_path.read_text('utf-8-sig'))
+    payload = (read_design if project_path.suffix == '.ifcx' else json.loads)(project_path.read_text('utf-8-sig'))
     items = payload['stairwell']['instances']
     item = items[0]
     building = '--building' in sys.argv
     page.locator('input[type=file]').set_input_files(str(project_path))
+    if project_path.suffix == ".ifcx": confirm_ifcx(page)
     workspace = page.get_by_role('region', name='Trap ontwerpen')
     workspace.wait_for()
     page.locator('#well-instance').select_option(item['id'])
@@ -200,8 +202,8 @@ def check(page, download):
         Path(sys.argv[sys.argv.index('--pdf') + 1]).write_bytes(pdf)
     page.evaluate("window.dispatchEvent(new Event('afterprint'))")
 
-    saved = download('Opslaan', '.oss.json')
-    payload = json.loads(saved.read_text('utf-8'))
+    saved = download('Opslaan', '.ifcx')
+    payload = read_design(saved.read_text('utf-8'))
     well = payload['stairwell']
     assert [i['type'] for i in well['instances']] == ['concrete','concrete','spiral','loft']
     assert well['instances'][-1]['id'] == loft_id and well['instances'][-1]['storey'] == 2
@@ -212,6 +214,7 @@ def check(page, download):
     set_number('freeRun', 1000)
     assert 'obstakel' in workspace.locator('.summary').inner_text()
     page.locator('input[type=file]').set_input_files(str(saved))
+    confirm_ifcx(page)
     open_workspace()
     page.locator('#well-instance').select_option(loft_id)
     assert page.locator('#well-freeRun').input_value() == '2200'

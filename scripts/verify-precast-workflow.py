@@ -4,6 +4,7 @@ Run with a local app URL, or --desktop target/release/open-stair-studio.exe.
 --artifacts DIR retains the original example's flight PDF and IFC.
 --all-pdf PATH preserves the separate full five-element print run for visual QA.
 """
+from ifcx_project import confirm_ifcx, read_design
 import csv
 import json
 import math
@@ -31,6 +32,7 @@ def check(page, download):
 
     def open_project(path):
         page.locator('input[type=file]').set_input_files(str(path))
+        if path.suffix == '.ifcx': confirm_ifcx(page)
         page.get_by_role('region', name='Trap ontwerpen').wait_for()
         button('Prefabdetails').click()
         work.wait_for()
@@ -104,8 +106,8 @@ def check(page, download):
     assert all(r['Diameter mm']=='14' for r in rows if 'hoofdstaaf' in r['Soort'])
     button('Berekening').click()
     assert 'gebruik 5 kN/m²' in work.locator('.calc:visible').inner_text()
-    saved = download('Opslaan', '.oss.json')
-    saved_model = json.loads(saved.read_text(encoding='utf-8'))
+    saved = download('Opslaan', '.ifcx')
+    saved_model = read_design(saved.read_text(encoding='utf-8'))
     first, second = saved_model['stairwell']['instances']
     assert first['params']['mainDiameter']==14 and first['params']['useLoad']==5
     assert second['params']['detailing']=='none'

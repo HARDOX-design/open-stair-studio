@@ -1,4 +1,5 @@
 """Run in Edge with a Vite URL, or in the native app with --desktop EXE. --example writes the timber booklet."""
+from ifcx_project import read_design
 import json
 import sys
 from pathlib import Path
@@ -59,7 +60,7 @@ def check(page,download):
         assert rows.count()>count,(kind,enabled,count,rows.count())
         control.select_option('none')
         assert rows.count()==count
-    stored=json.loads(download('Opslaan','.oss.json').read_text(encoding='utf-8-sig'))
+    stored=read_design(download('Opslaan','.ifcx').read_text(encoding='utf-8-sig'))
     assert len(stored['stairwell']['instances'])==6
     assert stored['designSelection']==stored['stairwell']['instances'][-1]['id']
     tab('Werkstroom BIM').click()

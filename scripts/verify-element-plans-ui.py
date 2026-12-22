@@ -3,6 +3,7 @@
 Pass a Vite URL or --desktop followed by the executable. --examples preserves
 the unchanged study's full PDF, first flight PDF and exported IFC.
 """
+from ifcx_project import confirm_ifcx, read_design
 import csv
 import json
 import math
@@ -24,6 +25,7 @@ def check(page, download):
 
     def open_project(path):
         page.locator('input[type=file]').set_input_files(str(path))
+        if path.suffix == '.ifcx': confirm_ifcx(page)
         button('Prefabdetails').click()
         cast.wait_for()
 
@@ -69,8 +71,8 @@ def check(page, download):
     angle(39)
     cast.select_option('vlucht-1')
     assert page.locator('#plan-slingAngle').input_value() == '19'
-    saved=download('Opslaan','.oss.json')
-    stored=json.loads(saved.read_text(encoding='utf-8-sig'))
+    saved=download('Opslaan','.ifcx')
+    stored=read_design(saved.read_text(encoding='utf-8-sig'))
     plans=stored['stairwell']['instances'][0]['liftPlans']
     assert plans=={'vlucht-1':{'slingAngle':19},'tussenbordes':{'slingAngle':39}}
     open_project(saved)

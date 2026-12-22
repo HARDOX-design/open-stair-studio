@@ -2,6 +2,7 @@
 
 uv run --python 3.12 --with playwright --with pypdf python scripts/verify-glass-plate-ui.py
 """
+from ifcx_project import confirm_ifcx, read_design
 import argparse
 import io
 import json
@@ -98,6 +99,7 @@ def select(sheet, panel, state):
 def exports(page, project, folder, values):
     work = page.locator('.well-work')
     page.locator('input[type=file][accept*=".oss.json"]').set_input_files(project)
+    confirm_ifcx(page)
     expect(page.locator('#well-mark')).to_have_value('GL-15')
     # Direct export from a fresh browser context must run the analysis without opening the sheet.
     ifc = download(page, work.get_by_role('button', name='Ontwerp als IFC4', exact=True), folder)
@@ -161,7 +163,7 @@ def check(browser, url, folder, archive, screenshot):
     assert all(page_text.strip() for page_text in pages), 'Blank page in plate sheet'
     print(f'{len(pages)} PDF page(s) checked', flush=True)
     project = download(page, page.get_by_role('button', name='Opslaan', exact=True), folder)
-    instance = json.loads(project.read_text(encoding='utf-8'))['stairwell']['instances'][0]
+    instance = read_design(project.read_text(encoding='utf-8'))['stairwell']['instances'][0]
     assert instance['mark'] == 'GL-15' and instance['params']['glassPlateMethod'] == 'internal'
 
     select(sheet, 'treden', 'intact')

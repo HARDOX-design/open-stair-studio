@@ -1,4 +1,5 @@
 """Test the example and the on-screen machining sheets in a headless WebView-compatible browser."""
+from ifcx_project import confirm_ifcx, read_design
 import json
 import re
 import sys
@@ -26,7 +27,7 @@ def check(page, download):
     beam = sheet.get_by_label('Gebogen wang')
     marks = beam.locator('option').evaluate_all('options=>options.map(o=>o.value)')
     assert len(marks) == 2
-    cmds = page.get_by_role('region', name='Opdrachten')
+    cmds = page.locator('#stair-ribbon-panel')
     bim = page.get_by_role('tab', name='Werkstroom BIM')
 
     def exchange(folder):
@@ -89,9 +90,9 @@ def check(page, download):
     page.locator('#winder-curve-side').select_option('both')
     expect(beam.locator('option')).to_have_count(2)
     page.get_by_role('tab', name='Werkstroom Start').click()
-    project = download(cmds.get_by_role('button', name='Project opslaan'), '.oss.json')
-    assert json.loads(project.read_text(encoding='utf-8'))['stair']['winderCurveSide'] == 'both'
-    assert json.loads(project.read_text(encoding='utf-8'))['stair']['turnDirection'] == hand
+    project = download(cmds.get_by_role('button', name='Project opslaan'), '.ifcx')
+    assert read_design(project.read_text(encoding='utf-8'))['stair']['winderCurveSide'] == 'both'
+    assert read_design(project.read_text(encoding='utf-8'))['stair']['turnDirection'] == hand
     page.get_by_role('tab', name='Werkstroom Werkvoorbereiding').click()
     csv = download(cmds.get_by_role('button', name='Onderdelen naar CSV'), '.csv')
     assert 'Zaaglengten per lamel mm (vanaf tredekant)' in csv.read_text(encoding='utf-8-sig')
@@ -101,6 +102,7 @@ def check(page, download):
         for file in [csv, project]:
             (out / file.name).write_bytes(file.read_bytes())
     page.locator('input[type="file"][accept*=".oss.json"]').set_input_files(project)
+    confirm_ifcx(page)
     expect(page.locator('#ontwerp-type')).to_have_value('half_winder')
     expect(page.locator('#winder-curve-side')).to_have_value('both')
     if out:

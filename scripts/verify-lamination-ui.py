@@ -3,6 +3,7 @@
 Pass an output directory after the URL to retain the example handoff.
 """
 from io import BytesIO
+from ifcx_project import read_design
 import csv
 import json
 from pathlib import Path
@@ -53,9 +54,9 @@ def check(page, download):
         expect(page.locator("#cam-beam")).to_have_value(beam)
         files.append(download("LinuxCNC-programma (.ngc)", ".ngc"))
     page.get_by_role("tab", name="Werkstroom Start").click()
-    saved = download(page.get_by_role("region", name="Opdrachten").get_by_role("button", name="Project opslaan"), ".oss.json")
+    saved = download(page.locator('#stair-ribbon-panel').get_by_role("button", name="Project opslaan"), ".ifcx")
     files.append(saved)
-    assert json.loads(saved.read_text(encoding="utf-8"))["stair"]["landingCurveSide"] == "both"
+    assert read_design(saved.read_text(encoding="utf-8"))["stair"]["landingCurveSide"] == "both"
     page.get_by_role("tab", name="Werkstroom Werkvoorbereiding").click()
     wood_list = download(page.get_by_role("button", name="Onderdelen naar CSV"), ".csv")
     with wood_list.open(encoding="utf-8-sig", newline="") as f:
@@ -64,7 +65,7 @@ def check(page, download):
     files.append(wood_list)
     page.get_by_role("tab", name="Werkstroom BIM").click()
     for label, ext in (("IFC4 exporteren", ".ifc"), ("IFCX alpha", ".ifcx")):
-        files.append(download(page.get_by_role("region", name="Opdrachten").get_by_role("button", name=label), ext))
+        files.append(download(page.locator('#stair-ribbon-panel').get_by_role("button", name=label), ext))
     layer = json.loads(files[-1].read_text(encoding="utf-8"))
     beams = [n for n in layer["data"] if "OSS_GelamineerdeTrapboom" in n["attributes"]["openaec::ifc4"].get("propertySets", {})]
     assert len(beams) == 2

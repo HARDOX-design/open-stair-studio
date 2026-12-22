@@ -378,6 +378,7 @@
       notify(`Concept kon niet worden hersteld: ${error.message}`);
     }
     const onKeyDown = event => {
+      if (document.querySelector('dialog[open]')) return;
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'o') { event.preventDefault(); projectFile?.click(); }
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'n') { event.preventDefault(); newProject(); }
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z') { event.preventDefault(); event.shiftKey ? redo() : undo(); }
@@ -555,7 +556,19 @@
       tick().then(()=>{if(request===openRequest && wellSelection===example.designSelection)wellWorkspace?.showMode(initialMode);});
     }
   }
-  let saving=false, inspector;
+  let saving=false, inspector, saveDialog, nameInput, projectName='';
+  function chooseProjectName() {
+    if(saving || document.querySelector('dialog[open]')) return;
+    projectName=model.project.number+'-'+(activeView==='Trapontwerp' && wellItem?wellItem.mark:model.stairEnabled?model.stair.mark:'project');
+    saveDialog.showModal();
+    tick().then(()=>nameInput.select());
+  }
+  function saveNamed(event) {
+    event.preventDefault();
+    if(!projectName.trim()) return;
+    saveDialog.close();
+    saveProject('as');
+  }
   async function saveProject(mode='save') {
     if (saving || document.querySelector('dialog[open]')) return;
     if (document.activeElement instanceof HTMLInputElement && document.activeElement.type === 'number') document.activeElement.blur();
@@ -586,12 +599,7 @@
         notify('IFCX Explorer-pakket gedownload');
         return;
       }
-      let filename=name+'.ifcx';
-      if(mode==='as') {
-        const input=window.prompt('IFCX-bestandsnaam',filename);
-        if(!input?.trim()) return;
-        filename=input.trim().replace(/\.ifcx$/i,'')+'.ifcx';
-      }
+      const filename=(mode==='as'?projectName.trim().replace(/[.]ifcx$/i,''):name)+'.ifcx';
       downloadFile(filename,JSON.stringify(layer),'application/json');
       const message=warnings.length?'Ontwerp opgeslagen met ontbrekende geometrie · '+warnings.join(' · '):'Download van IFCX-project gestart';
       if(previous===session) commitSession({...session,savedModel:JSON.stringify(model)},message);
@@ -709,7 +717,7 @@
 
   <BlueprintRibbon tabs={visibleRibbonTabs} active={activeRibbon} hint={stairTab} select={selectRibbon}>
     {#if activeRibbon === 'Start'}
-      <div class="ribbon-group"><div class="ribbon-group-buttons"><button class="ribbon-command" onclick={newProject}><Icon name="file.new" size={24} /><span>Nieuw<br />project</span></button><button class="ribbon-command" onclick={() => projectFile.click()}><Icon name="file.open" size={24} /><span>Project<br />openen</span></button><button class="ribbon-command" disabled={saving} onclick={()=>saveProject()}><Icon name="file.save" size={24} /><span>Project<br />opslaan</span></button><button class="ribbon-command" disabled={saving} onclick={()=>saveProject('as')}><Icon name="file.save" size={24} /><span>Opslaan<br />als</span></button></div><small>Project</small></div>
+      <div class="ribbon-group"><div class="ribbon-group-buttons"><button class="ribbon-command" onclick={newProject}><Icon name="file.new" size={24} /><span>Nieuw<br />project</span></button><button class="ribbon-command" onclick={() => projectFile.click()}><Icon name="file.open" size={24} /><span>Project<br />openen</span></button><button class="ribbon-command" disabled={saving} onclick={()=>saveProject()}><Icon name="file.save" size={24} /><span>Project<br />opslaan</span></button><button class="ribbon-command" disabled={saving} onclick={chooseProjectName}><Icon name="file.save" size={24} /><span>Opslaan<br />als</span></button></div><small>Project</small></div>
       <div class="ribbon-group design-families"><label for="practice-example">Praktijkvoorbeelden</label>
         <select id="practice-example" onchange={openPracticeExample}>
           <option value="">Kies een voorbeeld</option>
@@ -1175,6 +1183,16 @@
   <footer class="statusbar oa-statusbar"><div class="status-left"><span class="status-indicator"></span><span>{activeView==='Trapontwerp' ? 'Trapontwerp · '+(wellItem?.mark??model.project.number) : model.stairEnabled?model.stair.mark+' · '+model.stair.name:'Nog geen trap'}</span><span class="status-dimensions">{activeView==='Trapontwerp'?well.length+' × '+well.width+' mm':model.stairEnabled?model.stair.width+' × '+model.stair.floorHeight+' mm':'0 trappen'}</span><span class="status-muted">{activeView==='Trapontwerp'?'Coördinatiemodel':model.stairEnabled?materialLabel:'Kies een traptype'}</span></div><div class="status-right"><span>{dirty ? 'Niet opgeslagen' : 'Concept'}</span><span class="status-separator"></span><span>{ruleProfiles.find(p => p.id === model.regulatory.profile)?.label}</span><span class="status-separator"></span><span>IFCX {schemaVersion}</span><span>OSS {model.version}</span></div></footer>
   {#if toast}<div class="toast">{toast}</div>{/if}
   <IfcxOpen bind:this={inspector}/>
+  <dialog bind:this={saveDialog} class="oa-dialog new-project-dialog" aria-labelledby="save-as-heading">
+    <form onsubmit={saveNamed}>
+      <h2 id="save-as-heading" class="oa-heading oa-heading--dialog">IFCX-project opslaan als</h2>
+      <p><label>Bestandsnaam <input bind:this={nameInput} bind:value={projectName} required maxlength="160" /></label> .ifcx</p>
+      <div class="oa-dialog-actions">
+        <button type="button" class="oa-button" onclick={()=>saveDialog.close()}>Annuleren</button>
+        <button type="submit" class="oa-button oa-button--primary" disabled={!projectName.trim()}>Bestand opslaan</button>
+      </div>
+    </form>
+  </dialog>
   <dialog bind:this={newProjectDialog} class="oa-dialog new-project-dialog" aria-labelledby="new-project-heading" aria-describedby="new-project-message">
     <h2 id="new-project-heading" class="oa-heading oa-heading--dialog">Nieuw project starten?</h2>
     <p id="new-project-message">Het huidige project heeft niet opgeslagen wijzigingen. Sla het eerst op als je deze wilt bewaren.</p>

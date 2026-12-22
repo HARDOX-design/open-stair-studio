@@ -3,6 +3,7 @@
 Pass a local URL or --desktop path/to/application.exe. Add --example file.zip
 to keep the verified downloads together with the tread setup sheet.
 """
+from ifcx_project import read_design
 import csv
 import json
 import re
@@ -23,8 +24,8 @@ def verify(page, download):
     source = samples / 'halfslag-infrezingen.oss.json'
     page.locator('input[type=file]').first.set_input_files(str(source))
     page.wait_for_function("document.getElementById('project-number')?.value === 'OSS-WG-01'")
-    saved_project = download('Opslaan', '.oss.json')
-    model = json.loads(saved_project.read_text(encoding='utf-8'))
+    saved_project = download('Opslaan', '.ifcx')
+    model = read_design(saved_project.read_text(encoding='utf-8'))
     assert model['version'] == '0.11.0' and model['joinery']['type'] == 'housed'
     page.get_by_role('tab', name='Plattegrond').click()
     page.locator('.step-marker').nth(5).click()

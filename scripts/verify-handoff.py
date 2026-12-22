@@ -2,6 +2,7 @@
 
 Requires playwright, pymupdf, ezdxf and Microsoft Edge. All output is temporary.
 """
+from ifcx_project import read_design
 import csv
 import json
 import sys
@@ -107,9 +108,9 @@ if __name__ == '__main__':
             page.locator('#winder-count').press('Tab')
             with page.expect_download() as saved:
                 page.get_by_title('Project opslaan', exact=True).click()
-            archive = Path(directory) / 'right.oss.json'
+            archive = Path(directory) / 'right.ifcx'
             saved.value.save_as(archive)
-            stair = json.loads(archive.read_text(encoding='utf-8'))['stair']
+            stair = read_design(archive.read_text(encoding='utf-8'))['stair']
             assert [stair[k] for k in ['type','windersPerQuarter','entrySteps','turnDirection','outerShape']] == [
                 'half_winder',5,1,'right','faceted']
             page.reload()

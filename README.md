@@ -8,6 +8,12 @@ De studies van Wattjes en Zwiers verbinden historische werktekeningen met contro
 
 Kies **Open tweekwart · De Vries** voor de ingemeten houten trap met twee spillen en vier doorlopende wangen. Bij het oplopen sluit de eerste trede over twee vlakken aan op de onderspil. De werkplaatsbundel bevat beide draairichtingen, met de vijftien treden en vier wangen in DXF en LinuxCNC en de gehele trap in IFC4 en IFCX. [Meetresultaten en werkplaatsbundel](docs/open-tweekwart-werkplaats.md)
 
+## Bewerkbare IFCX-projecten
+
+Met **Opslaan** of **Ctrl+S** download je een bewerkbaar `.ifcx`-project. **Start → Opslaan als** laat je een andere bestandsnaam kiezen. Open een oud `.oss.json`-bestand zoals voorheen. Het origineel blijft behouden. Bij een IFCX-bestand toont het openvenster de schemaversie en een bovenaanzicht. Oudere coördinatiemodellen zonder ontwerpgegevens en onbekende schemaversies zijn alleen ter inzage.
+
+Open het projectbestand rechtstreeks in Open BIM Suite. Voor IFCX Explorer gebruik je **BIM → IFCX Explorer ZIP**. Dit pakket bevat een manifest, hetzelfde projectformaat en het bijbehorende schema. De afzonderlijke BIM-opdrachten voor IFC4 en IFCX alpha leveren coördinatiemodellen. [Formaat, testbestanden en beperkingen](docs/ifcx-project.md)
+
 ## Run
 
 ```powershell
@@ -54,7 +60,7 @@ The two Dutch timber quarter-turn examples under **Start → Praktijkvoorbeelden
 - Source-linked geometric prechecks, material calculations and escape capacity checks with explicit assumptions and open inputs.
 - Each winding tread has a numbered contour, walking-line section measurements, local DXF, printable tread sheet and CSV row. Click its number in plan to open its sheet. Winding stringers meet at shared vertical mitres.
 - Tread blanks follow the nosing and include any tongues. Stringer blanks follow the pitch. The estimate applies the waste factor to the gross stock and adds the entered labour, overhead and margin.
-- Local draft autosave, undo/redo, `.oss.json` project open/save, CSV parts export, layered 2D DXF plan contours for treads, landings and stringers, and print-to-PDF.
+- Local draft autosave, undo/redo, editable IFCX projects, legacy `.oss.json` import, CSV parts export, layered 2D DXF plan contours for treads, landings and stringers, and print-to-PDF.
 - IFC4 coordination export through `web-ifc`. A storey contains the stair, each timber flight groups individually selectable treads, risers and stringers, and landings have their own products. Standard stair property sets carry flight measures. Physical timber components have net volume quantities. Revision exports retain the identifiers of corresponding products.
 - The BIM workspace also exports experimental IFCX alpha. A component or the complete component assembly uses the project datum in both formats. Download regression tests reopen the files and compare the meshes in world coordinates. [Public IFC benchmarks and measured stair dimensions](docs/bim-referentietrappen.md)
 - The timber landing frame has editable thickness and four rim members. Their stock enters the estimate, 3D view, workshop sheet, DXF and IFC4. Joint screws have explicit positions, bore points and a preliminary shear comparison; member bending and deflection are calculated from declared loads and timber values. Host anchors remain project-specific.

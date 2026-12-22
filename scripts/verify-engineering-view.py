@@ -3,6 +3,7 @@
 Pass the running application URL. --example FILE keeps the glass example PDF
 and the editable project with the same basename.
 """
+from ifcx_project import confirm_ifcx, read_design
 import argparse
 import json
 from math import isclose
@@ -76,9 +77,9 @@ def verify(page, url, folder, example):
         sample.write_bytes(pdf)
         with page.expect_download() as saved:
             page.get_by_role('button', name='Opslaan', exact=True).click()
-        project = sample.with_suffix('.oss.json')
+        project = sample.with_suffix('.ifcx')
         saved.value.save_as(project)
-        archive = json.loads(project.read_text(encoding='utf-8'))
+        archive = read_design(project.read_text(encoding='utf-8'))
         assert archive['project']['number'] == data['project']['number']
         assert all(archive['engineering'][key] == val for key, val in data['inputs'].items())
     select(page, 'support', 'four-edge')
@@ -111,6 +112,7 @@ def verify(page, url, folder, example):
         restored = page.context.browser.new_page()
         restored.goto(url)
         restored.locator('input[type=file]').first.set_input_files(str(project))
+        confirm_ifcx(restored)
         restored.wait_for_function("document.getElementById('project-number')?.value === 'OSS-ENG-GL-01'")
         restored.get_by_role('tab', name='Engineering', exact=True).click()
         assert download(restored, folder)['dossier'] == check

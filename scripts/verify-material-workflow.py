@@ -3,6 +3,7 @@
 Pass the Vite URL or --desktop path/to/open-stair-studio.exe.
 Add --pdf path/to/report.pdf to keep the CLT example printed by the application.
 """
+from ifcx_project import confirm_ifcx
 import json
 import sys
 from math import isclose
@@ -52,11 +53,12 @@ def verify(page, download):
         assert page.locator('[data-check="escape"]').get_attribute('data-status') == 'fail'
         enter('connectionRd', 1)
         assert sheet.get_attribute('data-status') == 'fail'
-        saved = download('Opslaan', '.oss.json')
+        saved = download('Opslaan', '.ifcx')
         page.reload()
         page.get_by_role('tab', name='Engineering', exact=True).click()
         assert page.locator('#eng-connectionRd').input_value() == '1'
         page.locator('input[type=file]').set_input_files(str(saved))
+        confirm_ifcx(page)
         assert page.locator('#eng-escapePersons').input_value() == '37'
         page.locator('#eng-supportDetailMode').select_option('whole')
         assert not page.locator('#eng-fastenerCount').count()

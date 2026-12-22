@@ -1,4 +1,5 @@
 """Run with a Vite URL or --desktop EXE. --example saves the illustrated IFC and PDF."""
+from ifcx_project import confirm_ifcx, read_design
 import json
 import sys
 from pathlib import Path
@@ -75,10 +76,11 @@ def check(page, download):
     data = download('Geheel project als IFC4','.ifc').read_bytes()
     assert data.count(b'=IFCSTAIR(') == 4
     assert data.count(b'=IFCGROUP(') > 100 and b'OSS_ConstructieveToets_' in data
-    saved = download('Opslaan','.oss.json')
-    model = json.loads(saved.read_text(encoding='utf-8-sig'))
+    saved = download('Opslaan','.ifcx')
+    model = read_design(saved.read_text(encoding='utf-8-sig'))
     assert model['version'] == json.loads((ROOT / 'package.json').read_text(encoding='utf-8'))['version'] and model['stairwell']['instances'][0]['params']['designP'] == 2
     upload.set_input_files(saved)
+    confirm_ifcx(page)
     tab('Engineering').click()
     assert 'VT-01' in calc.inner_text()
     if '--example' in sys.argv:

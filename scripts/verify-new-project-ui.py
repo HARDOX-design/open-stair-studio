@@ -1,4 +1,5 @@
 """Exercise new-project confirmation and draft replacement in Edge or installed WebView2."""
+from ifcx_project import confirm_ifcx, read_design
 import json
 import sys
 
@@ -11,7 +12,7 @@ def verify(page, download):
     page.locator('#nosing').fill('-20')
     page.locator('#nosing').press('Tab')
     page.get_by_role('tab', name='Werkstroom Start').click()
-    page.get_by_role('region', name='Opdrachten').get_by_role('button', name='Nieuw project').click()
+    page.locator('#stair-ribbon-panel').get_by_role('button', name='Nieuw project').click()
     dialog = page.get_by_role('dialog', name='Nieuw project starten?')
     assert dialog.is_visible()
     assert page.locator('#nosing').input_value() == '-20'
@@ -27,10 +28,11 @@ def verify(page, download):
     assert page.get_by_text('0 trappen').count() > 0
     assert page.get_by_role('heading', name='Begin met een traptype').is_visible()
     page.reload()
+    page.get_by_role('heading', name='Begin met een traptype').wait_for()
     assert page.title().startswith('Nieuw trapproject')
     assert not page.locator('#nosing').count()
-    saved_file = download('Project opslaan', '.oss.json')
-    saved = json.loads(saved_file.read_text('utf-8'))
+    saved_file = download('Opslaan', '.ifcx')
+    saved = read_design(saved_file.read_text('utf-8'))
     assert saved['stairEnabled'] is False and saved['stair'] is None
     page.get_by_role('button', name='Steektrap', exact=False).first.click()
     assert page.locator('#nosing').input_value() == '25'
@@ -40,7 +42,8 @@ def verify(page, download):
     page.locator('.quick-button[title="Opnieuw"]').click()
     assert page.locator('#nosing').input_value() == '25'
     page.on('dialog', lambda prompt: prompt.accept())
-    page.locator('input[accept=".json,.oss.json"]').set_input_files(str(saved_file))
+    page.locator('input[accept*=".oss.json"]').set_input_files(str(saved_file))
+    confirm_ifcx(page)
     assert page.get_by_role('heading', name='Begin met een traptype').is_visible()
     assert not page.locator('#nosing').count()
     page.get_by_role('button', name='Steektrap', exact=False).first.click()

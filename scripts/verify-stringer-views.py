@@ -1,4 +1,5 @@
 """Exercise the example, installed elevations, and saved settings in headless Edge."""
+from ifcx_project import read_design
 import json
 import re
 import sys
@@ -36,8 +37,8 @@ def check(page, download):
     page.get_by_role("button", name="Montageaanzicht", exact=True).click()
     expect(page.get_by_role("img", name="Montageaanzicht " + ids[0])).to_contain_text("Voetuitloop 55 mm")
     page.get_by_role("tab", name="Werkstroom Start").click()
-    saved = download(page.get_by_role("region", name="Opdrachten").get_by_role("button", name="Project opslaan"), ".oss.json")
-    stair = json.loads(saved.read_text(encoding="utf-8"))["stair"]
+    saved = download(page.locator('#stair-ribbon-panel').get_by_role("button", name="Project opslaan"), ".ifcx")
+    stair = read_design(saved.read_text(encoding="utf-8"))["stair"]
     assert stair["stringerFootExtension"] == 55 and stair["stringerTopFinish"] == "floor-flush"
     assert stair["landingStringerJoint"] == "frame"
     assert not errors, errors

@@ -1,4 +1,5 @@
 """Verify exact landing elevations in the desktop frontend using a headless Edge profile."""
+from ifcx_project import confirm_ifcx, read_design
 import json
 import re
 import sys
@@ -44,13 +45,14 @@ def check(page, folder, export_dir=None):
         flight_table(page)
         with page.expect_download() as download:
             page.get_by_role("button", name="Opslaan", exact=True).click()
-        project = folder / f"{direction}.oss.json"
+        project = folder / f"{direction}.ifcx"
         download.value.save_as(project)
-        stair = json.loads(project.read_text(encoding="utf-8"))["stair"]
+        stair = read_design(project.read_text(encoding="utf-8"))["stair"]
         assert (stair["turnDirection"], stair["landingRiser"], stair["landingElevationMm"]) == (direction, 8, 1350)
         edit(height, "")
         expect(height).to_have_attribute("placeholder", "Automatisch · 1.280")
         page.locator('input[accept*=".oss.json"]').set_input_files(project)
+        confirm_ifcx(page)
         expect(height).to_have_value("1350")
         expect(hand).to_have_value(direction)
 

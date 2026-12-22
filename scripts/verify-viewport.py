@@ -15,6 +15,73 @@ def frame(canvas):
     return Image.open(BytesIO(canvas.screenshot())).convert("RGB")
 
 
+def check_pending_device(page, url):
+    """Block the real device request until after the view has been replaced."""
+    errors = []
+    page.on('pageerror', lambda error: errors.append(str(error)))
+    page.add_init_script("""if (window.GPUAdapter) {
+      const request = GPUAdapter.prototype.requestDevice;
+      const gate = new Promise(resolve => window.resumeDevice = resolve);
+      window.deviceRequests = 0;
+      GPUAdapter.prototype.requestDevice = async function (...args) {
+        window.deviceRequests++;
+        await gate;
+        return request.apply(this, args);
+      };
+    }""")
+    page.goto(url)
+    page.wait_for_function("""window.deviceRequests > 0 ||
+      document.querySelector('.surface')?.dataset.backend === 'WebGL2'""")
+    if not page.evaluate('window.deviceRequests'):
+        print('No WebGPU adapter for delayed device test')
+        return
+    for _ in range(4):
+        for view in ['Plattegrond', '3D-model']:
+            page.get_by_role('tab', name=view, exact=True).click()
+    assert not page.locator('.surface').get_attribute('data-backend')
+    page.evaluate('window.resumeDevice()')
+    page.locator('.viewport .hint').wait_for()
+    assert page.evaluate('window.deviceRequests') == 1
+    assert page.locator('.surface').get_attribute('data-backend') == 'WebGPU'
+    assert max(ImageStat.Stat(frame(page.locator('.surface canvas'))).stddev) > 8
+    assert not errors, errors
+    print('One pending WebGPU request reused after four view changes')
+
+
+def check_startup_recovery(page, url, stalled):
+    """Make WebGPU unavailable temporarily, then verify the real rendered pixels."""
+    errors = []
+    page.on('pageerror', lambda error: errors.append(str(error)))
+    page.add_init_script("""
+      if (window.GPUAdapter) {
+        const request = GPUAdapter.prototype.requestDevice;
+        window.attempts = 0;
+        GPUAdapter.prototype.requestDevice = function (...args) {
+          window.attempts++;
+          if (window.attempts === 1) return """ + (
+        "new Promise(resolve => window.resumeDevice = () => resolve(request.apply(this, args)))"
+        if stalled else "Promise.reject(new Error('adapter warming up'))"
+    ) + """;
+          return request.apply(this, args);
+        };
+      }
+    """)
+    page.goto(url)
+    page.locator('.viewport .hint').wait_for(timeout=20000)
+    if not page.evaluate('window.attempts'):
+        print('No WebGPU adapter for recovery test')
+        return
+    expected = 'WebGL2' if stalled else 'WebGPU'
+    assert page.locator('.surface').get_attribute('data-backend') == expected
+    assert page.evaluate('window.attempts') == (1 if stalled else 2)
+    if stalled:
+        page.evaluate('window.resumeDevice()')
+    assert max(ImageStat.Stat(frame(page.locator('.surface canvas'))).stddev) > 8
+    assert page.locator('.surface').get_attribute('data-backend') == expected
+    assert not errors, errors
+    print('GPU startup recovery OK:', expected)
+
+
 def check(page, url, force_gl=False):
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
@@ -100,6 +167,13 @@ if __name__ == "__main__":
     parser.add_argument("url", nargs="?", default="http://127.0.0.1:5198")
     args = parser.parse_args()
     with sync_playwright() as playwright, playwright.chromium.launch(channel="msedge") as browser:
+        page = browser.new_page()
+        check_pending_device(page, args.url)
+        page.close()
+        for stalled in [False, True]:
+            page = browser.new_page()
+            check_startup_recovery(page, args.url, stalled)
+            page.close()
         for gl_only in [False, True]:
             page = browser.new_page(viewport={"width": 1365, "height": 920})
             check(page, args.url, gl_only)

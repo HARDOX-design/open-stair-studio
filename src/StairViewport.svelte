@@ -1,17 +1,5 @@
-<script context="module">
-  let runtime;
-  function loadRuntime() {
-    if (!runtime) {
-      runtime = import('./viewport-wasm/stair_viewport.js').then(async module => {
-        await module.default();
-        return module.StairScene;
-      }).catch(error => { runtime = null; throw error; });
-    }
-    return runtime;
-  }
-</script>
-
 <script>
+  import { acquireViewport, releaseViewport } from './viewport-session.js';
   import { onMount } from 'svelte';
   import { buildViewportMesh } from './viewport-mesh.js';
   import { sectionCaps } from './section-caps.js';
@@ -33,7 +21,7 @@
   let orthographic = false, viewProjection = null;
   let sectionDirty = false;
   const pointers = new Map();
-  const lossEvent = 'stair-gpu-loss-' + Math.random().toString(36).slice(2);
+  let session;
 
   $: mesh = buildViewportMesh(geometry, system);
   $: if (scene && mesh) upload(scene, mesh);
@@ -54,6 +42,7 @@
   function upload(renderer, model) {
     renderer.set_mesh(model.bytes, model.triangles, model.bounds);
     if (!meshReady) {
+      renderer.set_orthographic(false);
       renderer.stair_iso(model.direction.x, model.direction.y);
       renderer.fit();
       baseDistance = renderer.camera_state()[3];
@@ -84,6 +73,7 @@
           sectionDirty = false;
         }
         scene.draw(...background);
+        canvas.style.visibility = 'visible';
       } catch (error) {
         console.warn('Open BIM Suite viewport', error);
         recover();
@@ -115,15 +105,15 @@
     refresh();
   }
 
-  function clearScene() {
+  function clearScene(reusable = false) {
     cancelAnimationFrame(frame);
     frame = 0;
     meshReady = false;
     dragging = false;
     pointers.clear();
-    scene?.free();
+    releaseViewport(session, reusable);
+    session = null;
     scene = null;
-    canvas?.remove();
     canvas = null;
   }
 
@@ -132,47 +122,27 @@
     clearScene();
     backend = '';
     message = '3D-weergave laden…';
+    const current = session = acquireViewport(recover);
     try {
-      const StairScene = await loadRuntime();
+      await current.ready;
       if (!mounted || epoch !== version) return;
-      // A canvas context cannot change type. Each candidate gets its own surface.
-      const candidates = [];
-      if (window.isSecureContext && navigator.gpu) {
-        try { if (await navigator.gpu.requestAdapter()) candidates.push('WebGPU'); }
-        catch (error) { console.warn('WebGPU-adapter', error); }
-      }
-      candidates.push('WebGL2');
-      for (const candidate of candidates) {
-        if (!mounted || epoch !== version) return;
-        canvas = document.createElement('canvas');
-        canvas.setAttribute('aria-label', '3D-model van de trap');
-        host.appendChild(canvas);
-        measure();
-        try {
-          const renderer = await StairScene.open(canvas, candidate === 'WebGL2', lossEvent);
-          if (!mounted || epoch !== version) { renderer.free(); return; }
-          scene = renderer;
-          backend = candidate;
-          message = '';
-          measure();
-          return;
-        } catch (error) {
-          console.warn('Open BIM Suite ' + candidate, error);
-          if (!mounted || epoch !== version) return;
-          canvas.remove();
-          canvas = null;
-        }
-      }
-      message = '3D kan op deze grafische adapter geen WebGPU- of WebGL2-sessie openen.';
+      canvas = current.canvas;
+      canvas.style.visibility = 'hidden';
+      host.appendChild(canvas);
+      scene = current.renderer;
+      backend = current.backend;
+      measure();
+      message = '';
     } catch (error) {
       if (!mounted || epoch !== version) return;
-      console.error('Open BIM Suite WASM', error);
-      message = 'De 3D-engine kon niet worden geladen.';
+      clearScene();
+      console.warn('Open BIM Suite viewport', error);
+      message = '3D kan op deze grafische adapter geen WebGPU- of WebGL2-sessie openen.';
     }
   }
 
   function recover() {
-    if (!mounted || !scene) return;
+    if (!mounted || !session) return;
     if (++recoveries <= 1) { open(); return; }
     clearScene();
     backend = '';
@@ -291,11 +261,6 @@
     for (const [name, handler] of Object.entries(events)) host.addEventListener(name, handler, options);
     host.addEventListener('wheel', wheel, { ...options, passive: false });
     host.addEventListener('contextmenu', event => event.preventDefault(), options);
-    host.addEventListener('webglcontextlost', event => {
-      event.preventDefault();
-      recover();
-    }, { ...options, capture: true });
-    window.addEventListener(lossEvent, recover, options);
     document.addEventListener('visibilitychange', refresh, options);
     window.addEventListener('pageshow', refresh, options);
     const observer = new ResizeObserver(measure);
@@ -310,7 +275,7 @@
       abort.abort();
       observer.disconnect();
       theme.disconnect();
-      clearScene();
+      clearScene(true);
     };
   });
 </script>

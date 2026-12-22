@@ -12,6 +12,7 @@ use model::Bounds;
 use pipeline::{Pipeline, Uniforms, Vertex, DEPTH_FORMAT, SAMPLES};
 use section_box::SectionBox;
 use wasm_bindgen::prelude::*;
+#[cfg(target_arch = "wasm32")]
 use web_sys::HtmlCanvasElement;
 use wgpu::util::DeviceExt;
 
@@ -43,6 +44,7 @@ fn target(device: &wgpu::Device, config: &wgpu::SurfaceConfiguration, format: wg
 
 #[wasm_bindgen]
 impl StairScene {
+    #[cfg(target_arch = "wasm32")]
     pub async fn open(canvas: HtmlCanvasElement, webgl: bool, loss_event: String) -> Result<StairScene, JsValue> {
         let instance = wgpu::Instance::new(&wgpu::InstanceDescriptor {
             backends: if webgl { wgpu::Backends::GL } else { wgpu::Backends::BROWSER_WEBGPU },
@@ -65,12 +67,20 @@ impl StairScene {
         if let Some(format) = caps.formats.into_iter().find(|fmt| !fmt.is_srgb()) {
             config.format = format;
         }
+        // A failed GL pipeline can report Internal rather than Validation.
+        // Let the JS host try another backend instead of trapping in wgpu's
+        // default handler and leaving the wasm-bindgen promise unresolved.
+        device.push_error_scope(wgpu::ErrorFilter::OutOfMemory);
+        device.push_error_scope(wgpu::ErrorFilter::Internal);
         device.push_error_scope(wgpu::ErrorFilter::Validation);
         surface.configure(&device, &config);
         let pipeline = Pipeline::new(&device, config.format);
         let color = target(&device, &config, config.format);
         let depth = target(&device, &config, DEPTH_FORMAT);
-        if let Some(err) = device.pop_error_scope().await {
+        let validation = device.pop_error_scope().await;
+        let internal = device.pop_error_scope().await;
+        let memory = device.pop_error_scope().await;
+        if let Some(err) = validation.or(internal).or(memory) {
             return Err(err.to_string().into());
         }
         device.set_device_lost_callback(move |reason, _| {

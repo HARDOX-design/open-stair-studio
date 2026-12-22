@@ -46,3 +46,10 @@ npm run build
 
 De viewportregressie gebruikt Edge, Playwright en Pillow. Start de applicatie en voer daarna `python scripts/verify-viewport.py http://127.0.0.1:5198` uit. De proef leest de pixels van het canvas, controleert de camera tijdens orbit/pan/cursorzoom, wisselt van tab en vensterformaat, en herhaalt de handelingen met WebGPU uitgeschakeld. De WebGL2-proef verbreekt de werkelijke context via `WEBGL_lose_context` en controleert de herstelde weergave.
 
+Bij snel wisselen tussen aanzichten hergebruikt de viewer de 3D-sessie, ook tijdens het initialiseren. Na drie seconden zonder gebruiker wordt de sessie vrijgegeven. Als WebGPU bij opstarten direct weigert, probeert de viewer het na 600 ms opnieuw. Bij een time-out van 12 seconden schakelt hij meteen over op WebGL2.
+
+Voer na de desktopbuild vanuit de projectmap de volgende proef uit op Windows. Deze opent IFCX tijdens het opstarten, wisselt projecten, traptypen en aanzichten en controleert het beeld en de camera op een apart, verborgen bureaublad.
+
+```sh
+uv run --python 3.12 --with pywin32 --with playwright --with pillow python -B scripts/verify-viewport-startup.py --desktop target/release/open-stair-studio.exe --cycles 5
+```

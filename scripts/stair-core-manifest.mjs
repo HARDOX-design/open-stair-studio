@@ -10,7 +10,7 @@ export const output = path.join(root, 'src', 'stair-core-wasm');
 function rustFiles(directory) {
   return readdirSync(directory, { withFileTypes: true }).flatMap(entry => {
     const file = path.join(directory, entry.name);
-    return entry.isDirectory() ? rustFiles(file) : entry.name.endsWith('.rs') ? [file] : [];
+    return entry.isDirectory() ? rustFiles(file) : (entry.name.endsWith('.rs') || entry.name === 'ifcx_base.json') ? [file] : [];
   });
 }
 

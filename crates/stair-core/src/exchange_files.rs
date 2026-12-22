@@ -129,12 +129,11 @@ pub fn ifc_step_records(input: &str, first: bool, last: bool) -> Result<String, 
 pub fn ifcx_document(id: &str, timestamp: &str, nodes: &str) -> Result<String, JsValue> {
     let data: Vec<Value> =
         serde_json::from_str(nodes).map_err(|e| JsValue::from_str(&e.to_string()))?;
-    let doc = serde_json::json!({
-        "header":{"id":id,"ifcxVersion":"ifcx_alpha","dataVersion":"1.0.0","author":"Open Stair Studio","timestamp":timestamp},
-        "imports":[{"uri":"https://ifcx.dev/@standards.buildingsmart.org/ifc/core/ifc@v5a.ifcx"},{"uri":"https://ifcx.dev/@standards.buildingsmart.org/ifc/core/prop@v5a.ifcx"},{"uri":"https://ifcx.dev/@openusd.org/usd@v1.ifcx"}],
-        "schemas":{"openaec::ifc4":{"value":{"dataType":"Object"}}},
-        "data":data
-    });
+    let mut doc: Value = serde_json::from_str(include_str!("ifcx_base.json"))
+        .map_err(|e| JsValue::from_str(&e.to_string()))?;
+    doc["header"]["id"] = id.into();
+    doc["header"]["timestamp"] = timestamp.into();
+    doc["data"] = Value::Array(data);
     Ok(doc.to_string())
 }
 

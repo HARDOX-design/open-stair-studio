@@ -1,0 +1,124 @@
+{
+  "header": {
+    "id": "urn:openaec:schema:open-stair-studio",
+    "ifcxVersion": "ifcx_alpha",
+    "dataVersion": "0.1.0-draft.1",
+    "author": "OpenAEC Foundation",
+    "timestamp": "2026-12-22T11:13:28.820Z"
+  },
+  "imports": [],
+  "schemas": {
+    "openaec::stair::project": {
+      "value": {
+        "dataType": "Object",
+        "objectRestrictions": {
+          "values": {
+            "format": {
+              "dataType": "String"
+            },
+            "settings": {
+              "dataType": "Object"
+            },
+            "instances": {
+              "dataType": "Array",
+              "arrayRestrictions": {
+                "value": {
+                  "dataType": "String"
+                }
+              }
+            },
+            "geometryUnit": {
+              "dataType": "String"
+            },
+            "upAxis": {
+              "dataType": "String"
+            }
+          }
+        }
+      }
+    },
+    "openaec::stair::definition": {
+      "value": {
+        "dataType": "Object",
+        "objectRestrictions": {
+          "values": {
+            "family": {
+              "dataType": "String"
+            },
+            "parameters": {
+              "dataType": "Object"
+            }
+          }
+        }
+      }
+    },
+    "openaec::stair::instance": {
+      "value": {
+        "dataType": "Object",
+        "objectRestrictions": {
+          "values": {
+            "definitionPath": {
+              "dataType": "String"
+            },
+            "placement": {
+              "dataType": "Object"
+            },
+            "role": {
+              "dataType": "String"
+            },
+            "productPath": {
+              "dataType": "String"
+            }
+          }
+        }
+      }
+    },
+    "openaec::stair::element": {
+      "value": {
+        "dataType": "Object",
+        "objectRestrictions": {
+          "values": {
+            "globalId": {
+              "dataType": "String"
+            },
+            "Name": {
+              "dataType": "String"
+            },
+            "ObjectType": {
+              "dataType": "String"
+            },
+            "PredefinedType": {
+              "dataType": "String"
+            },
+            "propertySets": {
+              "dataType": "Object"
+            },
+            "quantitySets": {
+              "dataType": "Object"
+            },
+            "material": {
+              "dataType": "String"
+            },
+            "classifications": {
+              "dataType": "Array",
+              "arrayRestrictions": {
+                "value": {
+                  "dataType": "Object"
+                }
+              }
+            },
+            "assignments": {
+              "dataType": "Array",
+              "arrayRestrictions": {
+                "value": {
+                  "dataType": "Object"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "data": []
+}

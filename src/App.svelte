@@ -1,6 +1,8 @@
 <script>
   import {exportSheetPdf} from './sheet-pdf.js';
-  import { csvDocument, jsonDocument } from './exchange-files.js';
+  import IfcxOpen from './IfcxOpen.svelte';
+  import { makeProject, schemaVersion } from './ifcx-project.js';
+  import { csvDocument } from './exchange-files.js';
   import { onMount, tick } from 'svelte';
   import Icon from './Icon.svelte';
   import BlueprintRibbon from './BlueprintRibbon.svelte';
@@ -553,11 +555,49 @@
       tick().then(()=>{if(request===openRequest && wellSelection===example.designSelection)wellWorkspace?.showMode(initialMode);});
     }
   }
-  function saveProject() {
+  let saving=false, inspector;
+  async function saveProject(mode='save') {
+    if (saving || document.querySelector('dialog[open]')) return;
     if (document.activeElement instanceof HTMLInputElement && document.activeElement.type === 'number') document.activeElement.blur();
-    const projectFile={...model,stair:model.stairEnabled?model.stair:null,designSelection:activeView==='Trapontwerp'?wellItem?.id??null:null};
-    downloadFile(`${model.project.number}-${activeView==='Trapontwerp'&&wellItem?wellItem.mark:model.stairEnabled?model.stair.mark:'leeg-project'}.oss.json`, jsonDocument(projectFile), 'application/json');
-    commitSession({ ...session, savedModel: JSON.stringify(model) }, 'Download van OSS-projectbestand gestart');
+    await tick();
+    const previous=session, request=openRequest;
+    const designSelection=activeView==='Trapontwerp'?wellItem?.id??null:null;
+    const snapshot={...model,designSelection};
+    const issue=invalidGeometry;
+    const shape={...(workshop.riserJoinery || hasLaminations ? workshop : geometry),detailParts:details};
+    const name=snapshot.project.number+'-'+(designSelection?wellItem.mark:snapshot.stairEnabled?snapshot.stair.mark:'project');
+    saving=true;
+    try {
+      const {layer,warnings}=await makeProject(snapshot,async kind=>{
+        const {createIfc4,createIfcx}=await import('./ifc-export.js');
+        if(kind==='Design') {
+          if(issue) throw new Error(issue.detail);
+          return createIfcx((await createIfc4(snapshot,shape)).bytes);
+        }
+        const {createStairwellIfc}=await import('./stairwell-ifc.js');
+        return createIfcx(await createStairwellIfc(snapshot.project,snapshot.stairwell,snapshot.bim));
+      });
+      if(request!==openRequest) return;
+      if(mode==='explorer') {
+        if(warnings.length || !layer.data.some(n=>n.attributes['usd::usdgeom::mesh']))
+          throw new Error(warnings.join(' · ') || 'Geen geometrie voor Explorer.');
+        const {explorerZip}=await import('./ifcx-explorer.js');
+        downloadFile(name+'-explorer.zip',await explorerZip(layer),'application/zip');
+        notify('IFCX Explorer-pakket gedownload');
+        return;
+      }
+      let filename=name+'.ifcx';
+      if(mode==='as') {
+        const input=window.prompt('IFCX-bestandsnaam',filename);
+        if(!input?.trim()) return;
+        filename=input.trim().replace(/\.ifcx$/i,'')+'.ifcx';
+      }
+      downloadFile(filename,JSON.stringify(layer),'application/json');
+      const message=warnings.length?'Ontwerp opgeslagen met ontbrekende geometrie · '+warnings.join(' · '):'Download van IFCX-project gestart';
+      if(previous===session) commitSession({...session,savedModel:JSON.stringify(model)},message);
+      else notify('Eerdere versie gedownload. Nieuwe wijzigingen zijn nog niet opgeslagen.');
+    } catch(error) { notify('Opslaan mislukt · '+error.message); }
+    finally { saving=false; }
   }
   async function openProject(event) {
     const file = event.currentTarget.files?.[0];
@@ -565,7 +605,10 @@
     event.currentTarget.value = '';
     const request = ++openRequest;
     try {
-      const next = readProject(JSON.parse(await file.text()));
+      const raw=JSON.parse(await file.text());
+      if(request!==openRequest) return;
+      const next=/[.]ifcx$/i.test(file.name)||raw?.header?.ifcxVersion ? await inspector.inspect(file.name,raw) : readProject(raw);
+      if(!next) return;
       if (request !== openRequest) return;
       if (dirty && !window.confirm('Niet opgeslagen wijzigingen verwerpen en het gekozen project openen?')) return;
       hostContext=null;
@@ -651,8 +694,8 @@
       <img src={`${import.meta.env.BASE_URL}brand/openaec-symbol-transparent.svg`} alt="OpenAEC" class="app-icon" />
       <span class="titlebar-divider"></span>
       <button class="quick-button" title="Nieuw project (Ctrl+N)" aria-label="Nieuw project" onclick={newProject}><Icon name="file.new" /></button>
-      <button class="quick-button" title="Project openen (Ctrl+O)" aria-label="Project openen" onclick={() => projectFile.click()}><Icon name="file.open" /></button><input bind:this={projectFile} type="file" accept=".json,.oss.json" onchange={openProject} hidden />
-      <button class="quick-button" title="Project opslaan" onclick={saveProject}><Icon name="file.save" /></button>
+      <button class="quick-button" title="Project openen (Ctrl+O)" aria-label="Project openen" onclick={() => projectFile.click()}><Icon name="file.open" /></button><input bind:this={projectFile} type="file" accept=".json,.oss.json,.ifcx" onchange={openProject} hidden />
+      <button class="quick-button" title="Project opslaan" disabled={saving} onclick={()=>saveProject()}><Icon name="file.save" /></button>
       <button class="quick-button" title="Ongedaan maken" disabled={!history.length} onclick={undo}><Icon name="edit.undo" /></button>
       <button class="quick-button" title="Opnieuw" disabled={!future.length} onclick={redo}><Icon name="edit.redo" /></button>
     </div>
@@ -666,7 +709,7 @@
 
   <BlueprintRibbon tabs={visibleRibbonTabs} active={activeRibbon} hint={stairTab} select={selectRibbon}>
     {#if activeRibbon === 'Start'}
-      <div class="ribbon-group"><div class="ribbon-group-buttons"><button class="ribbon-command" onclick={newProject}><Icon name="file.new" size={24} /><span>Nieuw<br />project</span></button><button class="ribbon-command" onclick={() => projectFile.click()}><Icon name="file.open" size={24} /><span>Project<br />openen</span></button><button class="ribbon-command" onclick={saveProject}><Icon name="file.save" size={24} /><span>Project<br />opslaan</span></button></div><small>Project</small></div>
+      <div class="ribbon-group"><div class="ribbon-group-buttons"><button class="ribbon-command" onclick={newProject}><Icon name="file.new" size={24} /><span>Nieuw<br />project</span></button><button class="ribbon-command" onclick={() => projectFile.click()}><Icon name="file.open" size={24} /><span>Project<br />openen</span></button><button class="ribbon-command" disabled={saving} onclick={()=>saveProject()}><Icon name="file.save" size={24} /><span>Project<br />opslaan</span></button><button class="ribbon-command" disabled={saving} onclick={()=>saveProject('as')}><Icon name="file.save" size={24} /><span>Opslaan<br />als</span></button></div><small>Project</small></div>
       <div class="ribbon-group design-families"><label for="practice-example">Praktijkvoorbeelden</label>
         <select id="practice-example" onchange={openPracticeExample}>
           <option value="">Kies een voorbeeld</option>
@@ -705,14 +748,15 @@
       <div class="ribbon-group"><div class="ribbon-group-buttons">{#if canWang}<button class="ribbon-command" aria-pressed={activeView==='CNC-machine'} onclick={() => activeView = 'CNC-machine'}><Icon name="frame.cnc" size={24} /><span>Wangen<br />frezen</span></button>{/if}{#if canTreadCam}<button class="ribbon-command" onclick={() => openTreadCam(selectedPart?.id)}><Icon name="frame.cnc" size={24} /><span>Treden<br />frezen</span></button>{/if}{#if canWang}<button class="ribbon-command" aria-pressed={activeView==='Wangbladen'} onclick={showWangbladen}><Icon name="calculation.recalculate" size={24} /><span>Wangblad<br />bekijken</span></button>{/if}</div><small>CAM-profiel</small></div>
 
     {:else}
-      <div class="ribbon-group"><div class="ribbon-group-buttons"><button class="ribbon-command" aria-pressed={activeView==='BIM-model'} onclick={() => activeView = 'BIM-model'}><Icon name="ifc.workspace" size={24} /><span>BIM-model<br />bekijken</span></button><button class="ribbon-command" onclick={()=>exportIfc()}><Icon name="ifc.export" size={24} /><span>IFC4<br />exporteren</span></button><button class="ribbon-command" onclick={()=>exportIfc('ifcx')}><Icon name="ifc.export" size={24} /><span>IFCX<br />alpha</span></button></div><small>OpenBIM · coördinatie</small></div>
+      <div class="ribbon-group"><div class="ribbon-group-buttons"><button class="ribbon-command" aria-pressed={activeView==='BIM-model'} onclick={() => activeView = 'BIM-model'}><Icon name="ifc.workspace" size={24} /><span>BIM-model<br />bekijken</span></button><button class="ribbon-command" onclick={()=>exportIfc()}><Icon name="ifc.export" size={24} /><span>IFC4<br />exporteren</span></button><button class="ribbon-command" onclick={()=>exportIfc('ifcx')}><Icon name="ifc.export" size={24} /><span>IFCX<br />alpha</span></button></div><small>OpenBIM · coördinatie · OpenAEC-schema v2026.52.0</small></div>
       <div class="ribbon-group"><div class="ribbon-group-buttons"><button class="ribbon-command" aria-pressed={activeView==='BIM-model'} onclick={()=>activeView='BIM-model'}><Icon name="bim.workspace" size={24} /><span>Gebouwmodel<br />inlezen</span></button></div><small>Contextmodel</small></div>
     {/if}
     {#if activeView!=='Trapontwerp' && hasLaminations && ['Werkvoorbereiding','CNC'].includes(activeRibbon)}
       <div class="ribbon-group"><div class="ribbon-group-buttons"><button class="ribbon-command" aria-pressed={activeView==='Lamineermallen'} onclick={()=>activeView='Lamineermallen'}><Icon name="frame.cnc" size={24}/><span>Lamineermallen<br/>en wangcontour</span></button></div><small>Gebogen bomen</small></div>
     {/if}
     <span class="ribbon-spacer"></span>
-    <button class="ribbon-save" onclick={saveProject}><Icon name="file.save" size={16} /> Opslaan</button>
+     {#if activeRibbon==='BIM'}<button class="ribbon-command" disabled={saving} onclick={()=>saveProject('explorer')}><Icon name="ifc.export" size={22} /><span>IFCX Explorer<br />ZIP</span></button>{/if}
+    <button class="ribbon-save"  disabled={saving} onclick={()=>saveProject()}><Icon name="file.save" size={16} /> Opslaan</button>
   </BlueprintRibbon>
 
   <div class="document-tabs oa-document-tabs" use:blueprintTabs aria-label="Modelweergaven" role="tablist">
@@ -1128,8 +1172,9 @@
     </aside>
   </main>
 
-  <footer class="statusbar oa-statusbar"><div class="status-left"><span class="status-indicator"></span><span>{activeView==='Trapontwerp' ? 'Trapontwerp · '+(wellItem?.mark??model.project.number) : model.stairEnabled?model.stair.mark+' · '+model.stair.name:'Nog geen trap'}</span><span class="status-dimensions">{activeView==='Trapontwerp'?well.length+' × '+well.width+' mm':model.stairEnabled?model.stair.width+' × '+model.stair.floorHeight+' mm':'0 trappen'}</span><span class="status-muted">{activeView==='Trapontwerp'?'Coördinatiemodel':model.stairEnabled?materialLabel:'Kies een traptype'}</span></div><div class="status-right"><span>{dirty ? 'Niet opgeslagen' : 'Concept'}</span><span class="status-separator"></span><span>{ruleProfiles.find(p => p.id === model.regulatory.profile)?.label}</span><span class="status-separator"></span><span>OSS {model.version}</span></div></footer>
+  <footer class="statusbar oa-statusbar"><div class="status-left"><span class="status-indicator"></span><span>{activeView==='Trapontwerp' ? 'Trapontwerp · '+(wellItem?.mark??model.project.number) : model.stairEnabled?model.stair.mark+' · '+model.stair.name:'Nog geen trap'}</span><span class="status-dimensions">{activeView==='Trapontwerp'?well.length+' × '+well.width+' mm':model.stairEnabled?model.stair.width+' × '+model.stair.floorHeight+' mm':'0 trappen'}</span><span class="status-muted">{activeView==='Trapontwerp'?'Coördinatiemodel':model.stairEnabled?materialLabel:'Kies een traptype'}</span></div><div class="status-right"><span>{dirty ? 'Niet opgeslagen' : 'Concept'}</span><span class="status-separator"></span><span>{ruleProfiles.find(p => p.id === model.regulatory.profile)?.label}</span><span class="status-separator"></span><span>IFCX {schemaVersion}</span><span>OSS {model.version}</span></div></footer>
   {#if toast}<div class="toast">{toast}</div>{/if}
+  <IfcxOpen bind:this={inspector}/>
   <dialog bind:this={newProjectDialog} class="oa-dialog new-project-dialog" aria-labelledby="new-project-heading" aria-describedby="new-project-message">
     <h2 id="new-project-heading" class="oa-heading oa-heading--dialog">Nieuw project starten?</h2>
     <p id="new-project-message">Het huidige project heeft niet opgeslagen wijzigingen. Sla het eerst op als je deze wilt bewaren.</p>

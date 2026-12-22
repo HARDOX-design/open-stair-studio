@@ -1,0 +1,45 @@
+{
+  "header": {
+    "ifcxVersion": "ifcx_alpha",
+    "dataVersion": "1.0.0",
+    "author": "Open Stair Studio",
+    "openaecSchema": "2026.52.0"
+  },
+  "imports": [
+    {
+      "uri": "https://github.com/OpenAEC-Foundation/ifcx-schema/releases/download/v2026.52.0/openaec.ifcx"
+    },
+    {"uri":"https://ifcx.dev/@standards.buildingsmart.org/ifc/core/ifc@v5a.ifcx"},
+    {"uri":"https://ifcx.dev/@standards.buildingsmart.org/ifc/core/prop@v5a.ifcx"},
+    {"uri":"https://ifcx.dev/@openusd.org/usd@v1.ifcx"}
+  ],
+  "schemas": {
+    "bsi::ifc::prop::Name": {
+      "value": {
+        "dataType": "String"
+      }
+    },
+    "bsi::ifc::prop::Description": {
+      "value": {
+        "dataType": "String"
+      }
+    },
+    "bsi::ifc::prop::TypeName": {
+      "value": {
+        "dataType": "String"
+      }
+    },
+    "openaec::ifc4": {
+      "value": {
+        "dataType": "Object"
+      }
+    },
+    "openaec::stair::element": {"value":{"dataType":"Object"}},
+    "bsi::ifc::prop::NetVolume": {
+      "value": {
+        "dataType": "Real",
+        "quantityKind": "Volume"
+      }
+    }
+  }
+}

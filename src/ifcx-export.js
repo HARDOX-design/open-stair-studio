@@ -7,8 +7,7 @@ import {v5 as uuidv5} from 'uuid';
 
 // Alpha layer format and USD triangle meshes follow buildingSMART's Hello Wall example:
 // https://github.com/buildingSMART/IFC5-development/tree/main/examples/Hello%20Wall
-const ifcLayer = 'https://ifcx.dev/@standards.buildingsmart.org/ifc/core/';
-const imports = [ifcLayer + 'ifc@v5a.ifcx', ifcLayer + 'prop@v5a.ifcx', 'https://ifcx.dev/@openusd.org/usd@v1.ifcx'];
+import base from '../crates/stair-core/src/ifcx_base.json' with {type:'json'};
 const sourceData = 'openaec::ifc4';
 const meshAttribute = 'usd::usdgeom::mesh';
 const alphabet = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz_$';
@@ -199,15 +198,24 @@ export function createIfcxWithApi(api, bytes, asText = false) {
       .flatMap(rel => rel.RelatedElements.map(ref => nodes.get(ref.value).path)).sort().join('/');
     const layerId = 'urn:uuid:' + uuidv5(contained,root.path), timestamp = new Date().toISOString();
     const data = [...nodes.values()];
+    for (const {attributes} of data) {
+      const source=attributes[sourceData];
+      if (source) attributes['openaec::stair::element']={globalId:source.globalId,
+        Name:source.Name,ObjectType:source.ObjectType,PredefinedType:source.PredefinedType,
+        material:source.material,classifications:source.classifications,
+        propertySets:source.propertySets,quantitySets:source.quantitySets,assignments:source.assignments};
+      const mesh=attributes[meshAttribute];
+      if (!mesh) continue;
+      mesh.faceVertexCounts=Array(mesh.faceVertexIndices.length/3).fill(3);
+      attributes['openaec::reference::elementRole']=attributes[sourceData].ObjectType || attributes['bsi::ifc::class'].code;
+      attributes['openaec::reference::category']='stairs';
+    }
     const serialized = ifcxFile(layerId,timestamp,data);
     if (serialized !== undefined) return asText ? serialized : JSON.parse(serialized);
-    const layer = {
-      header:{id:layerId, ifcxVersion:'ifcx_alpha', dataVersion:'1.0.0',
-        author:'Open Stair Studio', timestamp},
-      imports:imports.map(uri => ({uri})),
-      schemas:{[sourceData]:{value:{dataType:'Object'}}},
-      data
-    };
+    const layer = structuredClone(base);
+    layer.schemas['openaec::stair::element']={value:{dataType:'Object'}};
+    Object.assign(layer.header,{id:layerId,timestamp});
+    layer.data=data;
     return asText ? JSON.stringify(layer) : layer;
   } finally { api.CloseModel(id); }
 }

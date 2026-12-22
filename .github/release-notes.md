@@ -2,7 +2,7 @@
 
 OpenAEC desktopsoftware voor parametrisch trapontwerp, berekeningen, werkvoorbereiding, CNC-voorbereiding en uitwisseling via IFC4 en IFCX.
 
-## Nieuw in 2026.52.2
+## Nieuw in 2026.52.3
 
 - De 3D-viewer hergebruikt de grafische sessie bij snel wisselen tussen trappen en aanzichten, ook tijdens het opstarten.
 - Als WebGPU bij het starten niet reageert, schakelt de viewer automatisch over op WebGL2.

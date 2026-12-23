@@ -56,8 +56,8 @@ def design_properties(path):
     pset_name = "Pset_OpenStairStudio_Design"
     if path.suffix == ".ifcx":
         nodes = json.loads(path.read_text(encoding="utf-8"))["data"]
-        stair, = [n["attributes"] for n in nodes if n["attributes"]["bsi::ifc::class"]["code"] == "IfcStair"]
-        return stair["openaec::ifc4"]["propertySets"][pset_name]
+        stair, = [n["attributes"] for n in nodes if n["attributes"].get("bsi::ifc::class", {}).get("code") == "IfcStair"]
+        return stair["openaec::ifc4::element"]["propertySets"][pset_name]
     model = ifcopenshell.open(str(path))
     stair, = model.by_type("IfcStair")
     pset, = [r.RelatingPropertyDefinition for r in stair.IsDefinedBy

@@ -130,8 +130,9 @@ def check_contacts(parts, reference):
 
 def check_links(path):
     if path.suffix == ".ifcx":
-        nodes = {node["path"]: node["attributes"]["openaec::ifc4"]
-                 for node in json.loads(path.read_text(encoding="utf-8"))["data"]}
+        nodes = {node["path"]: node["attributes"]["openaec::ifc4::element"]
+                 for node in json.loads(path.read_text(encoding="utf-8"))["data"]
+                 if "openaec::ifc4::element" in node["attributes"]}
         links = [(obj.get("Name", ""), nodes[link["target"]].get("Name", ""))
                  for obj in nodes.values() for link in obj.get("connections", [])]
     else:

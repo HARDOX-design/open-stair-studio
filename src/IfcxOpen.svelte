@@ -1,11 +1,12 @@
 <script>
   import { tick } from 'svelte';
-  import { fileVersion, schemaVersion, readEditable } from './ifcx-project.js';
-  let dialog, fileName, version, next, reason, canvas, count;
+  import { fileVersion, schemaVersion, versionWarning, readEditable } from './ifcx-project.js';
+  let dialog, fileName, version, warning, next, reason, canvas, count;
   let resolve;
   export async function inspect(name, layer) {
     fileName=name;
     version=fileVersion(layer) || 'niet vermeld';
+    warning=versionWarning(layer);
     next=null;
     reason='';
     try { next=readEditable(layer); }
@@ -54,6 +55,7 @@
 <dialog bind:this={dialog} class="oa-dialog" aria-label="IFCX-bestandsdetails" oncancel={()=>finish(null)}>
   <h2 class="oa-heading oa-heading--dialog">{fileName}</h2>
   <p>Bestand · IFCX {version} &nbsp; | &nbsp; Stair Studio · IFCX {schemaVersion}</p>
+  {#if warning}<p>{warning}</p>{/if}
   {#if count}<canvas bind:this={canvas} width="510" height="216" aria-label="Bovenaanzicht van de IFCX-meshes"></canvas>{/if}
   {#if next}<p>{next.project.name} · {Number(next.stairEnabled)+next.stairwell.instances.length} ontwerpen · {count} meshes</p>
   {:else}<p>Alleen ter inzage · {reason}</p>{/if}

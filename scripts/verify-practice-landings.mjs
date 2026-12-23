@@ -39,9 +39,9 @@ for(const hand of ['right','left']){
     assert.equal(offset.NominalValue.value,-31);
   } finally {api.CloseModel(id);}
   const {data}=JSON.parse(JSON.stringify(createIfcxWithApi(api,bytes)));
-  const entries=new Map(data.map(n=>[n.attributes['openaec::ifc4']?.Tag,n]));
+  const entries=new Map(data.map(n=>[n.attributes['openaec::ifc4::element']?.Tag,n]));
   const pointCloud=tag=>entries.get(tag).attributes['usd::usdgeom::mesh'].points.map(p=>p.map(v=>v*1000));
-  const design=data.find(n=>n.attributes['bsi::ifc::class'].code==='IfcStair').attributes['openaec::ifc4'].propertySets.Pset_OpenStairStudio_Design;
+  const design=data.find(n=>n.attributes['bsi::ifc::class']?.code==='IfcStair').attributes['openaec::ifc4::element'].propertySets.Pset_OpenStairStudio_Design;
   assert.equal(design.QuarterDepartureOffset_mm.unit,'MILLIMETRE');
   assert.equal(design.QuarterDepartureOffset_mm.value,-31);
   const [landing]=geometry.landings, deck=pointCloud(landing.id);

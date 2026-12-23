@@ -50,9 +50,10 @@ def parts(meshes, hand=None):
 def properties_and_connections(path):
     if path.suffix == ".ifcx":
         nodes = json.loads(path.read_text(encoding="utf-8"))["data"]
-        by_id = {n["path"]: n["attributes"]["openaec::ifc4"] for n in nodes}
+        by_id = {n["path"]: n["attributes"]["openaec::ifc4::element"] for n in nodes
+                 if "openaec::ifc4::element" in n["attributes"]}
         data = [by_id[n["path"]] for n in nodes if
-                n["attributes"]["bsi::ifc::class"]["code"] == "IfcMember" and
+                n["attributes"].get("bsi::ifc::class", {}).get("code") == "IfcMember" and
                 by_id[n["path"]].get("PredefinedType") == "POST"]
         links = [(node.get("Name"), by_id[link["target"]].get("Name"))
                  for node in by_id.values() for link in node.get("connections", [])]

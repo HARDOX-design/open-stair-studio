@@ -38,8 +38,8 @@ def intersections(triangles, point, direction):
 
 def meshes(directory):
     model = ifcopenshell.open(str(directory/'stair.ifc'))
-    usd = {a['openaec::ifc4']['globalId']: a for node in read(directory/'stair.ifcx')['data']
-           if (a := node['attributes'])}
+    usd = {a['openaec::ifc4::element']['globalId']: a for node in read(directory/'stair.ifcx')['data']
+           if 'openaec::ifc4::element' in (a := node['attributes'])}
     settings = ifcopenshell.geom.settings()
     settings.set('use-world-coords', True)
     sets = {'IFC4': {}, 'IFCX': {}}

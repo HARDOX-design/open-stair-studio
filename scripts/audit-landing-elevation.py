@@ -137,8 +137,8 @@ def audit(directory):
     join = model['joinery']
     split, landing, rises, steps, boards = expected_geometry(model)
     ifc = ifcopenshell.open(str(directory/'stair.ifc'))
-    attributes = {a['openaec::ifc4']['globalId']: a for node in read(directory/'stair.ifcx')['data']
-                  if (a := node['attributes'])}
+    attributes = {a['openaec::ifc4::element']['globalId']: a for node in read(directory/'stair.ifcx')['data']
+                  if 'openaec::ifc4::element' in (a := node['attributes'])}
     settings = ifcopenshell.geom.settings()
     settings.set('use-world-coords', True)
     solids = {}
@@ -175,14 +175,14 @@ def audit(directory):
         assert flight.NumberOfRisers == count
         close(flight.Name, flight.RiserHeight*1000, rise)
         close(flight.Name, get_psets(flight)['Pset_StairFlightCommon']['RiserHeight']*1000, rise)
-        usd = attributes[flight.GlobalId]['openaec::ifc4']
+        usd = attributes[flight.GlobalId]['openaec::ifc4::element']
         assert usd['NumberOfRisers'] == count
         close(flight.Name+' IFCX', usd['RiserHeight']*1000, rise)
         close(flight.Name+' IFCX Pset', usd['propertySets']['Pset_StairFlightCommon']['RiserHeight']['value']*1000, rise)
     stair_element, = ifc.by_type('IfcStair')
     psets = get_psets(stair_element)
     close('IFC design elevation', psets['Pset_OpenStairStudio_Design']['LandingElevation_mm'], landing)
-    usd_sets = attributes[stair_element.GlobalId]['openaec::ifc4']['propertySets']
+    usd_sets = attributes[stair_element.GlobalId]['openaec::ifc4::element']['propertySets']
     close('IFCX design elevation', usd_sets['Pset_OpenStairStudio_Design']['LandingElevation_mm']['value'], landing)
     for fields, key in [('Pset_StairCommon','RiserHeight'), ('Pset_OpenStairStudio_Design','RiserHeight_mm')]:
         for sets in [psets, usd_sets]:

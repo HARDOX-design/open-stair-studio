@@ -48,7 +48,8 @@ def check(page, download):
     assert props["OnderdeelAchterrand"] == "HT-01-LB-01" and props["Contacthoogte_mm"] == 65
     assert any(r.RelatingElement.Tag == "HT-01-LB-01" for r in board.ConnectedFrom)
     exchange = json.loads(download("IFCX alpha exporteren", ".ifcx").read_text(encoding="utf-8"))
-    nodes = {n["path"]: n["attributes"]["openaec::ifc4"] for n in exchange["data"]}
+    nodes = {n["path"]: n["attributes"]["openaec::ifc4::element"] for n in exchange["data"]
+             if "openaec::ifc4::element" in n["attributes"]}
     landing = next(n for n in nodes.values() if n.get("Tag") == "HT-01-LB-01")
     assert any(link["name"].endswith("__rear-contact") and nodes[link["target"]]["Tag"] == board.Tag
                for link in landing["connections"])

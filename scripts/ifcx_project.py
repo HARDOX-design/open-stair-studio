@@ -4,7 +4,8 @@ import json
 
 def read_design(text):
     layer = json.loads(text)
-    assert layer['header']['openaecSchema'] == '2026.52.0'
+    assert 'openaecSchema' not in layer['header'] and '/v2026.52.1/' in layer['imports'][0]['uri']
+    links = {n['path']: n.get('inherits', {}) for n in layer['data']}
     nodes = {n['path']: n['attributes'] for n in layer['data']}
     assert len(nodes) == len(layer['data'])
     project, = [a['openaec::stair::project'] for a in nodes.values() if 'openaec::stair::project' in a]
@@ -13,7 +14,7 @@ def read_design(text):
     settings['stairwell']['instances'] = []
     for path in project['instances']:
         placed = nodes[path]['openaec::stair::instance']
-        definition = nodes[placed['definitionPath']]['openaec::stair::definition']
+        definition = nodes[links[path]['definition']]['openaec::stair::definition']
         item = dict(placed['placement'], type=definition['family'])
         if placed['role'] == 'primary':
             settings['stair'] = dict(item, **definition['parameters'])

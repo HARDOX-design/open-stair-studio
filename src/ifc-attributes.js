@@ -33,7 +33,7 @@ export function assignIfcAttributeSets(api,IFC,lines,read,nodes,units,unitName) 
     if(set.key==='propertySets') for(const field of Object.values(set.fields)) field.unit??=undefined;
     for(const id of set.targets) {
       const target=nodes.get(id).attributes;
-      const source=target['openaec::ifc4'];
+      const source=target['openaec::ifc4::element'];
       (source[set.key]??={})[set.name]=structuredClone(set.fields);
       if(set.netVolume!==undefined) target['bsi::ifc::prop::NetVolume']=set.netVolume;
     }

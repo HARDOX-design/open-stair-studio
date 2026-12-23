@@ -32,9 +32,9 @@ def tread_semantics(path, stair):
     name = "OSS_Tredeverdrijving"
     if path.suffix == ".ifcx":
         nodes = [n["attributes"] for n in json.loads(path.read_text(encoding="utf-8"))["data"]]
-        data = {a["openaec::ifc4"]["Name"]: {k:v["value"] for k,v in
-                a["openaec::ifc4"].get("propertySets", {}).get(name, {}).items()}
-                for a in nodes if a["bsi::ifc::class"]["code"] == "IfcPlate"}
+        data = {a["openaec::ifc4::element"]["Name"]: {k:v["value"] for k,v in
+                a["openaec::ifc4::element"].get("propertySets", {}).get(name, {}).items()}
+                for a in nodes if a.get("bsi::ifc::class", {}).get("code") == "IfcPlate"}
     else:
         model = ifcopenshell.open(path)
         data = {p.Name: ifcopenshell.util.element.get_pset(p, name) or {}

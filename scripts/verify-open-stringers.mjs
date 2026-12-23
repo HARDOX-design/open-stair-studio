@@ -70,12 +70,12 @@ for(const turnDirection of ['left','right']){
   assert.equal(geometry.stringers.length,4);
   const {bytes}=createIfc4WithApi(api,{...model,stair},geometry);
   const {data}=createIfcxWithApi(api,bytes);
-  const byId=new Map(data.map(n=>[n.attributes['openaec::ifc4'].Tag,n]));
+  const byId=new Map(data.map(n=>[n.attributes['openaec::ifc4::element']?.Tag,n]));
   const outer=geometry.stringers.find(b=>b.sawnProfile.role==='outer');
   for(const beam of geometry.stringers){
     const {role}=beam.sawnProfile,expected=reference[role];
     const node=byId.get(beam.id);
-    const src=node.attributes['openaec::ifc4'],mesh=node.attributes['usd::usdgeom::mesh'];
+    const src=node.attributes['openaec::ifc4::element'],mesh=node.attributes['usd::usdgeom::mesh'];
     assert.equal(src.PredefinedType,'STRINGER');
     assert.equal(src.propertySets.OSS_GezaagdeWang.Onderdeel.value,beam.name);
     close(src.quantitySets.Qto_MemberBaseQuantities.NetVolume.value,expected.volume,1e-8,role+' timber volume');
@@ -139,7 +139,7 @@ for(const turnDirection of ['left','right']){
     const {bytes}=createIfc4WithApi(api,configured,geometry);
     const {data}=createIfcxWithApi(api,bytes);
     for(const tread of shop.treads){
-      const withTongues=data.find(n=>n.attributes['openaec::ifc4'].Tag===tread.id).attributes['usd::usdgeom::mesh'];
+      const withTongues=data.find(n=>n.attributes['openaec::ifc4::element']?.Tag===tread.id).attributes['usd::usdgeom::mesh'];
       const plain=byId.get(tread.id).attributes['usd::usdgeom::mesh'];
       for(const tongue of tread.tongues){
         const probe=interiorProbe(tongue.points);
@@ -148,10 +148,10 @@ for(const turnDirection of ['left','right']){
       }
     }
     for(const beam of geometry.stringers){
-      const node=data.find(n=>n.attributes['openaec::ifc4'].Tag===beam.id);
+      const node=data.find(n=>n.attributes['openaec::ifc4::element']?.Tag===beam.id);
       const net=shop.finishedTimber.get(beam.id).volume;
       assert(net<beam.volume);
-      close(node.attributes['openaec::ifc4'].quantitySets.Qto_MemberBaseQuantities.NetVolume.value,net,1e-9,'Net volume na inkrozen');
+      close(node.attributes['openaec::ifc4::element'].quantitySets.Qto_MemberBaseQuantities.NetVolume.value,net,1e-9,'Net volume na inkrozen');
       close(meshVolume(node.attributes['usd::usdgeom::mesh']),net,1e-7,'Fysiek volume na inkrozen');
     }
   }

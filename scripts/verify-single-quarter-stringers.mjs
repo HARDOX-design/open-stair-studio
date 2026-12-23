@@ -75,13 +75,13 @@ for(const [variant,spec] of Object.entries(devriesSingleQuarterSettings))for(con
   const stair=model.stair,geometry=generateStairGeometry(stair),beams=geometry.stringers;
   const get=overrides=>generateStairGeometry({...stair,...overrides}).stringers;
   const {bytes}=createIfc4WithApi(api,model,geometry), {data}=createIfcxWithApi(api,bytes);
-  const byTag=new Map(data.map(n=>[n.attributes['openaec::ifc4'].Tag,n]));
+  const byTag=new Map(data.map(n=>[n.attributes['openaec::ifc4::element']?.Tag,n]));
   const post=geometry.newels[0],postNode=byTag.get(post.id);
-  assert.equal(postNode.attributes['openaec::ifc4'].Name,'Hoekspil');
-  assert(!('EndGoing_mm' in postNode.attributes['openaec::ifc4'].propertySets.OSS_Spil));
+  assert.equal(postNode.attributes['openaec::ifc4::element'].Name,'Hoekspil');
+  assert(!('EndGoing_mm' in postNode.attributes['openaec::ifc4::element'].propertySets.OSS_Spil));
   assert.deepEqual(beams.map(b=>b.sawnProfile.role),['outer-entry','outer-exit','inner-entry','inner-exit']);
   for(const [i,b] of beams.entries()){
-    const node=byTag.get(b.id),entity=node.attributes['openaec::ifc4'],mesh=node.attributes['usd::usdgeom::mesh'];
+    const node=byTag.get(b.id),entity=node.attributes['openaec::ifc4::element'],mesh=node.attributes['usd::usdgeom::mesh'];
     close(b.volume,measured[variant][i],2e-9,b.id+' gemeten volume');
     close(entity.quantitySets.Qto_MemberBaseQuantities.NetVolume.value,b.volume,1e-9,b.id+' netto hout');
     close(meshVolume(mesh),b.volume,5e-9,b.id+' heropende geometrie');

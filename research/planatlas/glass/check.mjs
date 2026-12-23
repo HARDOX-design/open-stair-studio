@@ -133,9 +133,9 @@ try{
 }finally{api.CloseModel(id);}
 const ifcx=createIfcxWithApi(api,bytes);
 for(const layer of layers){
-  const node=ifcx.data.find(n=>n.attributes['openaec::ifc4']?.Tag===instance.mark+'/'+layer.id);
+  const node=ifcx.data.find(n=>n.attributes['openaec::ifc4::element']?.Tag===instance.mark+'/'+layer.id);
   checkSize(node.attributes['usd::usdgeom::mesh'].points,layer.panelSize,1000);
-  const sheet=node.attributes['openaec::ifc4'].propertySets.OSS_Plaatmaat;
+  const sheet=node.attributes['openaec::ifc4::element'].propertySets.OSS_Plaatmaat;
   near(sheet.Plaatdiepte.value,layer.panelSize.depth);
   near(sheet.Plaatbreedte.value,layer.panelSize.width);
   near(sheet.Laagdikte.value,layer.panelSize.thickness);

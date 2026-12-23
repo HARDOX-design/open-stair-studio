@@ -50,7 +50,7 @@ function exchangeStock(api,model,geometry) {
   const bytes=createIfc4WithApi(api,model,buildWorkshop(geometry,model)).bytes;
   const exchange=createIfcxWithApi(api,bytes);
   const marks=new Set(geometry.stringers.map(beam=>beam.id));
-  return exchange.data.filter(n=>marks.has(n.attributes['openaec::ifc4'].Tag)).flatMap(n=>{
+  return exchange.data.filter(n=>marks.has(n.attributes['openaec::ifc4::element']?.Tag)).flatMap(n=>{
     const mesh=n.attributes['usd::usdgeom::mesh'];
     const points=mesh.points.map(([x,y,z])=>({x:x*1000,y:y*1000,z:z*1000}));
     const faces=[];

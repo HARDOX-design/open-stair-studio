@@ -102,8 +102,8 @@ def check_nosing_property(path, measured):
     if path.suffix == ".ifcx":
         nodes = json.loads(path.read_text(encoding="utf-8"))["data"]
         def attributes(kind):
-            node, = [n for n in nodes if n["attributes"]["bsi::ifc::class"]["code"] == kind]
-            return node["attributes"]["openaec::ifc4"]
+            node, = [n for n in nodes if n["attributes"].get("bsi::ifc::class", {}).get("code") == kind]
+            return node["attributes"]["openaec::ifc4::element"]
         assert attributes("IfcProject")["units"]["LENGTHUNIT"] == "METRE"
         values = []
         for kind, pset in targets:

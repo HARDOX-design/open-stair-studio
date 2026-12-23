@@ -147,7 +147,7 @@ for (const [type,hand,nosing,input] of [
   const {bytes}=createIfc4WithApi(api,model,input==='raw'?raw:work);
   // IFCX reads the exported IFC4 relations and evaluates its boolean solids.
   const layer=createIfcxWithApi(api,bytes);
-  const source=n=>n.attributes['openaec::ifc4'];
+  const source=n=>n.attributes['openaec::ifc4::element'] ?? {};
   const byPath=new Map(layer.data.map(n=>[n.path,source(n)]));
   const byTag=new Map([...byPath.values()].map(p=>[p.Tag,p]));
   const found=new Map();
@@ -186,7 +186,7 @@ for (const [type, hand, prepared, floorNosing=false] of [
   const raw = generateStairGeometry(project.stair);
   const {bytes} = createIfc4WithApi(api, project, prepared ? buildWorkshop(raw,project) : raw);
   const data = createIfcxWithApi(api,bytes).data;
-  const products = data.map(node=>node.attributes['openaec::ifc4']);
+  const products = data.flatMap(node=>node.attributes['openaec::ifc4::element'] ?? []);
   const design = products.find(p=>p.Tag==='HT-01').propertySets.Pset_OpenStairStudio_Design;
   assert.equal(design.RiserStringerHousingDepth_mm.value,12);
   assert.equal(design.RiserStringerHousingClearance_mm.value,0.4);

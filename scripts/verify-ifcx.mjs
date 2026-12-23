@@ -12,7 +12,7 @@ await registerRustCore(readFileSync(new URL("../src/stair-core-wasm/stair_core_b
 const api = new IFC.IfcAPI();
 await api.Init();
 const destination = process.argv[2];
-const source = node => node.attributes['openaec::ifc4'];
+const source = node => node.attributes['openaec::ifc4::element'] ?? {};
 const meshOf = node => node.attributes['usd::usdgeom::mesh'];
 let meshes = 0, products = 0, models = 0;
 
@@ -21,7 +21,7 @@ function check(name, bytes) {
   const layer = JSON.parse(JSON.stringify(createIfcxWithApi(api, bytes)));
   assert.equal(layer.header.ifcxVersion, 'ifcx_alpha');
   const byPath = new Map(layer.data.map(node => [node.path,node]));
-  const [root] = layer.data.filter(node => node.attributes['bsi::ifc::class'].code === 'IfcProject');
+  const [root] = layer.data.filter(node => node.attributes['bsi::ifc::class']?.code === 'IfcProject');
   const seen = new Set();
   function visit(node) {
     assert(node && !seen.has(node.path), 'Missing child or duplicate parent in ' + name);
@@ -43,7 +43,7 @@ function check(name, bytes) {
       const obj = api.GetLine(id,ids.get(i));
       const node = byGuid.get(obj.GlobalId.value);
       assert(node, 'Missing IFCX product ' + obj.Name?.value);
-      assert.equal(node.attributes['bsi::ifc::class'].code, api.GetNameFromTypeCode(obj.type));
+      assert.equal(node.attributes['bsi::ifc::class']?.code, api.GetNameFromTypeCode(obj.type));
       assert.equal(source(node).Tag, obj.Tag?.value);
       assert.match(node.path,/^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/);
       for (const connection of source(node).connections ?? []) assert(byPath.has(connection.target));
@@ -77,7 +77,7 @@ for (const [type,hand,nose] of [['straight','left',25],['quarter_turn','left',-2
   assert(layer.data.some(node => source(node).classifications?.length));
   assert(layer.data.some(node => source(node).propertySets));
   if (type === 'two_quarter_winder') {
-    const properties = kind => source(layer.data.find(node => node.attributes['bsi::ifc::class'].code === kind)).propertySets;
+    const properties = kind => source(layer.data.find(node => node.attributes['bsi::ifc::class']?.code === kind)).propertySets;
     const {Pset_StairCommon:common, Pset_OpenStairStudio_Design:design} = properties('IfcStair');
     assert.equal(common.NosingLength.value, .045);
     assert.equal(properties('IfcStairFlight').Pset_StairFlightCommon.NosingLength.value, .045);
@@ -100,7 +100,7 @@ for (const hand of ['left','right']) {
   model.bim.originZ = 620;
   const bytes = createIfc4WithApi(api,model,generateStairGeometry(model.stair)).bytes;
   const layer = check('bordespeil-'+hand,bytes);
-  const elements = type => layer.data.filter(n => n.attributes['bsi::ifc::class'].code === type);
+  const elements = type => layer.data.filter(n => n.attributes['bsi::ifc::class']?.code === type);
   const design = source(elements('IfcStair')[0]).propertySets;
   assert.equal(design.Pset_OpenStairStudio_Design.LandingElevation_mm.value,1350);
   assert(!('RiserHeight' in design.Pset_StairCommon));
@@ -119,7 +119,7 @@ for (const hand of ['left','right']) {
 
 const concrete = JSON.parse(readFileSync(new URL('../examples/prefab-elementhijsplannen.oss.json',import.meta.url)));
 const well = check('prefab',await createStairwellIfc(concrete.project,concrete.stairwell));
-assert(well.data.some(node => node.attributes['bsi::ifc::class'].code === 'IfcReinforcingBar'));
+assert(well.data.some(node => node.attributes['bsi::ifc::class']?.code === 'IfcReinforcingBar'));
 assert(well.data.some(node => source(node).material));
 assert(well.data.some(node => Object.values(source(node).quantitySets ?? {}).some(set =>
   set.GrossVolume?.value > 0 && set.GrossVolume.unit === 'CUBIC_METRE')));
@@ -127,7 +127,7 @@ assert(well.data.some(node => source(node).assignments?.some(a => a.type === 'If
 
 const steelGlass = JSON.parse(readFileSync(new URL('../examples/rekenvoorbeeld-trapverbindingen.oss.json',import.meta.url)));
 const combined = check('aansluitingen',await createStairwellIfc(steelGlass.project,steelGlass.stairwell));
-const group = combined.data.find(node => node.attributes['bsi::ifc::class'].code === 'IfcGroup');
+const group = combined.data.find(node => node.attributes['bsi::ifc::class']?.code === 'IfcGroup');
 assert(group && source(group).propertySets.OSS_Verbinding);
 assert(source(group).assignments.some(a => a.type === 'IfcRelAssignsToGroup'));
 console.log('IFCX alpha: '+models+' modellen, '+products+' fysieke en ruimtelijke IFC-producten, '+meshes+' meshes gevalideerd.');

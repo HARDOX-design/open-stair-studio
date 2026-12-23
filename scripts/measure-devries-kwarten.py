@@ -536,15 +536,19 @@ def check_connection_links(path, expected):
         stair = next(
             node
             for node in nodes
-            if node["attributes"]["bsi::ifc::class"]["code"] == "IfcStair"
+            if node["attributes"].get("bsi::ifc::class", {}).get("code") == "IfcStair"
         )
         design = {
             key: field["value"]
-            for key, field in stair["attributes"]["openaec::ifc4"]["propertySets"][
+            for key, field in stair["attributes"]["openaec::ifc4::element"]["propertySets"][
                 "Pset_OpenStairStudio_Design"
             ].items()
         }
-        items = {n["path"]: n["attributes"]["openaec::ifc4"] for n in nodes}
+        items = {
+            n["path"]: n["attributes"]["openaec::ifc4::element"]
+            for n in nodes
+            if "openaec::ifc4::element" in n["attributes"]
+        }
         posts = [v["Name"] for v in items.values() if v.get("PredefinedType") == "POST"]
         pairs = [
             (v.get("Name"), items[c["target"]].get("Name"))

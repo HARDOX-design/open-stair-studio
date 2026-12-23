@@ -33,7 +33,7 @@ for(const type of ['quarter_turn','half_winder']) for(const turnDirection of ['l
   assert.deepEqual(workshop.housings.issues,[]);
   assert.deepEqual(workshop.riserJoinery.issues,[]);
   const layer=createIfcxWithApi(api,createIfc4WithApi(api,m,workshop).bytes);
-  const nodes=new Map(layer.data.map(n=>[n.attributes['openaec::ifc4'].Tag,n]));
+  const nodes=new Map(layer.data.map(n=>[n.attributes['openaec::ifc4::element']?.Tag,n]));
   const hosts=new Map();
   try {
     for(const [id,cut] of workshop.finishedTimber){
@@ -45,7 +45,7 @@ for(const type of ['quarter_turn','half_winder']) for(const turnDirection of ['l
       const node=nodes.get(board.id),solid=solidOf(node);
       try {
         assert(Math.abs(solid.volume()-board.volumeM3)<1e-7,board.id);
-        assert.equal(node.attributes['openaec::ifc4'].propertySets.OSS_Stootbordcontour.Plaatdikte_mm.value,18);
+        assert.equal(node.attributes['openaec::ifc4::element'].propertySets.OSS_Stootbordcontour.Plaatdikte_mm.value,18);
         for(const f of board.joineryFeatures){
           const clash=solid.intersect(hosts.get(f.hostId));
           try { assert(clash.volume()<1e-9,board.id+' intersects '+f.hostId+' by '+clash.volume()*1e9+' mm³'); }

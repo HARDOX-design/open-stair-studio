@@ -244,7 +244,7 @@ def products(folder):
     assert model.schema == "IFC4"
     nodes = read(folder / "stair.ifcx")["data"]
     indexed = {
-        a["openaec::ifc4"]["globalId"]: a["usd::usdgeom::mesh"]
+        a["openaec::ifc4::element"]["globalId"]: a["usd::usdgeom::mesh"]
         for n in nodes
         if "usd::usdgeom::mesh" in (a := n["attributes"])
     }

@@ -115,7 +115,7 @@ def check_case(folder, ref, cli, express):
     metrics = verify_ifcx(folder / "stair.ifcx", settings, cli)
     layer = json.loads((folder / "stair.ifcx").read_text(encoding="utf-8"))
     ifcx = {
-        node["attributes"]["openaec::ifc4"]["globalId"]: (
+        node["attributes"]["openaec::ifc4::element"]["globalId"]: (
             np.array(m["points"]) * 1000,
             np.array(m["faceVertexIndices"]).reshape(-1, 3),
         )

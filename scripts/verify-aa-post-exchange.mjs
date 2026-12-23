@@ -16,14 +16,14 @@ for(const code of aaQuarterCodes)for(const hand of ['left','right']){
   const {bytes}=createIfc4WithApi(api,model,geometry);
   // The alpha exporter reads the serialized STEP file into a fresh IFC model.
   const {data}=createIfcxWithApi(api,bytes);
-  const tagByPath=new Map(data.map(n=>[n.path,n.attributes['openaec::ifc4'].Tag]));
-  const byTag=new Map(data.map(n=>[n.attributes['openaec::ifc4'].Tag,n]));
+  const tagByPath=new Map(data.map(n=>[n.path,n.attributes['openaec::ifc4::element']?.Tag]));
+  const byTag=new Map(data.map(n=>[n.attributes['openaec::ifc4::element']?.Tag,n]));
   for(const post of geometry.newels){
-    const node=byTag.get(post.id),source=node.attributes['openaec::ifc4'];
+    const node=byTag.get(post.id),source=node.attributes['openaec::ifc4::element'];
     const props=source.propertySets.OSS_Spil;
     const connected=new Set((source.connections??[]).map(c=>tagByPath.get(c.target)));
     for(const n of data){
-      const other=n.attributes['openaec::ifc4'];
+      const other=n.attributes['openaec::ifc4::element'] ?? {};
       if(other.connections?.some(c=>c.target===node.path))connected.add(other.Tag);
     }
     const kinds={};

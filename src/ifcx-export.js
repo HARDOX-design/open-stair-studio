@@ -2,13 +2,14 @@ import { ifcxFile } from './exchange-files.js';
 import { assignIfcAttributeSets } from './ifc-attributes.js';
 import { ifcxStructure } from './ifcx-structure.js';
 import { exchangeVertices } from './exchange-vertices.js';
+import { quantityNodes } from './ifcx-quantities.js';
 import * as IFC from 'web-ifc';
 import {v5 as uuidv5} from 'uuid';
 
 // Alpha layer format and USD triangle meshes follow buildingSMART's Hello Wall example:
 // https://github.com/buildingSMART/IFC5-development/tree/main/examples/Hello%20Wall
 import base from '../crates/stair-core/src/ifcx_base.json' with {type:'json'};
-const sourceData = 'openaec::ifc4';
+const sourceData = 'openaec::ifc4::element';
 const meshAttribute = 'usd::usdgeom::mesh';
 const alphabet = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz_$';
 const quantityUnits = {VolumeValue:'VOLUMEUNIT', AreaValue:'AREAUNIT', LengthValue:'LENGTHUNIT',
@@ -199,21 +200,16 @@ export function createIfcxWithApi(api, bytes, asText = false) {
     const layerId = 'urn:uuid:' + uuidv5(contained,root.path), timestamp = new Date().toISOString();
     const data = [...nodes.values()];
     for (const {attributes} of data) {
-      const source=attributes[sourceData];
-      if (source) attributes['openaec::stair::element']={globalId:source.globalId,
-        Name:source.Name,ObjectType:source.ObjectType,PredefinedType:source.PredefinedType,
-        material:source.material,classifications:source.classifications,
-        propertySets:source.propertySets,quantitySets:source.quantitySets,assignments:source.assignments};
       const mesh=attributes[meshAttribute];
       if (!mesh) continue;
       mesh.faceVertexCounts=Array(mesh.faceVertexIndices.length/3).fill(3);
       attributes['openaec::reference::elementRole']=attributes[sourceData].ObjectType || attributes['bsi::ifc::class'].code;
       attributes['openaec::reference::category']='stairs';
     }
+    data.push(...data.flatMap(node => quantityNodes(node,node.attributes[sourceData].quantitySets)));
     const serialized = ifcxFile(layerId,timestamp,data);
     if (serialized !== undefined) return asText ? serialized : JSON.parse(serialized);
     const layer = structuredClone(base);
-    layer.schemas['openaec::stair::element']={value:{dataType:'Object'}};
     Object.assign(layer.header,{id:layerId,timestamp});
     layer.data=data;
     return asText ? JSON.stringify(layer) : layer;

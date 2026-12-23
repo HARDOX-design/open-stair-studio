@@ -114,7 +114,7 @@ try {
   api.CloseModel(id);
 }
 const ifcx = createIfcxWithApi(api, bytes);
-const plates = ifcx.data.filter(node => node.attributes['bsi::ifc::class'].code === 'IfcPlate');
+const plates = ifcx.data.filter(node => node.attributes['bsi::ifc::class']?.code === 'IfcPlate');
 assert.equal(plates.length, cltModel.treads.length);
 for (const node of plates) {
   const points = node.attributes['usd::usdgeom::mesh'].points;

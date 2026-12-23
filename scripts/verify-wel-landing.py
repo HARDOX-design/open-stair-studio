@@ -19,7 +19,7 @@ def products(path):
         for node in layer["data"]:
             attrs = node["attributes"]
             if mesh := attrs.get("usd::usdgeom::mesh"):
-                data = attrs["openaec::ifc4"]
+                data = attrs["openaec::ifc4::element"]
                 slab = data.get("quantitySets", {}).get("Qto_SlabBaseQuantities", {})
                 yield data["Tag"], np.array(mesh["points"])*1000, np.array(mesh["faceVertexIndices"]).reshape(-1, 3), slab.get("NetVolume", {}).get("value")
     else:

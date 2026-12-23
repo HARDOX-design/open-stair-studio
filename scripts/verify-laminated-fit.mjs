@@ -134,7 +134,7 @@ function checkCase(turnDirection=source.stair.turnDirection,landingCurveSide=sou
   assert.deepEqual(w.riserJoinery.issues,[]);
   const bytes=createIfc4WithApi(api,model,g).bytes;
   const layer=createIfcxWithApi(api,bytes);
-  const nodes=new Map(layer.data.map(n=>[n.attributes['openaec::ifc4'].Tag,n]));
+  const nodes=new Map(layer.data.map(n=>[n.attributes['openaec::ifc4::element']?.Tag,n]));
   const sid=api.OpenModel(bytes),bodies=new Map();
   const read=h=>api.GetLine(sid,h.value);
   try {

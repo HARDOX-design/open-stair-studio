@@ -31,7 +31,7 @@ for(const [variant,file] of [['upper','bovenkwart'],['lower','onderkwart']]){
     assert.deepEqual(geometry.treads.flatMap((t,i)=>JSON.stringify(t.points)===JSON.stringify(reference.treads[i].points)?[]:[i+1]),[7,8]);
     const {bytes}=createIfc4WithApi(api,loaded,geometry);
     const {data}=createIfcxWithApi(api,bytes);
-    const pset=data.map(n=>n.attributes['openaec::ifc4'].propertySets?.Pset_OpenStairStudio_Design).find(Boolean);
+    const pset=data.map(n=>n.attributes['openaec::ifc4::element']?.propertySets?.Pset_OpenStairStudio_Design).find(Boolean);
     assert.equal(pset.SingleQuarterLayout.value,variant);
     assert.equal(pset.DesignOuterLength_mm.value,loaded.stair.outerLength);
     assert.equal(pset.DesignOuterDepth_mm.value,loaded.stair.outerDepth);
@@ -48,9 +48,9 @@ for(const [variant,file] of [['upper','bovenkwart'],['lower','onderkwart']]){
       const model={...initial, joinery:{...initial.joinery,type}};
       const {bytes}=createIfc4WithApi(api,model,type==='none'?reference:buildWorkshop(reference,model));
       const nodes=createIfcxWithApi(api,bytes).data;
-      const cut=nodes.filter(n=>n.attributes['openaec::ifc4'].propertySets?.OSS_Stootbordkop);
+      const cut=nodes.filter(n=>n.attributes['openaec::ifc4::element']?.propertySets?.OSS_Stootbordkop);
       assert.equal(cut.length,1);
-      const src=cut[0].attributes['openaec::ifc4'];
+      const src=cut[0].attributes['openaec::ifc4::element'];
       const hostId=initial.stair.mark+(variant==='upper'?'-TD-09':'-TD-07');
       assert.equal(src.Tag,hostId+'-SB');
       const props=src.propertySets.OSS_Stootbordkop;
@@ -59,8 +59,8 @@ for(const [variant,file] of [['upper','bovenkwart'],['lower','onderkwart']]){
       assert(Math.abs(props.Zaagkantlengte_mm.value-(variant==='upper'?2.429:20.169))<0.001);
       assert.equal(props.AfgenomenDoorsnede_m2.unit,'SQUARE_METRE');
       assert(Math.abs(props.AfgenomenDoorsnede_m2.value*1e6-(variant==='upper'?1.157:120.386))<0.001);
-      const host=nodes.find(n=>n.attributes['openaec::ifc4'].Tag===hostId);
-      assert(host.attributes['openaec::ifc4'].connections.some(c=>c.target===cut[0].path && c.name.endsWith('__butt-contact')));
+      const host=nodes.find(n=>n.attributes['openaec::ifc4::element']?.Tag===hostId);
+      assert(host.attributes['openaec::ifc4::element'].connections.some(c=>c.target===cut[0].path && c.name.endsWith('__butt-contact')));
       const {points,faceVertexIndices}=cut[0].attributes['usd::usdgeom::mesh'];
       const top=Math.max(...points.map(p=>p[2])), bottom=Math.min(...points.map(p=>p[2]));
       let area=0;

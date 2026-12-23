@@ -69,14 +69,14 @@ for(const type of ['straight','landing','quarter_turn','half_turn']){
       const geometry=generateStairGeometry(stair),last=geometry.treads.at(-1),flight=geometry.flights.at(-1);
       const {bytes}=createIfc4WithApi(api,{...base,stair},geometry);
       const {data}=createIfcxWithApi(api,bytes);
-      const byTag=new Map(data.map(node=>[node.attributes['openaec::ifc4'].Tag,node]));
+      const byTag=new Map(data.map(node=>[node.attributes['openaec::ifc4::element']?.Tag,node]));
       const cap=byTag.get(stair.mark+'-UIT-WS'),board=byTag.get(`${stair.mark}-V${flight.index+1}-UIT-SB`);
       const tread=byTag.get(last.id),flightNode=byTag.get(`${stair.mark}-V${flight.index+1}`);
       const context=`${type} ${turnDirection} ${nosing} ${riserBoards} ${riserJoint}`;
       assert(cap && board && tread,context);
       assert(Object.values(flightNode.children).includes(cap.path) && Object.values(flightNode.children).includes(board.path),context);
-      assert(tread.attributes['openaec::ifc4'].connections.some(c=>c.target===board.path),context);
-      assert(board.attributes['openaec::ifc4'].connections.some(c=>c.target===cap.path),context);
+      assert(tread.attributes['openaec::ifc4::element'].connections.some(c=>c.target===board.path),context);
+      assert(board.attributes['openaec::ifc4::element'].connections.some(c=>c.target===cap.path),context);
       const u=flight.treadCount*stair.going-nosing,half=stair.width/2-stair.stringerThickness;
       const floor=stair.floorHeight,underCap=floor-stair.treadThickness;
       const rise=stair.floorHeight/stair.risers,frontBoard=u+stair.wel,rear=frontBoard+stair.riserThickness;

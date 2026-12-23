@@ -12,7 +12,7 @@ const api = new IFC.IfcAPI();
 await api.Init();
 const example = readProject(JSON.parse(readFileSync(new URL('../examples/kwartslag-bordes-raamoplegging.oss.json', import.meta.url))));
 const ends = 'OSS_Boombeeindiging', landing = 'OSS_Bordesaansluiting';
-const source = node => node.attributes['openaec::ifc4'];
+const source = node => node.attributes['openaec::ifc4::element'] ?? {};
 const mesh = node => node.attributes['usd::usdgeom::mesh'];
 const bounds = (points, i) => [Math.min(...points.map(p=>p[i])), Math.max(...points.map(p=>p[i]))];
 function close(actual, expected, name, tolerance=1e-8) {

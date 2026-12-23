@@ -26,7 +26,7 @@ def verify_download_pair(ifc_path, ifcx_path, marks):
     assert all(element.get_container(s).is_a('IfcBuildingStorey') for s in stairs)
     layer = json.loads(ifcx_path.read_text(encoding='utf-8'))
     assert layer['header']['ifcxVersion'] == 'ifcx_alpha'
-    attributes = {n['attributes']['openaec::ifc4']['globalId']: n['attributes']
+    attributes = {n['attributes']['openaec::ifc4::element']['globalId']: n['attributes']
               for n in layer['data'] if 'usd::usdgeom::mesh' in n['attributes']}
     products = [p for p in model.by_type('IfcProduct') if p.Representation]
     assert {p.GlobalId for p in products} == set(attributes)

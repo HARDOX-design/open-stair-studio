@@ -56,7 +56,7 @@ for(const [left,right] of [['cut','housed'],['housed','cut'],['cut','cut']]){
   assert(ifc.bytes.length>1000);
   const exchange=createIfcxWithApi(api,ifc.bytes).data;
   for(const beam of cuts.filter(b=>b.flightIndex===0)) {
-    const obj=exchange.find(n=>n.attributes['openaec::ifc4']?.Tag===beam.id);
+    const obj=exchange.find(n=>n.attributes['openaec::ifc4::element']?.Tag===beam.id);
     const points=obj.attributes['usd::usdgeom::mesh'].points;
     assert(Math.abs(Math.min(...points.map(p=>p[2])))<1e-6,beam.id+' IFC-voetpeil');
   }

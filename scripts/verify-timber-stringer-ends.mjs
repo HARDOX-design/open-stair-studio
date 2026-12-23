@@ -98,7 +98,7 @@ for(const type of ['straight','quarter_turn','quarter_winder','half_winder','two
       if(nose===25 && ['straight','quarter_turn','half_winder'].includes(type)) {
         const shape=createIfcxWithApi(api,createIfc4WithApi(api,model,workshop).bytes);
         for(const beam of new Set([...feet,...heads])) {
-          const node=shape.data.find(n=>n.attributes['openaec::ifc4'].Tag===beam.id);
+          const node=shape.data.find(n=>n.attributes['openaec::ifc4::element']?.Tag===beam.id);
           const vertices=node.attributes['usd::usdgeom::mesh'].points;
           for(const [axis,coord] of [[0,'x'],[1,'y'],[2,'z']]) {
             const values=vertices.map(p=>1000*p[axis]),reference=beam.vertices.map(p=>p[coord]);

@@ -27,6 +27,6 @@ for(const [file,expected,form] of [
     for(const id of ['LVanglip','RVanglip','LBaanvoet','RBaanvoet','captureMaxX','OSS_ConstructieveToets_track-anchor-L','OSS_ConstructieveToets_roller-uplift-R'])
       assert.ok(serialized.includes(id),id+' ontbreekt in IFCX');
   }
-  assert.equal(layer.data.filter(n=>n.attributes['bsi::ifc::class'].code===expected).length,1);
+  assert.equal(layer.data.filter(n=>n.attributes['bsi::ifc::class']?.code===expected).length,1);
 }
 console.log('Atelier- en rolbaanvoorbeelden heropend via IFC4 en IFCX.');

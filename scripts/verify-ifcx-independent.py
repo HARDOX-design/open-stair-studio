@@ -41,13 +41,19 @@ def verify(path, settings, cli):
         assert features == {node["path"]: set(node["attributes"]) for node in layer["data"]}
 
     mesh_count, max_extent_delta, max_volume_delta = 0, 0.0, 0.0
+    elements = {node["path"]: node["attributes"].get("openaec::ifc4::element") for node in layer["data"]}
     for node in layer["data"]:
         attributes = node["attributes"]
-        guid = attributes["openaec::ifc4"]["globalId"]
+        if "openaec::quantity" in attributes:
+            q = attributes["openaec::quantity"]
+            sets = elements[q["element"]]["quantitySets"]
+            assert q["value"] == sets[q["quantitySet"]][q["name"]]["value"]
+            continue
+        guid = attributes["openaec::ifc4::element"]["globalId"]
         assert node["path"].replace("-", "") == ifcopenshell.guid.expand(guid)
         product = model.by_guid(guid)
         assert attributes["bsi::ifc::class"]["code"] == product.is_a()
-        source = attributes["openaec::ifc4"]
+        source = attributes["openaec::ifc4::element"]
         for relation in getattr(product, "IsDefinedBy", ()):
             if not relation.is_a("IfcRelDefinesByProperties"):
                 continue

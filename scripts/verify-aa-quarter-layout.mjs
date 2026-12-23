@@ -62,7 +62,7 @@ for(const [code,base] of Object.entries(aaQuarterSettings)){
         singleQuarterOffsets:Array.from({length:16},(_,i)=>i===7?2:0),singleQuarterRotations:Array.from({length:16},(_,i)=>i===7?.1:0)};
       const design={...project,stair:s},geo=generateStairGeometry(s),td=geo.treads[1],outer=geo.stringers[0];
       const {bytes}=createIfc4WithApi(api,design,geo),{data}=createIfcxWithApi(api,bytes);
-      const mesh=id=>data.find(n=>n.attributes['openaec::ifc4'].Tag===id).attributes['usd::usdgeom::mesh'];
+      const mesh=id=>data.find(n=>n.attributes['openaec::ifc4::element']?.Tag===id).attributes['usd::usdgeom::mesh'];
       const pocket=outer.sawnProfile.aaHousings.find(h=>h.partId===td.id);
       const xs=pocket.seatedPlan.map(p=>p.x),x=(Math.max(...xs)+Math.min(...xs))/2,z=td.elevation-.47*td.thickness;
       const slab=sectionY(mesh(td.id),x,z,sign),cheek=sectionY(mesh(outer.id),x,z,sign);

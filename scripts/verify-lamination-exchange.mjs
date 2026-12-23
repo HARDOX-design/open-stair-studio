@@ -29,7 +29,7 @@ for (const [side,hand] of [['both','left'],['right','right'],['none','left']]) {
   const g = generateStairGeometry(model.stair);
   const {bytes} = createIfc4WithApi(api,model,g);
   const layer = createIfcxWithApi(api,bytes);
-  const source = node => node.attributes['openaec::ifc4'];
+  const source = node => node.attributes['openaec::ifc4::element'] ?? {};
   const nodes = new Map(layer.data.map(node => [source(node).Tag,node]));
   const id = api.OpenModel(bytes);
   try {

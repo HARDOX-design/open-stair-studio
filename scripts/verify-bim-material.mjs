@@ -129,8 +129,8 @@ await api.Init();
 const automaticExport=createIfc4WithApi(api,starterProject,generateStairGeometry(starterProject.stair));
 const automaticIfcx=createIfcxWithApi(api,automaticExport.bytes);
 const automaticIfcxMaterial=Object.values(automaticIfcx.data)
-  .find(item=>item.attributes?.['openaec::ifc4']?.propertySets?.OSS_NAAKT);
-assert.equal(automaticIfcxMaterial.attributes['openaec::ifc4'].propertySets.OSS_NAAKT.Naam.value,'Eikenhout');
+  .find(item=>item.attributes?.['openaec::ifc4::element']?.propertySets?.OSS_NAAKT);
+assert.equal(automaticIfcxMaterial.attributes['openaec::ifc4::element'].propertySets.OSS_NAAKT.Naam.value,'Eikenhout');
 const automaticId=api.OpenModel(automaticExport.bytes);
 try {
   const psets=api.GetLineIDsWithType(automaticId,IFC.IFCPROPERTYSET);
@@ -145,9 +145,9 @@ try {
 const exported = createIfc4WithApi(api, model, geometry);
 const ifcx=createIfcxWithApi(api,exported.bytes);
 const ifcxFrame=Object.values(ifcx.data)
-  .find(item=>item.attributes?.['openaec::ifc4']?.propertySets?.OSS_Bordesraam);
+  .find(item=>item.attributes?.['openaec::ifc4::element']?.propertySets?.OSS_Bordesraam);
 assert(ifcxFrame,'IFCX bordesraam ontbreekt');
-assert.equal(ifcxFrame.attributes['openaec::ifc4'].propertySets.OSS_Bordesraam.MaatgevendBelastinggeval.value,
+assert.equal(ifcxFrame.attributes['openaec::ifc4::element'].propertySets.OSS_Bordesraam.MaatgevendBelastinggeval.value,
   jointCheck.governingCase);
 const id = api.OpenModel(exported.bytes);
 try {

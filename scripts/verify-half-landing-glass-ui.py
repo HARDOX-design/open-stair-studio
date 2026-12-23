@@ -94,12 +94,12 @@ def check(page, folder):
     with page.expect_download() as export:
         workspace.get_by_role('button', name='Ontwerp als IFCX alpha').click()
     layer = json.loads(export.value.path().read_text(encoding='utf-8'))
-    pane = next(n for n in layer['data'] if n['attributes'].get('openaec::ifc4', {}).get('Tag')=='GL-15/trede-01-glas-1')
-    size = pane['attributes']['openaec::ifc4']['propertySets']['OSS_Plaatmaat']
+    pane = next(n for n in layer['data'] if n['attributes'].get('openaec::ifc4::element', {}).get('Tag')=='GL-15/trede-01-glas-1')
+    size = pane['attributes']['openaec::ifc4::element']['propertySets']['OSS_Plaatmaat']
     assert abs(size['Plaatdiepte']['value']-266.99)<.001
     end_tag='GL-15/eindplaat-glas-3'
-    end_node=next(n for n in layer['data'] if n['attributes'].get('openaec::ifc4',{}).get('Tag')==end_tag)
-    sets=end_node['attributes']['openaec::ifc4']['propertySets']
+    end_node=next(n for n in layer['data'] if n['attributes'].get('openaec::ifc4::element',{}).get('Tag')==end_tag)
+    sets=end_node['attributes']['openaec::ifc4::element']['propertySets']
     assert sets['OSS_Eindplaat']['Overlap met vloer']['value']==38.1
     check=sets['OSS_ConstructieveToets_eindplaat-neusoplegging']
     assert ' · ' in check['Deeltoets']['value'] and check['Status']['value']=='Open'

@@ -55,7 +55,7 @@ pub fn ifcx_structure(input: &Value) -> Result<Value, String> {
                 attributes[format!("bsi::ifc::prop::{key}")] = json!(v);
             }
         }
-        attributes["openaec::ifc4"] = Value::Object(source);
+        attributes["openaec::ifc4::element"] = Value::Object(source);
         indices.insert(id, i);
         nodes.push(json!({"path":path,"attributes":attributes}));
         paths.push(path);
@@ -91,7 +91,7 @@ pub fn ifcx_structure(input: &Value) -> Result<Value, String> {
             if let Some(name) = row.get("name") {
                 item["name"] = name.clone();
             }
-            nodes[owner]["attributes"]["openaec::ifc4"]
+            nodes[owner]["attributes"]["openaec::ifc4::element"]
                 .as_object_mut()
                 .unwrap()
                 .entry("assignments")
@@ -107,7 +107,7 @@ pub fn ifcx_structure(input: &Value) -> Result<Value, String> {
             if let Some(name) = row.get("name") {
                 item["name"] = name.clone();
             }
-            nodes[a]["attributes"]["openaec::ifc4"]
+            nodes[a]["attributes"]["openaec::ifc4::element"]
                 .as_object_mut()
                 .unwrap()
                 .entry("connections")

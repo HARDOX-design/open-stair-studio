@@ -107,7 +107,7 @@ def exports(page, project, folder, values):
     step = ifc.read_text(encoding='utf-8')
     assert 'ISO-10303-21' in step and 'IFC4' in step
     data = json.loads(ifcx.read_text(encoding='utf-8'))['data']
-    nodes = {n['Tag']: n for row in data if (n := row.get('attributes', {}).get('openaec::ifc4', {})).get('Tag')}
+    nodes = {n['Tag']: n for row in data if (n := row.get('attributes', {}).get('openaec::ifc4::element', {})).get('Tag')}
     for panel, tag in (('treden', 'trede-01-glas-1'), ('eindplaat', 'eindplaat-glas-3')):
         sets = nodes['GL-15/' + tag]['propertySets']
         for state in STATES:

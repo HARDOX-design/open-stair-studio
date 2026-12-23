@@ -39,8 +39,8 @@ for(const [family,settings] of fixtures) for(const turnDirection of ['left','rig
   const geometry=generateStairGeometry(model.stair);
   const bytes=createIfc4WithApi(api,model,geometry).bytes;
   const layerText=createIfcxWithApi(api,bytes,true), layer=JSON.parse(layerText);
-  const project=layer.data.find(n=>n.attributes['bsi::ifc::class'].code==='IfcProject');
-  assert.equal(project.attributes['openaec::ifc4'].Name,model.project.name);
+  const project=layer.data.find(n=>n.attributes['bsi::ifc::class']?.code==='IfcProject');
+  assert.equal(project.attributes['openaec::ifc4::element'].Name,model.project.name);
   const base=family+'-'+turnDirection;
   save(base+'.ifc',bytes);
   save(base+'.ifcx',layerText);

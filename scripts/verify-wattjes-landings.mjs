@@ -40,7 +40,7 @@ for (const c of cases) for (const hand of ['left','right']) {
   } finally { api.CloseModel(id); }
   const layer = JSON.parse(JSON.stringify(createIfcxWithApi(api, bytes)));
   const meshes = new Map(layer.data.filter(n=>n.attributes['usd::usdgeom::mesh']).map(n=>[
-    n.attributes['openaec::ifc4'].Tag,n.attributes['usd::usdgeom::mesh'].points.map(([x,y,z])=>
+    n.attributes['openaec::ifc4::element']?.Tag,n.attributes['usd::usdgeom::mesh'].points.map(([x,y,z])=>
       [x*1000,(hand==='right'?-1:1)*y*1000,z*1000])
   ]));
   const mark = project.stair.mark;

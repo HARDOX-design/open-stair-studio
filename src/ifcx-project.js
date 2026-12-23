@@ -1,25 +1,46 @@
 import {v5} from 'uuid';
-import schema from './stair-schema.json' with {type:'json'};
 import {readProject} from './project.js';
+import {elevationOf} from './stairwell.js';
 
 import base from '../crates/stair-core/src/ifcx_base.json' with {type:'json'};
-export const schemaVersion = base.header.openaecSchema;
 export const schemaUri = base.imports[0].uri;
 const schemaPrefix=schemaUri.slice(0,schemaUri.lastIndexOf('/v')+1);
-const project='openaec::stair::project', definition='openaec::stair::definition', instance='openaec::stair::instance';
-const owns = new Set(['openaec::reference::elementRole','openaec::reference::category',project,definition,instance,'openaec::stair::element','openaec::ifc4','usd::usdgeom::mesh','bsi::ifc::class',
+const versionIn = uri => uri?.startsWith?.(schemaPrefix) ? uri.match(/\/v([\d.]+)\//)?.[1] : undefined;
+export const schemaVersion = versionIn(schemaUri);
+const project='openaec::stair::project', definition='openaec::stair::definition', instance='openaec::stair::instance', element='openaec::ifc4::element', transform='usd::xformop', quantity='openaec::quantity';
+// Up to 2026.52.0 each product had these two instead of openaec::ifc4::element.
+const oldElement='openaec::stair::element', oldSource='openaec::ifc4';
+const owns = new Set(['openaec::reference::elementRole','openaec::reference::category',project,definition,instance,element,oldElement,oldSource,'usd::usdgeom::mesh','bsi::ifc::class',
   ...['Name','Description','TypeName','NetVolume'].map(k=>'bsi::ifc::prop::'+k)]);
+// Another program may place a product or give it a quantity. Only our placements and quantity nodes are ours.
+const ownAttribute = (key,attributes) => owns.has(key) || key===transform && !!attributes[instance] ||
+  key===quantity && ![project,definition,instance,element,oldElement].some(k=>attributes[k]);
 const object = value => value && typeof value==='object' && !Array.isArray(value);
 function requireValue(test,message='Ongeldig IFCX-trapproject.') {
   if(!test) throw new Error(message);
 }
-export function stamp(layer) {
-  layer.header.openaecSchema=schemaVersion;
-  if(!layer.imports.some(i=>i.uri===schemaUri)) layer.imports.push({uri:schemaUri});
-  return layer;
-}
+const importedVersion = layer => layer?.imports?.map?.(i=>versionIn(i?.uri)).find(Boolean);
 export function fileVersion(layer) {
-  return layer?.header?.openaecSchema ?? layer?.imports?.find?.(i=>i.uri?.startsWith?.(schemaPrefix))?.uri?.match(/\/v([\d.]+)\//)?.[1];
+  return importedVersion(layer) ?? layer?.header?.openaecSchema;
+}
+export function versionWarning(layer) {
+  const imported=importedVersion(layer), header=layer?.header?.openaecSchema;
+  return imported && header!==undefined && header!==imported
+    ? `De bestandskop noemt IFCX ${header}. De versie uit imports geldt: ${imported}.` : '';
+}
+const readable = version => /^\d+\.\d+\.\d+$/.test(version) &&
+  version.localeCompare(schemaVersion,'en',{numeric:true})<=0;
+
+// Definition coordinates to project coordinates, in metres. IFCX writes the translation in the last row.
+function placed(degrees, x, y, z) {
+  const angle=(degrees??0)*Math.PI/180, c=Math.cos(angle), s=Math.sin(angle);
+  return [[c,s,0,0],[-s,c,0,0],[0,0,1,0],[(x??0)/1000,(y??0)/1000,(z??0)/1000,1]];
+}
+function placementTransform(role, item, {bim,stairwell}) {
+  const site=placed(bim.originRotationDeg,bim.originX,bim.originY,bim.originZ);
+  if(role==='primary') return site;
+  const local=placed(item.rotation,item.x,item.y,elevationOf(stairwell,item.storey));
+  return local.map(row=>[0,1,2,3].map(j=>row.reduce((sum,v,k)=>sum+v*site[k][j],0)));
 }
 
 // Keep third-party contributions in the draft without caching generated meshes.
@@ -30,13 +51,18 @@ function extensions(layer, ownedPaths) {
     if(!ownedPaths.has(node.path)) {
       nodes.push(node); continue;
     }
-    const {path,children,attributes,...extra}=node;
-    const attrs=Object.fromEntries(Object.entries(attributes??{}).filter(([k])=>!owns.has(k)));
-    const links=Object.fromEntries(Object.entries(children??{}).filter(([,p])=>!ownedPaths.has(p)));
-    if(Object.keys(extra).length||Object.keys(attrs).length||Object.keys(links).length)
-      nodes.push({...extra,path,attributes:attrs,children:links});
+    const {path,children,inherits,attributes,...extra}=node;
+    const foreign=links=>Object.fromEntries(Object.entries(links??{}).filter(([,p])=>!ownedPaths.has(p)));
+    const attrs=Object.fromEntries(Object.entries(attributes??{}).filter(([k])=>!ownAttribute(k,attributes)));
+    const links=foreign(children), bases=foreign(inherits);
+    if([extra,attrs,links,bases].some(v=>Object.keys(v).length))
+      nodes.push({...extra,path,attributes:attrs,children:links,inherits:bases});
   }
-  return {...others,header,imports,schemas,data:nodes};
+  // Definitions of our own attributes come with the imported schema. Keep a local one only for a node that stays.
+  const local=Object.fromEntries(Object.entries(schemas)
+    .filter(([k])=>!owns.has(k) || nodes.some(n=>Object.hasOwn(n.attributes??{},k))));
+  return {...others,header,imports:imports.filter(i=>i.uri===schemaUri || !i.uri.startsWith(schemaPrefix)),
+    schemas:local,data:nodes};
 }
 
 export function readEditable(layer) {
@@ -47,9 +73,9 @@ export function readEditable(layer) {
   const roots=layer.data.filter(n=>n.attributes?.[project]);
   requireValue(roots.length,'IFCX-coördinatiemodel zonder bewerkbare trapdefinitie.');
   const p=roots[0].attributes[project];
-  requireValue(roots.length===1 && p.format==='1.0' && layer.header?.ifcxVersion==='ifcx_alpha' &&
-    fileVersion(layer)===schemaVersion && layer.imports.some(i=>i.uri===schemaUri) &&
-    !layer.imports.some(i=>i.uri.startsWith(schemaPrefix) && i.uri!==schemaUri),
+  const version=fileVersion(layer);
+  requireValue(roots.length===1 && p.format==='1.0' && layer.header?.ifcxVersion==='ifcx_alpha' && readable(version) &&
+    layer.imports.every(i=>!i.uri.startsWith(schemaPrefix) || versionIn(i.uri)===version),
     'Onbekende of afwijkende IFCX-schemaversie. Het huidige project blijft behouden.');
   requireValue(p.settings?.units==='mm' && p.geometryUnit==='m' && p.upAxis==='Z' &&
     object(p.settings.stairwell) && Array.isArray(p.instances) && p.instances.length<=81);
@@ -61,10 +87,12 @@ export function readEditable(layer) {
   raw.stair=null;
   raw.stairwell.instances=[];
   for(const path of p.instances) {
-    const item=index.get(path)?.attributes?.[instance];
-    const def=index.get(item?.definitionPath)?.attributes?.[definition];
+    const node=index.get(path), item=node?.attributes?.[instance];
+    // Files up to 2026.52.0 only have definitionPath.
+    const definitionPath=Object.values(node?.inherits??{}).find(p=>index.get(p)?.attributes?.[definition]) ?? item?.definitionPath;
+    const def=index.get(definitionPath)?.attributes?.[definition];
     requireValue(object(item?.placement) && object(def?.parameters) && typeof def.family==='string','Trapdefinitie of plaatsing ontbreekt.');
-    paths.add(path); paths.add(item.definitionPath);
+    paths.add(path); paths.add(definitionPath);
     if(item.role==='primary') {
       requireValue(!raw.stair && typeof item.placement.mark==='string' && Object.keys(item.placement).length===1);
       raw.stair={...def.parameters,type:def.family,...item.placement};
@@ -75,7 +103,9 @@ export function readEditable(layer) {
   }
   requireValue(raw.stairEnabled===!!raw.stair);
   const model=readProject(raw);
-  for(const n of layer.data) if(n.attributes?.['openaec::stair::element']) paths.add(n.path);
+  // Other programs write openaec::ifc4::element and openaec::quantity too, so the project lists what it generated.
+  for(const path of p.generated??[]) paths.add(path);
+  for(const n of layer.data) if(n.attributes?.[oldElement]) paths.add(n.path);
   model.ifcxExtensions=extensions(layer,paths);
   return model;
 }
@@ -86,8 +116,8 @@ export async function makeProject(model, geometry) {
   const {instances,...well}=stairwell;
   settings.stairwell=well;
   const id=settings.bim.modelId;
-  const data=[], children={}, warnings=[], imports=new Map(), schemas={...ext?.schemas,...schema.schemas};
-  const p={format:'1.0',settings,geometryUnit:'m',upAxis:'Z',instances:[]};
+  const data=[], children={}, warnings=[], imports=new Map([[schemaUri,{uri:schemaUri}]]);
+  const p={format:'1.0',settings,geometryUnit:'m',upAxis:'Z',instances:[],generated:[]};
   const root={path:id,attributes:{[project]:p},children};
   data.push(root);
   const definitions=new Map();
@@ -102,21 +132,20 @@ export async function makeProject(model, geometry) {
     }
     const path=v5('instance/'+key,id);
     const productPath=nodes.find(n=>['IfcStair','IfcRamp'].includes(n.attributes['bsi::ifc::class']?.code)
-      && (role==='primary'||n.attributes['openaec::ifc4']?.Tag===placement.mark))?.path;
+      && (role==='primary'||n.attributes[element]?.Tag===placement.mark))?.path;
     p.instances.push(path);
     children['Instance_'+p.instances.length]=path;
-    data.push({path,attributes:{[instance]:{role,definitionPath,placement,...(productPath?{productPath}:{})}}});
+    data.push({path,inherits:{definition:definitionPath},attributes:{
+      [instance]:{role,placement,...(productPath?{productPath}:{})},
+      [transform]:{transform:placementTransform(role,placement,settings)}}});
   }
   async function append(kind) {
     let layer;
     try { layer=await geometry(kind); }
     catch(error) { warnings.push(error.message); return []; }
-    // The pinned superschema already includes the IFC and USD core. Importing
-    // prop@v5a as well would redefine Height and Volume in Explorer.
-    for(const i of layer.imports) if(!base.imports.some(b=>b.uri===i.uri)) imports.set(i.uri,i);
-    Object.assign(schemas,layer.schemas,schema.schemas);
     for(const n of layer.data) {
       if(n.attributes['bsi::ifc::class']?.code==='IfcProject') children[kind]=n.path;
+      p.generated.push(n.path);
       data.push(n);
     }
     return layer.data;
@@ -138,11 +167,11 @@ export async function makeProject(model, geometry) {
     if(!target) data.push(node);
     else {
       const merged={...node,...target,attributes:{...node.attributes,...target.attributes},
-        children:{...node.children,...target.children}};
+        children:{...node.children,...target.children},inherits:{...node.inherits,...target.inherits}};
       Object.assign(target,merged);
     }
   }
-  const header={...ext?.header,id:'urn:uuid:'+id,ifcxVersion:'ifcx_alpha',dataVersion:'1.0.0',
+  const header={...ext?.header,...(ext?.header.openaecSchema===undefined?{}:{openaecSchema:schemaVersion}),id:'urn:uuid:'+id,ifcxVersion:'ifcx_alpha',dataVersion:'1.0.0',
     author:'Open Stair Studio',timestamp:new Date().toISOString()};
-  return {layer:stamp({...ext,header,imports:[...imports.values()],schemas,data}),warnings};
+  return {layer:{...ext,header,imports:[...imports.values()],schemas:ext?.schemas??{},data},warnings};
 }

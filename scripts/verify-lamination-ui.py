@@ -67,7 +67,7 @@ def check(page, download):
     for label, ext in (("IFC4 exporteren", ".ifc"), ("IFCX alpha", ".ifcx")):
         files.append(download(page.locator('#stair-ribbon-panel').get_by_role("button", name=label), ext))
     layer = json.loads(files[-1].read_text(encoding="utf-8"))
-    beams = [n for n in layer["data"] if "OSS_GelamineerdeTrapboom" in n["attributes"]["openaec::ifc4"].get("propertySets", {})]
+    beams = [n for n in layer["data"] if "OSS_GelamineerdeTrapboom" in n["attributes"].get("openaec::ifc4::element", {}).get("propertySets", {})]
     assert len(beams) == 2
     assert len(files) == len(set(files)) == 20
     page.get_by_role("tab", name="Werkstroom Trap ontwerpen").click()

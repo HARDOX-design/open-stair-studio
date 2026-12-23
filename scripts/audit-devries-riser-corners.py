@@ -45,7 +45,7 @@ def read_meshes(path, stem):
     if path.suffix == ".ifcx":
         for node in json.loads(path.read_text(encoding="utf-8"))["data"]:
             a = node["attributes"]
-            tag = a["openaec::ifc4"].get("Tag")
+            tag = a.get("openaec::ifc4::element", {}).get("Tag")
             if tag in tags:
                 mesh = a["usd::usdgeom::mesh"]
                 result[tag] = (np.array(mesh["points"]) * 1000,

@@ -13,7 +13,7 @@ const defaults={
   designLimit:10,glassResidualLimit:12,glassPlateBedding:1,glassPlatePatch:50,glassPlatePadRd:12,
   glassFd:80,glassEdgeFd:60,glassResidualFd:80,glassEdgeBaseMovement:.2
 };
-const source=node=>node.attributes['openaec::ifc4'];
+const source=node=>node.attributes['openaec::ifc4::element'] ?? {};
 const near=(actual,expected,tol)=>assert(Math.abs(actual-expected)<=tol,`${actual} vs ${expected} ± ${tol}`);
 const key=(panel,state,site)=>'OSS_Glasplaat_'+[panel,state,site].join('_');
 const summary=(panel,state,check)=>'OSS_ConstructieveToets_'+[panel,'plaat',state,check].join('-');
@@ -26,8 +26,8 @@ async function exportAndRead(changes={},placement={}) {
   Object.assign(instance,placement);
   const bytes=await createStairwellIfc(example.project,well);
   const layer=JSON.parse(JSON.stringify(createIfcxWithApi(api,bytes)));
-  const stair=layer.data.find(node=>node.attributes['bsi::ifc::class'].code==='IfcStair');
-  const project=layer.data.find(node=>node.attributes['bsi::ifc::class'].code==='IfcProject');
+  const stair=layer.data.find(node=>node.attributes['bsi::ifc::class']?.code==='IfcStair');
+  const project=layer.data.find(node=>node.attributes['bsi::ifc::class']?.code==='IfcProject');
   assert.equal(source(project).units.LENGTHUNIT,'MILLIMETRE');
   const sets=source(stair).propertySets;
   const sid=api.OpenModel(bytes);

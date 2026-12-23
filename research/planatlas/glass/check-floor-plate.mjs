@@ -64,10 +64,10 @@ try {
   checkTop(read(body.Coordinates).CoordList.map(row=>row.map(n=>n.value)),body.CoordIndex.flatMap(row=>row.map(i=>i.value-1)));
 } finally { api.CloseModel(id); }
 const exchange=createIfcxWithApi(api,bytes).data;
-const top=exchange.find(n=>n.attributes['openaec::ifc4']?.Tag===topTag);
+const top=exchange.find(n=>n.attributes['openaec::ifc4::element']?.Tag===topTag);
 const mesh=top.attributes['usd::usdgeom::mesh'];
 checkTop(mesh.points.map(([x,y,z])=>[x*1000-instance.x,y*1000-instance.y,z*1000]),mesh.faceVertexIndices);
-const sets=top.attributes['openaec::ifc4'].propertySets;
+const sets=top.attributes['openaec::ifc4::element'].propertySets;
 near(sets.OSS_Eindplaat['Overlap met vloer'].value,Math.max(...ref.floorPlate.outlineMm.map(p=>p[0]))-ref.floorPlate.floorEdgeMm);
 near(sets.OSS_Eindplaat['Lengte boven sparing'].value,ref.floorPlate.floorEdgeMm-Math.min(...ref.floorPlate.outlineMm.map(p=>p[0])));
 near(sets.OSS_Eindplaat['Vloerrand vanaf eerste tredeneus'].value,ref.floorPlate.floorEdgeMm-x0);

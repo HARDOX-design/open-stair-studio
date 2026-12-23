@@ -556,7 +556,7 @@ function run(type,turnDirection,side,options={}) {
   try {bytes=createIfc4WithApi(api,model,geometry).bytes;}
   catch(error) {throw new Error(label+' IFC4: '+error.message,{cause:error});}
   const layer=JSON.parse(JSON.stringify(createIfcxWithApi(api,bytes)));
-  const nodes=new Map(layer.data.map(n=>[n.attributes['openaec::ifc4'].Tag,n.attributes]));
+  const nodes=new Map(layer.data.map(n=>[n.attributes['openaec::ifc4::element']?.Tag,n.attributes]));
   const ifc=readIfcMembers(bytes),parts=new Map(),mirrors=new Map();
   try {
     function exchanged(id) {
@@ -578,7 +578,7 @@ function run(type,turnDirection,side,options={}) {
       const gross=solid(grossMesh.coordinates,grossMesh.triangles.flat().map(v=>v-1),beam.id);
       const net=exchanged(beam.id),direct=ifc.get(beam.id);
       assert(direct,label+' heropend IFC4-lichaam');
-      const pset=nodes.get(beam.id)['openaec::ifc4'].propertySets?.OSS_PlatgebogenTrapboom;
+      const pset=nodes.get(beam.id)['openaec::ifc4::element'].propertySets?.OSS_PlatgebogenTrapboom;
       assert(pset,label+' IFCX-buiggegevens');
       near(pset.ZichtspelingPerFlank_mm.value,model.joinery.clearance/2,.00001,label+' IFC-passpeling per flank');
       near(pset.MaxExtraRuimteZichtzijde_mm.value,sampledPrograms.visibleExcess,.001,label+' IFC-extra ruimte versus NC-freesvoetafdruk');
